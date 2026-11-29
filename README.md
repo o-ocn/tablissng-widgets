@@ -3,7 +3,7 @@
 > [!IMPORTANT]
 > ### 🤖 AI 协作者接手必读 (AI Onboarding Guide)
 > 本项目采用根目录 **[`PROJECT_STATE.md`](PROJECT_STATE.md)** 作为当前项目状态的**唯一事实源（Single Source of Truth）**。  
-> 任何新 AI（ChatGPT / Claude / Codex / Gemini 等）接手前，**必须首先读取 [`PROJECT_STATE.md`](PROJECT_STATE.md) 与 [`AGENTS.md`](AGENTS.md)**，严格遵守 `data/sync.enc.json` 严禁手工篡改原则与 77 项全绿单测纪律。
+> 任何新 AI（ChatGPT / Claude / Codex / Gemini 等）接手前，**必须首先读取 [`PROJECT_STATE.md`](PROJECT_STATE.md) 与 [`AGENTS.md`](AGENTS.md)**，严格遵守 `data/sync.enc.json` 严禁手工篡改原则与 78 项全绿单测纪律。
 
 用于 TablissNG 新标签页的独立小组件。
 
@@ -20,16 +20,10 @@
 
 快捷图标由 Service Worker 缓存在当前浏览器中；VPS 监控器会先恢复上一次成功数据，再在后台请求最新状态。
 
-搜索框嵌入地址使用：
+各组件的有效嵌入地址与最新缓存穿透版本号统一在 `tabliss/` 嵌入文件中单源维护，请直接复制对应文件使用：
 
-```text
-https://o-ocn.github.io/tablissng-widgets/search.html?v=13
-```
-
-快捷方式嵌入地址建议使用：
-
-```text
-https://o-ocn.github.io/tablissng-widgets/shortcuts.html?v=16
-```
+- 搜索框嵌入代码：[`tabliss/search-widget.html`](tabliss/search-widget.html)
+- 快捷方式嵌入代码：[`tabliss/shortcuts-widget.html`](tabliss/shortcuts-widget.html)
+- VPS 监控器嵌入代码：[`tabliss/vps-widget.html`](tabliss/vps-widget.html)
 
 所有快捷方式采用统一数据结构，均支持编辑名称和网址、移动分组、删除并撤销；右键图标还可上传本地图片、填写 HTTPS 图片直链或恢复自动图标。右键空白区域可新增快捷方式并管理端到端加密的 GitHub 云端同步。

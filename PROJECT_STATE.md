@@ -26,8 +26,8 @@
 - **当前阶段**：生产稳定（长期维护阶段，v35）
 - **当前版本与分支**：`v35` / `main`（与 `origin/main` 保持对齐，工作树 clean）
 - **核心组件运行事实**：
-  - `shortcuts.html` 引入版本递增至 `?v=34`；
-  - `tabliss/vps-widget.html` 引入版本递增至 `?v=10`；
+  - `shortcuts.html` 嵌入地址版本号由 [`tabliss/shortcuts-widget.html`](tabliss/shortcuts-widget.html) 单源维护（当前 `?v=35`）；
+  - `vps-widget` 嵌入地址版本号由 [`tabliss/vps-widget.html`](tabliss/vps-widget.html) 单源维护（当前 `?v=10`）；
   - VPS 监控组件已全量对齐全新 `US-VMISS-TRI`（`68.68.250.223`）节点，配置主备双端高可用拉取；
   - 全设备静默自同步全面就绪：无需手工输入口令，新设备打开新标签页秒级自同步拉取最新书签；
   - 线上 52 款具备官方 App 的主流应用已 100% 完成 Apple App Store 官方 512×512 连续平滑圆角图标覆盖；
@@ -127,9 +127,9 @@
 | 路径 | 宿主 / 仓库 | 用途说明 |
 | :--- | :---: | :--- |
 | `index.html` | 本地 / GitHub Pages | VPS 监控器主页面，双端高可用直连，展示 CPU/内存/吞吐 |
-| `tabliss/vps-widget.html` | 本地 / GitHub Pages | 宿主 Tabliss 嵌入代码，维护版本号参数（`?v=10`） |
+| `tabliss/vps-widget.html` | 本地 / GitHub Pages | 宿主 Tabliss 嵌入代码（单源维护版本号参数，详见该文件） |
 | `shortcuts.html` | 本地 / GitHub Pages | 快捷方式主页面，内含预设字典、拖拽、回收站与自愈逻辑 |
-| `tabliss/shortcuts-widget.html` | 本地 / GitHub Pages | 宿主 Tabliss 嵌入代码，维护版本号参数（`?v=34`） |
+| `tabliss/shortcuts-widget.html` | 本地 / GitHub Pages | 宿主 Tabliss 嵌入代码（单源维护版本号参数，详见该文件） |
 | `sync-model.js` | 本地 / GitHub Pages | AES-256-GCM 端到端加密模型与墓碑合并逻辑 |
 | `worker/worker.js` | 本地 / Cloudflare Worker | 跨设备同步后端网关，负责鉴权与 SHA 乐观锁控制 |
 | `data/sync.enc.json` | 本地 / GitHub | 端到端加密书签存储密文（严禁人工篡改） |
