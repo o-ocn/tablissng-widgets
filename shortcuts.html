@@ -70,11 +70,11 @@ body {
   box-sizing: border-box;
 
   display: grid;
-  grid-template-columns: 106px 1fr;
+  grid-template-columns: clamp(78px, 17vw, 106px) minmax(0, 1fr);
 
-  gap: 16px;
+  gap: clamp(8px, 2.6vw, 16px);
 
-  padding: 10px 14px;
+  padding: 10px clamp(8px, 2.3vw, 14px);
 
   overflow: hidden;
 }
@@ -86,7 +86,11 @@ body {
    ======================================== */
 
 .sidebar-shell {
+  --group-row: 27px;
+  --group-gap: 3px;
+  --group-step: calc(var(--group-row) + var(--group-gap));
   position: relative;
+  box-sizing: border-box;
   height: 100%;
   min-height: 0;
   padding: 17px 0;
@@ -96,15 +100,16 @@ body {
 .sidebar {
   position: relative;
   height: 100%;
+  height: max(0px, calc(round(down, 100% + var(--group-gap), var(--group-step)) - var(--group-gap)));
   min-height: 0;
 
   display: flex;
   flex-direction: column;
   justify-content: flex-start;
 
-  gap: 3px;
+  gap: var(--group-gap);
 
-  padding: 2px 3px;
+  padding: 0 3px;
 
   background: transparent;
   border: 0;
@@ -141,30 +146,18 @@ body {
   color: rgba(255, 255, 255, 0.64);
   cursor: pointer;
 
-  opacity: 0;
-  visibility: hidden;
-  pointer-events: none;
-
   display: flex;
   align-items: center;
   justify-content: center;
-
-  transition:
-    color 0.16s ease,
-    opacity 0.18s ease,
-    visibility 0s linear 0.18s;
 }
 
-.app:hover .sidebar-scroll:not([hidden]),
-.app:focus-within .sidebar-scroll:not([hidden]) {
-  opacity: 1;
-  visibility: visible;
-  pointer-events: auto;
+.sidebar-scroll[hidden] {
+  display: none;
+}
 
-  transition:
-    color 0.16s ease,
-    opacity 0.18s ease,
-    visibility 0s linear 0s;
+.sidebar-scroll:focus-visible {
+  outline: 2px solid currentColor;
+  border-radius: 8px;
 }
 
 .sidebar-scroll:hover {
@@ -200,8 +193,8 @@ body {
 
 .nav-item {
   width: 100%;
-  height: 27px;
-  flex: 0 0 27px;
+  height: var(--group-row);
+  flex: 0 0 var(--group-row);
   box-sizing: border-box;
 
   appearance: none;
@@ -1742,7 +1735,7 @@ body {
     <h2 class="modal-title">云端同步</h2>
 
     <p class="modal-note">
-      已启用全设备静默自动同步，新增快捷方式和分组会自动在所有设备同步。如需切换口令亦可在此自定义。
+      每台设备配对一次，之后会自动同步。配对时会保留本机待上传的更改。
     </p>
 
     <label class="field">
@@ -1764,10 +1757,10 @@ body {
         取消
       </button>
       <button class="button-secondary" type="button" id="syncPullButton">
-        从云端恢复
+        合并云端与本机
       </button>
       <button class="button-primary" type="submit">
-        保存并上传本机
+        配对并同步
       </button>
     </div>
 
@@ -1932,10 +1925,6 @@ const SYNC_META_STORAGE_KEY =
 
 const SYNC_ENDPOINT =
   "https://tablissng-sync.o-ous.workers.dev/sync";
-
-
-const DEFAULT_SYNC_TOKEN =
-  "b7fBsMgqUFu70FHMyw3uHFg9ZIaH-3pF19f6zS8Z7BRNMAmBS6ABM6JQToSlLSF1";
 
 
 /* ========================================
@@ -5596,6 +5585,8 @@ function showActionToast({
    GitHub 中保存的是 Worker 加密后的数据。
    ======================================== */
 
+let syncAuthRejected = false;
+
 function getSyncToken() {
 
   const customToken = (
@@ -5610,12 +5601,13 @@ function getSyncToken() {
     return "";
   }
 
-  return (customToken || DEFAULT_SYNC_TOKEN).trim();
+  return customToken;
 
 }
 
 
 function setSyncToken(token) {
+  syncAuthRejected = false;
 
   localStorage.setItem(
     SYNC_TOKEN_STORAGE_KEY,
@@ -5879,10 +5871,13 @@ async function syncFetch(
 
 
   if (!response.ok) {
+    if (response.status === 401 && token === getSyncToken()) {
+      syncAuthRejected = true;
+    }
 
     const message =
       response.status === 401
-        ? "同步口令不正确"
+        ? "同步口令无效，请重新配对"
         : response.status === 409
           ? "云端有其他设备写入的更新"
           : result.error
@@ -5909,6 +5904,7 @@ async function syncFetch(
   }
 
 
+  if (token === getSyncToken()) syncAuthRejected = false;
   return result;
 
 }
@@ -6586,12 +6582,25 @@ function markSyncDirty(
 }
 
 
+async function pairCloudSync(token) {
+  const meta = readSyncMeta();
+  const connected = meta.dirty
+    ? await pushCloudSync({ token, notify: true })
+    : await pullCloudSync({ token, notify: true });
+  if (!connected) return false;
+
+  setSyncToken(token);
+  if (readSyncMeta().dirty) scheduleCloudSync();
+  return true;
+}
+
+
 async function initialiseCloudSync() {
 
   if (!getSyncToken()) {
 
     updateSyncStatus(
-      "尚未在本机启用同步"
+      "本机尚未配对"
     );
 
 
@@ -9693,11 +9702,13 @@ blankMenu.addEventListener(
 
 
       updateSyncStatus(
-        getSyncToken()
-          ? meta.dirty
-            ? "本机有等待上传的更改"
-            : "全设备静默自动同步已就绪"
-          : "尚未在本机启用同步"
+        syncAuthRejected
+          ? "同步口令无效，请重新配对"
+          : getSyncToken()
+            ? meta.dirty
+              ? "本机有等待上传的更改"
+              : "本机已配对，自动同步已开启"
+            : "本机尚未配对"
       );
 
 
@@ -9924,17 +9935,9 @@ syncForm.addEventListener(
     try {
 
       const success =
-        await pushCloudSync({
-
-          token,
-          notify: true
-
-        });
-
+        await pairCloudSync(token);
 
       if (success) {
-
-        setSyncToken(token);
 
 
         closeModal(

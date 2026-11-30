@@ -80,16 +80,6 @@ body {
       var(--bar-h) * 0.08
     );
 
-  --menu-width:
-    calc(
-      var(--bar-h) * 5.2
-    );
-
-  --menu-icon:
-    calc(
-      var(--bar-h) * 0.30
-    );
-
   --menu-item-h:
     calc(
       var(--bar-h) * 0.68
@@ -484,8 +474,10 @@ body {
       var(--bar-h) * 0.08
     );
 
-  width:
-    var(--menu-width);
+  right: calc(var(--bar-h) * 0.08);
+  overflow-x: auto;
+  scrollbar-width: none;
+  overscroll-behavior-inline: contain;
 
   padding:
     calc(
@@ -574,10 +566,7 @@ body {
     0.14s ease,
 
     transform
-    0.14s ease,
-
-    visibility
-    0.14s;
+    0.14s ease;
 
   z-index: 100;
 
@@ -606,7 +595,8 @@ body {
 
   width: auto;
 
-  flex: 1 1 0;
+  flex: 1 0 auto;
+  white-space: nowrap;
 
   height:
     var(--menu-item-h);
@@ -695,37 +685,33 @@ body {
 }
 
 
-.menu-icon {
-
-  width:
-    var(--menu-icon);
-
-  height:
-    var(--menu-icon);
-
-  flex:
-    0 0 var(--menu-icon);
-
-  display: block;
-
-  object-fit:
-    contain;
-
+.engine-button:focus-visible,
+.engine-item:focus-visible,
+.search-button:focus-visible {
+  outline: 2px solid rgba(255, 255, 255, 0.62);
+  outline-offset: -2px;
 }
 
-
-.engine-check {
-
-  display: none;
-
+.search-input:focus-visible {
+  box-shadow: inset 0 -1px rgba(255, 255, 255, 0.45);
 }
 
+.engine-item:focus-visible {
+  background: rgba(255, 255, 255, 0.12);
+}
 
-.engine-item.active
-.engine-check {
-
-  display: none;
-
+.search-status:not(:empty) {
+  position: absolute;
+  left: var(--left-w);
+  right: var(--right-w);
+  padding: 6px 10px;
+  border-radius: 12px;
+  background: #272a33;
+  font-size: 12px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  pointer-events: none;
 }
 
 </style>
@@ -742,6 +728,8 @@ body {
     class="engine-button"
     type="button"
     title="选择搜索引擎"
+    aria-controls="engineMenu"
+    aria-expanded="false"
   >
 
     <img
@@ -756,6 +744,7 @@ body {
 
   </button>
 
+  <div id="engineMenu" class="engine-menu" role="group" aria-label="搜索引擎和设置"></div>
 
   <div
     class="divider"
@@ -774,7 +763,7 @@ body {
       type="text"
       autocomplete="off"
       spellcheck="false"
-      placeholder=""
+      aria-label="搜索词"
       autofocus
     >
 
@@ -807,13 +796,9 @@ body {
 
   </form>
 
+  <span id="searchStatus" class="search-status" role="status"></span>
+  <datalist id="searchSuggestions"></datalist>
 </div>
-
-
-<div
-  id="engineMenu"
-  class="engine-menu"
-></div>
 
 
 <script>
@@ -860,493 +845,214 @@ const BAIDU_ICON =
    ================================================== */
 
 const engines = {
-
   google: {
-
-    name:
-      "Google",
-
-    icon:
-      "https://www.gstatic.com/images/branding/product/2x/googleg_48dp.png",
-
-    url(query) {
-
-      return (
-        "https://www.google.com/search?q="
-        +
-        encodeURIComponent(query)
-      );
-
-    }
-
+    name: "Google",
+    icon: "https://www.gstatic.com/images/branding/product/2x/googleg_48dp.png",
+    url: query => "https://www.google.com/search?q=" + encodeURIComponent(query)
   },
-
-
   baidu: {
-
-    name:
-      "百度",
-
-    icon:
-      BAIDU_ICON,
-
-    url(query) {
-
-      return (
-        "https://www.baidu.com/s?wd="
-        +
-        encodeURIComponent(query)
-      );
-
-    }
-
+    name: "百度",
+    icon: BAIDU_ICON,
+    url: query => "https://www.baidu.com/s?wd=" + encodeURIComponent(query)
   },
-
-
   bing: {
-
-    name:
-      "Bing",
-
-    icon:
-      "https://www.bing.com/favicon.ico",
-
-    url(query) {
-
-      return (
-        "https://www.bing.com/search?q="
-        +
-        encodeURIComponent(query)
-      );
-
-    }
-
+    name: "Bing",
+    icon: "https://www.bing.com/favicon.ico",
+    url: query => "https://www.bing.com/search?q=" + encodeURIComponent(query)
+  },
+  deepseek: {
+    name: "DeepSeek",
+    icon: "https://o-ocn.github.io/icons/icons/deepseek.png",
+    chat: "https://chat.deepseek.com/"
+  },
+  gemini: {
+    name: "Gemini",
+    icon: "https://o-ocn.github.io/icons/icons/gemini.png",
+    chat: "https://gemini.google.com/app"
   }
-
 };
 
+const HISTORY_KEY = "tabliss_search_history_v1";
+const PREDICTION_KEY = "tabliss_search_predict_v1";
+const engineButton = document.getElementById("engineButton");
+const engineMenu = document.getElementById("engineMenu");
+const engineIcon = document.getElementById("engineIcon");
+const searchInput = document.getElementById("searchInput");
+const searchForm = document.getElementById("searchForm");
+const searchStatus = document.getElementById("searchStatus");
+const searchSuggestions = document.getElementById("searchSuggestions");
 
-const engineOrder = [
-
-  "google",
-  "baidu",
-  "bing"
-
-];
-
-
-const engineButton =
-  document.getElementById(
-    "engineButton"
-  );
-
-const engineMenu =
-  document.getElementById(
-    "engineMenu"
-  );
-
-const engineIcon =
-  document.getElementById(
-    "engineIcon"
-  );
-
-
-const searchInput =
-  document.getElementById(
-    "searchInput"
-  );
-
-const searchForm =
-  document.getElementById(
-    "searchForm"
-  );
-
-
-let currentEngine =
-  localStorage.getItem(
-    STORAGE_KEY
-  );
-
-
-if (
-  !engines[
-    currentEngine
-  ]
-) {
-
-  currentEngine =
-    "google";
-
+function readSetting(key) {
+  try { return localStorage.getItem(key); } catch { return null; }
 }
 
-
-/* ==================================================
-   构建菜单
-   ================================================== */
-
-function buildMenu() {
-
-  engineMenu.innerHTML =
-    "";
-
-
-  engineOrder.forEach(
-    key => {
-
-      const engine =
-        engines[key];
-
-
-      const item =
-        document.createElement(
-          "button"
-        );
-
-
-      item.type =
-        "button";
-
-
-      item.className =
-        "engine-item";
-
-
-      if (
-        key === currentEngine
-      ) {
-
-        item.classList.add(
-          "active"
-        );
-
-      }
-
-
-      item.innerHTML = `
-
-        <img
-          class="menu-icon"
-          src="${engine.icon}"
-          alt=""
-        >
-
-        <span>
-          ${engine.name}
-        </span>
-
-        <span
-          class="engine-check"
-        >
-          ✓
-        </span>
-
-      `;
-
-
-      item.addEventListener(
-        "click",
-        event => {
-
-          event.stopPropagation();
-
-
-          applyEngine(
-            key,
-            true
-          );
-
-
-          closeMenu();
-
-        }
-      );
-
-
-      engineMenu.appendChild(
-        item
-      );
-
-    }
-  );
-
+function writeSetting(key, value) {
+  try {
+    if (value === null) localStorage.removeItem(key);
+    else localStorage.setItem(key, value);
+  } catch {
+    // Embedded storage can be blocked by the browser.
+  }
 }
 
-
-/* ==================================================
-   菜单开关
-   ================================================== */
-
-function openMenu() {
-
-  engineMenu.classList.add(
-    "open"
-  );
-
-
-  engineButton.classList.add(
-    "open"
-  );
-
-
+const savedEngine = readSetting(STORAGE_KEY);
+let currentEngine = Object.hasOwn(engines, savedEngine) ? savedEngine : "google";
+let predictionEnabled = readSetting(PREDICTION_KEY) === "1";
+let recentQueries = [];
+try {
+  const stored = JSON.parse(readSetting(HISTORY_KEY));
+  if (predictionEnabled && Array.isArray(stored)) {
+    recentQueries = stored.filter(query => typeof query === "string").slice(0, 20);
+  }
+} catch {
+  // An invalid history can be rebuilt by subsequent searches.
 }
 
+function updateSuggestions() {
+  const enabled = predictionEnabled && !engines[currentEngine].chat;
+  if (enabled) searchInput.setAttribute("list", searchSuggestions.id);
+  else searchInput.removeAttribute("list");
+  searchSuggestions.replaceChildren(...(enabled ? recentQueries.map(query => {
+    const option = document.createElement("option");
+    option.value = query;
+    return option;
+  }) : []));
+}
+
+function rememberQuery(query) {
+  if (!predictionEnabled || query.length > 256) return;
+  recentQueries = [query, ...recentQueries.filter(item => item !== query)].slice(0, 20);
+  writeSetting(HISTORY_KEY, JSON.stringify(recentQueries));
+  updateSuggestions();
+}
 
 function closeMenu() {
-
-  engineMenu.classList.remove(
-    "open"
-  );
-
-
-  engineButton.classList.remove(
-    "open"
-  );
-
-
+  engineMenu.classList.remove("open");
+  engineButton.classList.remove("open");
+  engineButton.setAttribute("aria-expanded", "false");
 }
 
+function openMenu() {
+  engineMenu.classList.add("open");
+  engineButton.classList.add("open");
+  engineButton.setAttribute("aria-expanded", "true");
+  engineMenu.querySelector(".active")?.focus();
+}
 
-function toggleMenu() {
+function applyEngine(key) {
+  currentEngine = key;
+  const engine = engines[key];
+  engineIcon.src = engine.icon;
+  engineButton.setAttribute("aria-label", "选择搜索引擎，当前 " + engine.name);
+  for (const item of engineMenu.querySelectorAll("[data-engine]")) {
+    const selected = item.dataset.engine === key;
+    item.classList.toggle("active", selected);
+    item.setAttribute("aria-pressed", String(selected));
+  }
+  writeSetting(STORAGE_KEY, key);
+  updateSuggestions();
+}
 
-  if (
-    engineMenu.classList
-      .contains("open")
-  ) {
-
+for (const [key, engine] of Object.entries(engines)) {
+  const item = document.createElement("button");
+  item.type = "button";
+  item.className = "engine-item";
+  item.dataset.engine = key;
+  item.textContent = engine.name;
+  if (engine.chat) item.title = engine.name + " 网页版，提交时复制问题供粘贴";
+  item.addEventListener("click", () => {
+    applyEngine(key);
     closeMenu();
-
-  }
-
-  else {
-
-    openMenu();
-
-  }
-
-}
-
-
-/* ==================================================
-   切换搜索引擎
-   ================================================== */
-
-function applyEngine(
-  key,
-  focus = false
-) {
-
-  currentEngine =
-    key;
-
-
-  const engine =
-    engines[key];
-
-
-  engineIcon.src =
-    engine.icon;
-
-
-  engineIcon.alt =
-    engine.name;
-
-
-  localStorage.setItem(
-    STORAGE_KEY,
-    key
-  );
-
-
-  buildMenu();
-
-
-  if (focus) {
-
+    searchStatus.textContent = "";
     searchInput.focus();
-
-  }
-
+  });
+  engineMenu.append(item);
 }
 
-
-/* ==================================================
-   点击下拉按钮
-   ================================================== */
-
-engineButton.addEventListener(
-  "click",
-  event => {
-
-    event.stopPropagation();
-
-
-    toggleMenu();
-
+const predictionButton = document.createElement("button");
+predictionButton.type = "button";
+predictionButton.className = "engine-item";
+predictionButton.textContent = "联想";
+predictionButton.title = "从本机最近的普通搜索补全，关闭时清空历史";
+predictionButton.setAttribute("aria-label", "本机搜索联想");
+predictionButton.setAttribute("aria-pressed", String(predictionEnabled));
+predictionButton.classList.toggle("active", predictionEnabled);
+predictionButton.addEventListener("click", () => {
+  predictionEnabled = !predictionEnabled;
+  predictionButton.classList.toggle("active", predictionEnabled);
+  predictionButton.setAttribute("aria-pressed", String(predictionEnabled));
+  writeSetting(PREDICTION_KEY, predictionEnabled ? "1" : null);
+  if (!predictionEnabled) {
+    recentQueries = [];
+    writeSetting(HISTORY_KEY, null);
   }
-);
+  updateSuggestions();
+  closeMenu();
+  searchInput.focus();
+});
+engineMenu.append(predictionButton);
 
+engineButton.addEventListener("click", () => {
+  if (engineMenu.classList.contains("open")) closeMenu();
+  else openMenu();
+});
 
-/* 点击菜单外关闭 */
+engineButton.addEventListener("keydown", event => {
+  if (event.key !== "ArrowDown") return;
+  event.preventDefault();
+  openMenu();
+});
 
-document.addEventListener(
-  "click",
-  event => {
-
-    if (
-      !engineMenu.contains(
-        event.target
-      )
-      &&
-      !engineButton.contains(
-        event.target
-      )
-    ) {
-
-      closeMenu();
-
-    }
-
+engineMenu.addEventListener("keydown", event => {
+  if (event.key === "Escape") {
+    closeMenu();
+    engineButton.focus();
+    return;
   }
-);
+  if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
+  const items = Array.from(engineMenu.querySelectorAll("button"));
+  const index = items.indexOf(event.target);
+  const next = event.key === "Home" ? 0 : event.key === "End" ? items.length - 1
+    : (index + (event.key === "ArrowLeft" ? -1 : 1) + items.length) % items.length;
+  event.preventDefault();
+  items[next].focus();
+});
 
-
-/* ESC 关闭 */
-
-document.addEventListener(
-  "keydown",
-  event => {
-
-    if (
-      event.key ===
-      "Escape"
-    ) {
-
-      closeMenu();
-
-    }
-
-  }
-);
-
-
-/* ==================================================
-   Tab 循环
-   ================================================== */
-
-function cycleEngine(
-  direction
-) {
-
-  const index =
-    engineOrder.indexOf(
-      currentEngine
-    );
-
-
-  let next =
-    index + direction;
-
-
-  if (
-    next >=
-    engineOrder.length
-  ) {
-
-    next = 0;
-
-  }
-
-
-  if (
-    next < 0
-  ) {
-
-    next =
-      engineOrder.length - 1;
-
-  }
-
-
-  applyEngine(
-    engineOrder[next]
-  );
-
+function closeMenuOutside(event) {
+  if (!engineMenu.contains(event.target) && !engineButton.contains(event.target)) closeMenu();
 }
 
+document.addEventListener("click", closeMenuOutside);
+document.addEventListener("focusin", closeMenuOutside);
+searchInput.addEventListener("input", () => { searchStatus.textContent = ""; });
+searchInput.addEventListener("focus", () => { searchStatus.textContent = ""; });
 
-searchInput.addEventListener(
-  "keydown",
-  event => {
-
-    if (
-      event.key ===
-      "Tab"
-    ) {
-
-      event.preventDefault();
-
-
-      closeMenu();
-
-
-      cycleEngine(
-        event.shiftKey
-          ? -1
-          : 1
-      );
-
+searchForm.addEventListener("submit", event => {
+  event.preventDefault();
+  const query = searchInput.value.trim();
+  const engine = engines[currentEngine];
+  if (engine.chat) {
+    const name = engine.name;
+    if (query) {
+      const copy = navigator.clipboard?.writeText(query);
+      if (copy) {
+        copy.then(() => {
+          searchStatus.textContent = "已复制，粘贴到 " + name;
+        }, () => {
+          searchStatus.textContent = "剪贴板不可用，请手动复制";
+        });
+      } else {
+        searchStatus.textContent = "剪贴板不可用，请手动复制";
+      }
     }
-
+    window.open(engine.chat, "_blank", "noopener,noreferrer");
+  } else if (query) {
+    rememberQuery(query);
+    window.open(engine.url(query), "_blank", "noopener,noreferrer");
   }
-);
+});
 
-
-/* ==================================================
-   搜索
-   ================================================== */
-
-searchForm.addEventListener(
-  "submit",
-  event => {
-
-    event.preventDefault();
-
-
-    const query =
-      searchInput.value.trim();
-
-
-    if (!query) {
-
-      return;
-
-    }
-
-
-    const url =
-      engines[
-        currentEngine
-      ].url(query);
-
-
-    window.open(
-      url,
-      "_blank",
-      "noopener,noreferrer"
-    );
-
-  }
-);
-
-
-/* ==================================================
-   初始化
-   ================================================== */
-
-applyEngine(
-  currentEngine
-);
-
+applyEngine(currentEngine);
 
 if (
   "serviceWorker" in navigator

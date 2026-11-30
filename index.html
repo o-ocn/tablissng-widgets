@@ -151,6 +151,7 @@ body {
 }
 
 .value {
+  font-variant-numeric: tabular-nums;
   color: rgba(255, 255, 255, 0.95);
 
   font-size: 13px;
@@ -496,6 +497,8 @@ const VPS_CACHE_KEY =
 let cachedMeta =
   null;
 
+let lastReading = null;
+
 
 const SEGMENT_COUNT = 28;
 
@@ -588,44 +591,50 @@ function pct(value) {
 }
 
 
-function speed(bytes) {
-
-  if (
-    bytes >=
-    1024 * 1024
-  ) {
-
-    return (
-      bytes /
-      1024 /
-      1024
-    ).toFixed(2)
-      + " MB/s";
-
+function speed(bytes, compact = false) {
+  const units = ["B/s", "KB/s", "MB/s", "GB/s"];
+  let unit = 0;
+  let value = bytes;
+  const threshold = compact ? 1023.5 : 1024;
+  while (value >= threshold && unit < units.length - 1) {
+    value /= 1024;
+    unit += 1;
   }
-
-
-  if (
-    bytes >=
-    1024
-  ) {
-
-    return (
-      bytes /
-      1024
-    ).toFixed(2)
-      + " KB/s";
-
-  }
-
-
-  return (
-    Math.round(bytes)
-    + " B/s"
-  );
-
+  const digits = unit === 0 || (compact && value >= 10) ? 0 : compact ? 1 : 2;
+  return value.toFixed(digits) + " " + units[unit];
 }
 
+function renderSpeed(id, bytes) {
+  const element = $(id);
+  element.textContent = speed(bytes, true);
+  element.title = speed(bytes);
+}
+
+function renderReadingState(latest, cached) {
+  const updated = $("updated");
+  const sampleTime = new Date(latest.updated_at);
+  if (!latest.updated_at || !Number.isFinite(sampleTime.getTime())) {
+    status("stale");
+    updated.title = "";
+    updated.textContent = "采集时间未知";
+    return;
+  }
+  const age = Math.max(0, Date.now() - sampleTime.getTime());
+  const stale = cached || age >= 90_000;
+  status(stale ? "stale" : "online");
+  updated.title = sampleTime.toLocaleString("zh-CN", { hour12: false });
+  if (!stale) {
+    updated.textContent = time(sampleTime);
+    return;
+  }
+  const minutes = Math.floor(age / 60_000);
+  const relative = new Intl.RelativeTimeFormat("zh-CN", { numeric: "always" });
+  let when = "不到 1 分钟前";
+  if (minutes >= 1440) when = relative.format(-Math.floor(minutes / 1440), "day");
+  else if (minutes >= 60) when = relative.format(-Math.floor(minutes / 60), "hour");
+  else if (minutes >= 1) when = relative.format(-minutes, "minute");
+  updated.textContent = (cached ? "缓存 · " : "") + when;
+}
 
 function time(value) {
 
@@ -796,12 +805,8 @@ function renderLatest(
     pct(ramPercent);
 
 
-  $("up").textContent =
-    speed(latest.network.up);
-
-
-  $("down").textContent =
-    speed(latest.network.down);
+  renderSpeed("up", latest.network.up);
+  renderSpeed("down", latest.network.down);
 
 
   const total =
@@ -830,25 +835,8 @@ function renderLatest(
   );
 
 
-  const age =
-    Date.now()
-    -
-    new Date(
-      latest.updated_at
-    ).getTime();
-
-
-  status(
-    cached
-      ? "stale"
-      : age < 90000
-        ? "online"
-        : "stale"
-  );
-
-
-  $("updated").textContent =
-    time(latest.updated_at);
+  lastReading = latest;
+  renderReadingState(latest, cached);
 
 }
 
@@ -879,30 +867,6 @@ function restoreCachedSnapshot() {
 
     applyMeta(saved.meta);
     renderLatest(saved.latest, true);
-
-
-    /*
-       恢复的是本机缓存的旧快照，
-       必须明确标出快照保存时间，
-       不能把旧状态当作实时状态。
-       VPS API 返回数据后会被
-       renderLatest 覆盖为实时时间。
-    */
-
-    if (saved.savedAt) {
-
-      const savedAt =
-        new Date(saved.savedAt);
-
-
-      $("updated").textContent =
-
-        time(saved.latest?.updated_at)
-
-        +
-        `（缓存 ${savedAt.getHours()}:${String(savedAt.getMinutes()).padStart(2, "0")}）`;
-
-    }
 
   }
 
@@ -1088,14 +1052,12 @@ async function refresh() {
     console.error(e);
 
 
-    status(
-      "offline"
-    );
-
-
-    $("updated")
-      .textContent =
-      "读取失败";
+    if (lastReading) {
+      renderReadingState(lastReading, true);
+    } else {
+      status("offline");
+      $("updated").textContent = "读取失败";
+    }
 
   }
 

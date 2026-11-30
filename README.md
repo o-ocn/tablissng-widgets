@@ -16,7 +16,7 @@
 - `tabliss/shortcuts-widget.html`：粘贴到 TablissNG 自定义 HTML
 - `worker/`：快捷方式安全同步服务（Cloudflare Worker + GitHub App）
 
-搜索引擎列表在搜索框内部横向展开，可以保持 iframe 为搜索栏高度，避免透明区域覆盖下面的快捷方式。
+搜索引擎菜单在搜索框内部横向展开。DeepSeek 和 Gemini 会打开网页版并尝试复制问题，粘贴后由你提交。菜单里的「联想」开关仅用本机最近 20 条普通搜索补全，关闭时清空这份历史。
 
 快捷图标由 Service Worker 缓存在当前浏览器中；VPS 监控器会先恢复上一次成功数据，再在后台请求最新状态。
 
@@ -26,4 +26,4 @@
 - 快捷方式嵌入代码：[`tabliss/shortcuts-widget.html`](tabliss/shortcuts-widget.html)
 - VPS 监控器嵌入代码：[`tabliss/vps-widget.html`](tabliss/vps-widget.html)
 
-所有快捷方式采用统一数据结构，均支持编辑名称和网址、移动分组、删除并撤销；右键图标还可上传本地图片、填写 HTTPS 图片直链或恢复自动图标。右键空白区域可新增快捷方式并管理端到端加密的 GitHub 云端同步。
+所有快捷方式采用统一数据结构，均支持编辑名称和网址、移动分组、删除并撤销；右键图标还可上传本地图片、填写 HTTPS 图片直链或恢复自动图标。右键空白区域可新增快捷方式，并打开「云端同步」。每台设备输入同步口令配对一次，之后自动同步。Worker 加密书签后再写入 GitHub。

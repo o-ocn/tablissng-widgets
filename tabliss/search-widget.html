@@ -1,6 +1,7 @@
 <div
   style="
-    width:520px;
+    width:min(520px, calc(100vw - 24px));
+    min-height:42px;
     aspect-ratio:10 / 1;
     position:relative;
     overflow:visible;
@@ -14,9 +15,10 @@
 >
   <iframe
     id="tabliss-search-frame"
-    src="https://o-ocn.github.io/tablissng-widgets/search.html?v=13"
+    src="https://o-ocn.github.io/tablissng-widgets/search.html?v=14"
     title="搜索"
     scrolling="no"
+    allow="clipboard-write"
     style="
       position:absolute;
       top:0;
