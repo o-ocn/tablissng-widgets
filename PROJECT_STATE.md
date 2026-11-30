@@ -28,7 +28,7 @@
 - **核心组件运行事实**：
   - `shortcuts.html` 嵌入地址版本号由 [`tabliss/shortcuts-widget.html`](tabliss/shortcuts-widget.html) 单源维护（当前 `?v=36`）；
   - `vps-widget` 嵌入地址版本号由 [`tabliss/vps-widget.html`](tabliss/vps-widget.html) 单源维护（当前 `?v=11`）；
-  - 搜索框嵌入地址版本由 [`tabliss/search-widget.html`](tabliss/search-widget.html) 维护（当前 `?v=14`）；
+  - 搜索框嵌入地址版本由 [`tabliss/search-widget.html`](tabliss/search-widget.html) 维护（当前 `?v=15`）；
   - VPS 监控组件已全量对齐全新 `US-VMISS-TRI`（`68.68.250.223`）节点，配置主备双端高可用拉取；
   - 同步设备从「云端同步」窗口输入口令，完成一次配对后自动拉取和上传；
   - 线上 52 款具备官方 App 的主流应用已 100% 完成 Apple App Store 官方 512×512 连续平滑圆角图标覆盖；
@@ -53,7 +53,7 @@
   - 快捷方式公开页面移除了默认同步凭据。本机有未同步编辑时仍由原有 SHA 乐观锁和冲突合并流程处理。
   - GitHub Pages 三个版本的响应与发布源码一致。实际 Edge 新标签页重新打开后加载搜索 v14、快捷方式 v36、VPS v11。
   - 现有 Cloudflare Worker 已轮换同步口令。生产验证确认旧凭据返回 401、新凭据只读请求返回 200。新口令保存在所有者的 Windows 凭据管理器，浏览器设备需重新配对。
-  - 本地 Edge 使用模拟服务验证 Tab、引擎切换、两家 AI 网站的跳转与复制、本机联想开关、320 / 390 / 620 px 分组宽度、VPS 断网缓存、首次配对、重载及同步冲突。
+  - 本地 Edge 使用模拟服务验证 Tab、引擎切换、两家 AI 网站的跳转与复制、本机联想开关、跨域 iframe 剪贴板与返回状态提示、320 / 390 / 620 px 分组宽度、VPS 断网缓存、首次配对、重载及同步冲突。
 - [x] **全分类图标全面对齐 Apple App Store 官方规范 (v33)**：
   - 全量覆盖所有具备 App Store 官方 App 的 52 款应用，全量替换为 Apple 官方 512×512 平滑圆角原画；
   - AI 组（ChatGPT、Claude、DeepSeek、Grok、Gemini、Kimi、智谱清言、通义千问、豆包、腾讯元宝、秘塔写作猫）全量对齐原生圆角视觉。

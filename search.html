@@ -1025,7 +1025,7 @@ function closeMenuOutside(event) {
 document.addEventListener("click", closeMenuOutside);
 document.addEventListener("focusin", closeMenuOutside);
 searchInput.addEventListener("input", () => { searchStatus.textContent = ""; });
-searchInput.addEventListener("focus", () => { searchStatus.textContent = ""; });
+searchInput.addEventListener("pointerdown", () => { searchStatus.textContent = ""; });
 
 searchForm.addEventListener("submit", event => {
   event.preventDefault();
