@@ -1735,18 +1735,13 @@ body {
     <h2 class="modal-title">云端同步</h2>
 
     <p class="modal-note">
-      每台设备配对一次，之后会自动同步。配对时会保留本机待上传的更改。
+      新设备先在手机的配对管理页开启窗口，再输入 Google Authenticator 上的六位码。配对后会自动同步。
     </p>
 
-    <label class="field">
-      <span>同步口令</span>
-      <input
-        id="syncTokenInput"
-        type="password"
-        autocomplete="off"
-        placeholder="输入同步口令"
-        required
-      >
+    <label class="field" id="syncCredentialField">
+      <span id="syncCredentialLabel">Google Authenticator 验证码</span>
+      <input id="syncTokenInput" type="password" inputmode="numeric" autocomplete="one-time-code"
+        maxlength="6" placeholder="输入 6 位码">
     </label>
 
     <div class="sync-status" id="syncStatus"></div>
@@ -1759,11 +1754,12 @@ body {
       <button class="button-secondary" type="button" id="syncPullButton">
         合并云端与本机
       </button>
-      <button class="button-primary" type="submit">
+      <button class="button-primary" type="submit" id="syncPairButton">
         配对并同步
       </button>
     </div>
 
+    <button class="sync-disable" type="button" id="syncCredentialMode">使用恢复口令</button>
     <button class="sync-disable" type="button" id="syncDisableButton">
       仅在本机停用同步
     </button>
@@ -4397,6 +4393,11 @@ const syncTokenInput =
   );
 
 
+const syncCredentialField = document.getElementById("syncCredentialField");
+const syncCredentialLabel = document.getElementById("syncCredentialLabel");
+const syncCredentialMode = document.getElementById("syncCredentialMode");
+const syncPairButton = document.getElementById("syncPairButton");
+
 const syncStatus =
   document.getElementById(
     "syncStatus"
@@ -5586,6 +5587,10 @@ function showActionToast({
    ======================================== */
 
 let syncAuthRejected = false;
+let syncCredentialRevision = 0;
+let useRecoveryToken = false;
+const pairingEndpoint = new URL("./pair", SYNC_ENDPOINT);
+const deviceTokenPattern = /^td1_[a-f0-9]{64}$/;
 
 function getSyncToken() {
 
@@ -5607,6 +5612,7 @@ function getSyncToken() {
 
 
 function setSyncToken(token) {
+  syncCredentialRevision += 1;
   syncAuthRejected = false;
 
   localStorage.setItem(
@@ -5614,6 +5620,17 @@ function setSyncToken(token) {
     token.trim()
   );
 
+}
+
+
+function syncCredentialState() {
+  return syncCredentialRevision + ":" + localStorage.getItem(SYNC_TOKEN_STORAGE_KEY);
+}
+
+
+function syncCredentialGuard() {
+  const expected = syncCredentialState();
+  return () => syncCredentialState() === expected;
 }
 
 
@@ -5877,7 +5894,7 @@ async function syncFetch(
 
     const message =
       response.status === 401
-        ? "同步口令无效，请重新配对"
+        ? "同步授权已失效，请重新配对"
         : response.status === 409
           ? "云端有其他设备写入的更新"
           : result.error
@@ -5913,11 +5930,12 @@ async function syncFetch(
 async function pushCloudSync({
 
   token = getSyncToken(),
-  notify = false
+  notify = false,
+  canApply = syncCredentialGuard()
 
 } = {}) {
 
-  if (!token) {
+  if (!token || !canApply()) {
 
     return false;
 
@@ -5969,6 +5987,7 @@ async function pushCloudSync({
       attempt += 1
 
     ) {
+      if (!canApply()) return false;
 
       try {
 
@@ -5985,6 +6004,7 @@ async function pushCloudSync({
       }
 
       catch (error) {
+        if (!canApply()) return false;
 
         if (
           error.status !== 409
@@ -5998,11 +6018,10 @@ async function pushCloudSync({
 
 
         const resolved =
-          await reconcileCloudConflict(
-            token
-          );
+          await reconcileCloudConflict(token, canApply);
 
 
+        if (!canApply()) return false;
         if (!resolved) {
 
           writeSyncMeta({
@@ -6026,6 +6045,8 @@ async function pushCloudSync({
 
     }
 
+
+    if (!canApply()) return false;
 
     const changedDuringUpload =
       syncRevision !==
@@ -6080,6 +6101,7 @@ async function pushCloudSync({
   }
 
   catch (error) {
+    if (!canApply()) return false;
 
     writeSyncMeta({
 
@@ -6136,7 +6158,8 @@ async function pushCloudSync({
       由调用方带着最新版本号重试上传。
 */
 
-async function reconcileCloudConflict(token) {
+async function reconcileCloudConflict(token, canApply = syncCredentialGuard()) {
+  if (!canApply()) return false;
 
   const cloud =
     await syncFetch(
@@ -6144,6 +6167,8 @@ async function reconcileCloudConflict(token) {
       token
     );
 
+
+  if (!canApply()) return false;
 
   const hasCloudDocument =
     Array.isArray(
@@ -6196,7 +6221,7 @@ async function reconcileCloudConflict(token) {
       );
 
 
-    if (choice === "cancel") {
+    if (choice === "cancel" || !canApply()) {
 
       return false;
 
@@ -6245,11 +6270,12 @@ async function reconcileCloudConflict(token) {
 async function pullCloudSync({
 
   token = getSyncToken(),
-  notify = false
+  notify = false,
+  canApply = syncCredentialGuard()
 
 } = {}) {
 
-  if (!token) {
+  if (!token || !canApply()) {
 
     return false;
 
@@ -6269,6 +6295,8 @@ async function pullCloudSync({
         token
       );
 
+
+    if (!canApply()) return false;
 
     const cloudIsV3 =
       Number(
@@ -6435,6 +6463,7 @@ async function pullCloudSync({
   }
 
   catch (error) {
+    if (!canApply()) return false;
 
     updateSyncStatus(
       error.message
@@ -6582,16 +6611,40 @@ function markSyncDirty(
 }
 
 
-async function pairCloudSync(token) {
-  const meta = readSyncMeta();
-  const connected = meta.dirty
-    ? await pushCloudSync({ token, notify: true })
-    : await pullCloudSync({ token, notify: true });
-  if (!connected) return false;
+function setSyncCredentialMode(recovery) {
+  useRecoveryToken = recovery;
+  syncTokenInput.value = "";
+  syncTokenInput.inputMode = recovery ? "text" : "numeric";
+  syncTokenInput.autocomplete = recovery ? "off" : "one-time-code";
+  syncTokenInput.maxLength = recovery ? 256 : 6;
+  syncTokenInput.placeholder = recovery ? "输入恢复口令" : "输入 6 位码";
+  syncCredentialLabel.textContent = recovery ? "恢复口令" : "Google Authenticator 验证码";
+  syncCredentialMode.textContent = recovery ? "使用六位验证码" : "使用恢复口令";
+}
 
-  setSyncToken(token);
-  if (readSyncMeta().dirty) scheduleCloudSync();
-  return true;
+async function requestDeviceToken(code) {
+  if (!/^[0-9]{6}$/.test(code)) throw new Error("请输入 6 位验证码");
+  const response = await fetch(pairingEndpoint, {
+    method: "POST", headers: { Authorization: "OTP " + code }, cache: "no-store",
+  });
+  const result = await response.json().catch(() => ({}));
+  if (response.ok && deviceTokenPattern.test(result.token || "")) return result.token;
+  const messages = {
+    pairing_closed: "配对窗口未开启或已关闭，请先在手机的配对管理页开启",
+    too_many_attempts: "这次配对尝试次数已用完，请重新开启配对窗口",
+    code_used: "这个验证码已经用过，请等手机上换下一组",
+    invalid_code: "验证码无效，请核对手机上的当前验证码",
+  };
+  throw new Error(messages[result.error] || "暂时无法配对，请稍后重试");
+}
+
+
+async function revokeDeviceToken(token) {
+  const response = await fetch(new URL("./pair/device", SYNC_ENDPOINT), {
+    method: "DELETE", headers: { Authorization: "Bearer " + token },
+    cache: "no-store", keepalive: true,
+  });
+  if (!response.ok && response.status !== 401) throw new Error("Revoke failed");
 }
 
 
@@ -9689,8 +9742,13 @@ blankMenu.addEventListener(
       "sync-settings"
     ) {
 
-      syncTokenInput.value =
-        getSyncToken();
+      const paired = Boolean(getSyncToken()) && !syncAuthRejected;
+      setSyncCredentialMode(false);
+      syncCredentialField.hidden = paired;
+      syncCredentialMode.hidden = paired;
+      syncPairButton.hidden = paired;
+      syncPullButton.hidden = !paired;
+      syncDisableButton.hidden = !getSyncToken();
 
 
       syncFormError.textContent =
@@ -9703,7 +9761,7 @@ blankMenu.addEventListener(
 
       updateSyncStatus(
         syncAuthRejected
-          ? "同步口令无效，请重新配对"
+          ? "同步授权已失效，请重新配对"
           : getSyncToken()
             ? meta.dirty
               ? "本机有等待上传的更改"
@@ -9714,7 +9772,7 @@ blankMenu.addEventListener(
 
       openModal(
         syncModal,
-        syncTokenInput
+        paired ? syncPullButton : syncTokenInput
       );
 
     }
@@ -9906,59 +9964,63 @@ editForm.addEventListener(
 );
 
 
-syncForm.addEventListener(
-  "submit",
-  async event => {
+syncCredentialMode.addEventListener("click", () => {
+  setSyncCredentialMode(!useRecoveryToken);
+  syncFormError.textContent = "";
+  syncTokenInput.focus();
+});
 
-    event.preventDefault();
-
-
-    syncFormError.textContent =
-      "";
-
-
-    const token =
-      syncTokenInput.value.trim();
-
-
-    if (!token) {
-
-      syncFormError.textContent =
-        "请填写同步口令";
-
-
-      return;
-
-    }
-
-
-    try {
-
-      const success =
-        await pairCloudSync(token);
-
-      if (success) {
-
-
-        closeModal(
-          syncModal
-        );
-
-      }
-
-    }
-
-    catch (error) {
-
-      syncFormError.textContent =
-        error.message
-        ||
-        "无法启用同步";
-
-    }
-
+syncForm.addEventListener("submit", async event => {
+  event.preventDefault();
+  if (syncPairButton.hidden || syncPairButton.disabled) return;
+  syncFormError.textContent = "";
+  const credential = syncTokenInput.value.trim();
+  if (!credential) {
+    syncFormError.textContent = useRecoveryToken ? "请填写恢复口令" : "请填写 6 位验证码";
+    return;
   }
-);
+
+  syncPairButton.disabled = syncCredentialMode.disabled = true;
+  const recovery = useRecoveryToken;
+  let expected = syncCredentialState();
+  const stillCurrent = () => syncCredentialState() === expected;
+  let issued = false;
+  try {
+    const token = recovery ? credential : await requestDeviceToken(credential);
+    if (!stillCurrent()) {
+      if (!recovery) revokeDeviceToken(token).catch(() => {});
+      return;
+    }
+    if (!recovery) {
+      setSyncToken(token);
+      expected = syncCredentialState();
+      issued = true;
+      syncTokenInput.value = "";
+    }
+    const connected = readSyncMeta().dirty
+      ? await pushCloudSync({ token, notify: true, canApply: stillCurrent })
+      : await pullCloudSync({ token, notify: true, canApply: stillCurrent });
+    if (!stillCurrent()) return;
+    if (connected) {
+      if (recovery) setSyncToken(token);
+      if (readSyncMeta().dirty) scheduleCloudSync();
+      closeModal(syncModal);
+    } else if (issued) {
+      closeModal(syncModal);
+      showToast("设备已配对，保留本机待同步的更改");
+    }
+  } catch (error) {
+    if (!stillCurrent()) return;
+    if (issued) {
+      closeModal(syncModal);
+      showToast("设备已配对，暂未同步，可稍后重试");
+    } else {
+      syncFormError.textContent = error.message || "无法启用同步";
+    }
+  } finally {
+    syncPairButton.disabled = syncCredentialMode.disabled = false;
+  }
+});
 
 
 syncPullButton.addEventListener(
@@ -9969,14 +10031,13 @@ syncPullButton.addEventListener(
       "";
 
 
-    const token =
-      syncTokenInput.value.trim();
-
+    const token = getSyncToken();
+    const canApply = syncCredentialGuard();
 
     if (!token) {
 
       syncFormError.textContent =
-        "请填写同步口令";
+        "请先配对本机";
 
 
       return;
@@ -9994,9 +10055,9 @@ syncPullButton.addEventListener(
       */
 
       const resolved =
-        await reconcileCloudConflict(
-          token
-        );
+        await reconcileCloudConflict(token, canApply);
+
+      if (!canApply()) return;
 
 
       if (!resolved) {
@@ -10016,14 +10077,12 @@ syncPullButton.addEventListener(
       }
 
 
-      setSyncToken(token);
-
-
       const uploaded =
         await pushCloudSync({
 
           token,
-          notify: true
+          notify: true,
+          canApply
 
         });
 
@@ -10039,6 +10098,7 @@ syncPullButton.addEventListener(
     }
 
     catch (error) {
+      if (!canApply()) return;
 
       syncFormError.textContent =
         error.message
@@ -10051,41 +10111,21 @@ syncPullButton.addEventListener(
 );
 
 
-syncDisableButton.addEventListener(
-  "click",
-  () => {
+syncDisableButton.addEventListener("click", async () => {
+  const token = getSyncToken();
+  clearTimeout(syncTimer);
+  setSyncToken("__DISABLED__");
+  syncTokenInput.value = "";
+  closeModal(syncModal);
+  showToast("已在本机停用同步，云端数据仍保留");
+  if (!deviceTokenPattern.test(token)) return;
 
-    clearTimeout(
-      syncTimer
-    );
-
-
-    localStorage.setItem(
-      SYNC_TOKEN_STORAGE_KEY,
-      "__DISABLED__"
-    );
-
-
-    localStorage.removeItem(
-      SYNC_META_STORAGE_KEY
-    );
-
-
-    syncTokenInput.value =
-      "";
-
-
-    closeModal(
-      syncModal
-    );
-
-
-    showToast(
-      "已在本机停用同步，云端数据仍保留"
-    );
-
+  try {
+    await revokeDeviceToken(token);
+  } catch {
+    showToast("本机已停用，服务器授权尚未撤销");
   }
-);
+});
 
 
 iconFileInput.addEventListener(

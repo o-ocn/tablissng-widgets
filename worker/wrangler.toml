@@ -15,3 +15,14 @@ GITHUB_DATA_PATH = "data/sync.enc.json"
 # GITHUB_APP_ID
 # GITHUB_INSTALLATION_ID
 # GITHUB_PRIVATE_KEY
+
+# PAIR_TOTP_SEED
+# PAIR_ADMIN_SECRET
+
+[[durable_objects.bindings]]
+name = "PAIRING_REGISTRY"
+class_name = "PairingRegistry"
+
+[[migrations]]
+tag = "pairing-v1"
+new_sqlite_classes = ["PairingRegistry"]

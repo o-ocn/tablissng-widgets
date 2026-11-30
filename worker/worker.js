@@ -1,3 +1,7 @@
+import { DEVICE_TOKEN, OTP_HEADER } from "./device-pairing.js";
+import { managementPage, managementScript } from "./pair-management.js";
+export { PairingRegistry } from "./device-pairing.js";
+
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
 
@@ -34,6 +38,10 @@ export default {
       );
     }
 
+    if (url.pathname.startsWith("/pair")) {
+      return handlePairing(request, url, env, origin, corsHeaders);
+    }
+
     if (url.pathname !== "/sync") {
       return json({ error: "Not found" }, 404, corsHeaders);
     }
@@ -42,11 +50,19 @@ export default {
       return json({ error: "Origin not allowed" }, 403, corsHeaders);
     }
 
-    if (!(await isAuthorised(request, env.SYNC_SECRET))) {
-      return json({ error: "Unauthorised" }, 401, corsHeaders);
-    }
-
     try {
+      const token = bearerToken(request);
+      const registry = DEVICE_TOKEN.test(token) ? pairingRegistry(env) : null;
+      if (DEVICE_TOKEN.test(token) && !registry) {
+        return json({ error: "Sync service unavailable" }, 503, corsHeaders);
+      }
+      if (registry) {
+        const check = await registry.fetch("https://registry/device", { headers: { Authorization: "Bearer " + token } });
+        if (check.status === 401) return json({ error: "Unauthorised" }, 401, corsHeaders);
+        if (check.status !== 204) return json({ error: "Sync service unavailable" }, 503, corsHeaders);
+      } else if (!(await isAuthorised(request, env.SYNC_SECRET))) {
+        return json({ error: "Unauthorised" }, 401, corsHeaders);
+      }
       if (request.method === "GET") {
         const stored = await readEncryptedDocument(env);
 
@@ -169,6 +185,63 @@ export default {
   },
 };
 
+function bearerToken(request) {
+  return request.headers.get("Authorization")?.match(/^Bearer\s+([^\s]+)$/i)?.[1] || "";
+}
+
+function pairingRegistry(env) {
+  return env.PAIRING_REGISTRY?.getByName("owner");
+}
+
+async function handlePairing(request, url, env, origin, corsHeaders) {
+  const notFound = () => json({ error: "not_found" }, 404, corsHeaders);
+  const headers = { ...corsHeaders, "Cache-Control": "no-store" };
+  const registry = pairingRegistry(env);
+  const enabled = registry && env.PAIR_TOTP_SEED && env.PAIR_ADMIN_SECRET;
+  const method = request.method;
+  const path = url.pathname;
+
+  if (method === "GET" && path === "/pair/manage") return enabled ? managementPage() : notFound();
+  if (method === "GET" && path === "/pair/manage.js") return enabled ? managementScript() : notFound();
+
+  try {
+    let target;
+    if (path === "/pair/window" || path === "/pair/devices") {
+      if (origin && origin !== url.origin) return json({ error: "origin_not_allowed" }, 403, headers);
+      if (!enabled || !(await isAuthorised(request, env.PAIR_ADMIN_SECRET))) {
+        return json({ error: "unauthorised" }, 401, headers);
+      }
+      if (path === "/pair/devices" && method === "DELETE") target = "/devices";
+      if (path === "/pair/window" && ["GET", "POST", "DELETE"].includes(method)) target = "/window";
+    } else if (path === "/pair" || path === "/pair/device") {
+      if (!isAllowedOrigin(origin, env)) return json({ error: "origin_not_allowed" }, 403, headers);
+      if (path === "/pair" && method === "POST") {
+        if (!enabled) return json({ error: "pairing_unavailable" }, 503, headers);
+        if (!OTP_HEADER.test(request.headers.get("Authorization") || "")) {
+          return json({ error: "invalid_code" }, 400, headers);
+        }
+        target = "/pair";
+      }
+      if (path === "/pair/device" && method === "DELETE") {
+        if (!registry) return json({ error: "pairing_unavailable" }, 503, headers);
+        if (!DEVICE_TOKEN.test(bearerToken(request))) return json({ error: "unauthorised" }, 401, headers);
+        target = "/device";
+      }
+    }
+
+    if (!target) return notFound();
+    const auth = request.headers.get("Authorization");
+    const result = await registry.fetch("https://registry" + target, {
+      method, headers: target === "/pair" || target === "/device" ? { Authorization: auth } : {},
+    });
+    return new Response(result.body, {
+      status: result.status, headers: { ...Object.fromEntries(result.headers), ...headers },
+    });
+  } catch {
+    return json({ error: "pairing_unavailable" }, 503, headers);
+  }
+}
+
 function configuredOrigin(env) {
   return (env.ALLOWED_ORIGIN || "https://o-ocn.github.io").replace(/\/$/, "");
 }
@@ -180,7 +253,7 @@ function isAllowedOrigin(origin, env) {
 function buildCorsHeaders(origin, env) {
   const headers = {
     "Access-Control-Allow-Headers": "Authorization, Content-Type",
-    "Access-Control-Allow-Methods": "GET, PUT, POST, OPTIONS",
+    "Access-Control-Allow-Methods": "GET, PUT, POST, DELETE, OPTIONS",
     "Access-Control-Max-Age": "86400",
     Vary: "Origin",
   };
@@ -208,10 +281,7 @@ async function isAuthorised(request, expectedSecret) {
     throw new Error("SYNC_SECRET is not configured");
   }
 
-  const provided = (request.headers.get("Authorization") || "").replace(
-    /^Bearer\s+/i,
-    "",
-  );
+  const provided = bearerToken(request);
 
   const left = encoder.encode(provided);
   const right = encoder.encode(expectedSecret);
