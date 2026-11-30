@@ -71,8 +71,9 @@
   - **规范同步**：将 Hub `OWNER_PREFERENCES.md`（2026-11-17 / 2026-11-27 补充：同范围授权直接执行、外部信息时效复核、Project 与会话复用、工具与界面操作原则）合入项目 `AGENTS.md`。
   - **生产端实测验证**：
     - Worker 私有只读核验：`GET /health` 200、`GET /pair/unlock` 200 (`locked: false`)、`GET /sync`（恢复口令）200；
-    - 隔离 Edge 真实生产验证 `search.html?v=16`（菜单仅含 `["Google","百度","Bing"]`，无联想/状态栏）；
-    - 隔离 Edge 真实生产验证全新设备打开 `shortcuts.html?v=39`：右键「云端同步」输入实时六位 TOTP 验证码 → `POST /pair` 201 签发设备令牌 → `GET /sync` 200 自动恢复云端 91 条书签与 14 个分组 → 9 枚新图标全部 512×512 渲染正常 → 同配置重开新标签页 SW 命中秒开且显示「本机已配对，自动同步已开启」→ 点击「停用本机同步」自动调用 `DELETE /pair/device` 撤销测试设备，旧令牌再请求 `/sync` 返回 401，全局配对仍未锁定。
+    - 隔离 Edge 真实生产验证 `search.html?v=16` 与 `search.html?v=17`：菜单仅含 `["Google","百度","Bing"]`，无联想/状态栏；v17 实测 520px 宽下菜单总宽 266px、单项均分 84px、距右侧放大镜留白 132px；
+    - 隔离 Edge 真实生产验证全新设备打开 `shortcuts.html?v=39`：右键「云端同步」输入实时六位 TOTP 验证码 → `POST /pair` 201 签发设备令牌 → `GET /sync` 200 自动恢复云端 91 条书签与 14 个分组 → 9 枚新图标全部 512×512 渲染正常 → 同配置重开新标签页 SW 命中秒开且显示「本机已配对，自动同步已开启」→ 点击「停用本机同步」自动调用 `DELETE /pair/device` 撤销测试设备，旧令牌再请求 `/sync` 返回 401，全局配对仍未锁定；
+    - 主力 Edge（`Default` 配置文件，TablissNG 扩展）只读核验确认三组件已全部对齐最新嵌入版本（`search.html?v=17`、`shortcuts.html?v=39`、`/?v=11`）。
 
 ### 实测验证记录
 - **测试命令**：`npm test`
@@ -120,7 +121,7 @@
 - 暂无阻塞性 Bug 或遗留技术债。全部 68 款预设快捷方式图标均已自托管为 512×512 PNG。
 
 ### 2. 待确认与排查事项 (Open Questions)
-- 主力 Edge（`Default` 配置文件，TablissNG 扩展）已更新至快捷方式 `?v=39` 与搜索框 `?v=16`；本次搜索框恢复紧凑宽度后需将搜索框嵌入参数从 `v=16` 改为 `v=17` 生效。
+- 暂无待确认事项。主力 Edge（`Default` 配置文件，TablissNG 扩展）已核实对齐最新嵌入版本（`search.html?v=17`、`shortcuts.html?v=39`、`/?v=11`）。
 
 ### 3. 边界约束与潜在风险
 - **绝对禁止手动篡改同步密文**：`data/sync.enc.json` 存储 Worker 加密后的真实书签数据，严禁手工编辑、格式化或清空该文件，所有变更由 Worker 同步流程生成；
@@ -137,8 +138,7 @@
    npm test
    ```
    确认本节所列全套测试通过后展开工作。
-2. **主力 Edge 搜索框升级 v17**：所有者在日常 Edge 的 TablissNG 扩展中把搜索框嵌入参数的 `v=16` 改为 `v=17` 即可生效。
-3. **日常维护与新图标收录规范**：
+2. **日常维护与新图标收录规范**：
    若后续在 `shortcuts.html` 新增预设快捷方式，优先通过 iTunes Search API 查询官方 512×512 原画（无官方 App 时矢量绘制 512×512 Apple 连续平滑圆角透明 PNG），入库至 [`icons`](https://github.com/o-ocn/icons)，同步更新 `shortcuts.html` 字典并递增小组件版本号。
 
 ---
