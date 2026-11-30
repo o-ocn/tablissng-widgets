@@ -26,13 +26,13 @@
 - **当前阶段**：长期维护阶段
 - **发布分支**：`main`，组件版本以 `tabliss/` 中的嵌入文件为准。
 - **核心组件运行事实**：
-  - `shortcuts.html` 嵌入地址版本号由 [`tabliss/shortcuts-widget.html`](tabliss/shortcuts-widget.html) 单源维护（当前 `?v=38`）；
+  - `shortcuts.html` 嵌入地址版本号由 [`tabliss/shortcuts-widget.html`](tabliss/shortcuts-widget.html) 单源维护（当前 `?v=39`）；
   - `vps-widget` 嵌入地址版本号由 [`tabliss/vps-widget.html`](tabliss/vps-widget.html) 单源维护（当前 `?v=11`）；
-  - 搜索框嵌入地址版本由 [`tabliss/search-widget.html`](tabliss/search-widget.html) 维护（当前 `?v=15`）；
+  - 搜索框嵌入地址版本由 [`tabliss/search-widget.html`](tabliss/search-widget.html) 维护（当前 `?v=16`，仅保留 Google / 百度 / Bing，已移除 DeepSeek、Gemini 与本机搜索联想）；
   - VPS 监控组件已全量对齐全新 `US-VMISS-TRI`（`68.68.250.223`）节点，配置主备双端高可用拉取；
   - 新设备在标签页直接输入六位验证码配对一次后自动同步。全局连续错 5 次时锁住新设备配对，由 Windows 工具解锁；旧有私密同步口令作为恢复方式；
-  - 线上 52 款具备官方 App 的主流应用已 100% 完成 Apple App Store 官方 512×512 连续平滑圆角图标覆盖；
-  - 单元测试套件持续守护：全套 86 项自动化测试 100% pass。
+  - 线上全部 68 款预设快捷方式已 100% 完成 512×512 Apple 连续平滑圆角高清 PNG 覆盖并全部自托管于 `o-ocn/icons`（零外链、零 `.ico`、零通用占位图）；
+  - 单元测试套件持续守护：全套 88 项自动化测试 100% pass。
 - **当前采用方案与架构**：
   - 前端静态页面托管于 GitHub Pages，图标资产由独立图库 [`o-ocn/icons`](https://github.com/o-ocn/icons) 提供 CORS-free 高清直链；
   - 数据模型严格区分预设站点（`ORIGINAL_PRESET_ICONS`）与自定义覆盖（`iconOverrides` / `customSites`），启动时触发无感自愈迁移。
@@ -65,12 +65,20 @@
   - 手机管理页、脚本和旧开窗入口已退役，生产均返回 404。Windows 恢复工具复用 Node 客户端，本机状态读取成功。旧恢复口令的生产只读请求返回 200，不能用于解锁。
   - Wrangler 实际打包产物通过 Miniflare SQLite Durable Object 的并发签发、全局限次、重放、解锁和撤销验收。Edge 模拟验证直接提交、锁定提示、首次只读同步和重载。
   - 发布验收确认 GitHub Pages 的快捷方式 v38、搜索 v15、VPS 监控 v11 均返回 200，页面内容与发布源码一致。实际 Edge 新标签页刷新后继续加载快捷方式 v38，云端同步显示「本机已配对，自动同步已开启」。
+- [x] **2026-11-30 搜索框精简 (v16)、9 款垂直站点图标重绘 (v39)、规范同步与生产全链路配对实测**：
+  - **搜索框 v16**：按所有者要求从 `search.html` 移除 DeepSeek、Gemini、本机「联想」开关与历史存储及剪贴板提示栏，仅保留 Google / 百度 / Bing，启动自动清理旧联想缓存；`tabliss/search-widget.html` 升至 `?v=16` 并移除 `clipboard-write`。
+  - **全量 68 款预设图标 100% 自托管 512×512 PNG (v39)**：将剩余 9 款垂直/论坛/表情站点（`qianmo`、`soushuba`、`laowang`、`keylol`、`tarkov`、`fabiaoqing`、`dbbqb`、`pkdoutu`、`mengma`）全部重绘/重制为 512×512 Apple 连续平滑圆角透明 PNG 入库 [`o-ocn/icons`](https://github.com/o-ocn/icons)（提交 `8aabbc6`，GitHub Pages 与 `icons.o-ous.com` 双端 9/9 字节一致）；`shortcuts.html` 对同名覆盖图标追加 `?v=2` 触发自动热迁移与 SW 缓存穿透，`tabliss/shortcuts-widget.html` 升至 `?v=39`。
+  - **规范同步**：将 Hub `OWNER_PREFERENCES.md`（2026-11-17 / 2026-11-27 补充：同范围授权直接执行、外部信息时效复核、Project 与会话复用、工具与界面操作原则）合入项目 `AGENTS.md`。
+  - **生产端实测验证**：
+    - Worker 私有只读核验：`GET /health` 200、`GET /pair/unlock` 200 (`locked: false`)、`GET /sync`（恢复口令）200；
+    - 隔离 Edge 真实生产验证 `search.html?v=16`（菜单仅含 `["Google","百度","Bing"]`，无联想/状态栏）；
+    - 隔离 Edge 真实生产验证全新设备打开 `shortcuts.html?v=39`：右键「云端同步」输入实时六位 TOTP 验证码 → `POST /pair` 201 签发设备令牌 → `GET /sync` 200 自动恢复云端 91 条书签与 14 个分组 → 9 枚新图标全部 512×512 渲染正常 → 同配置重开新标签页 SW 命中秒开且显示「本机已配对，自动同步已开启」→ 点击「停用本机同步」自动调用 `DELETE /pair/device` 撤销测试设备，旧令牌再请求 `/sync` 返回 401，全局配对仍未锁定。
 
 ### 实测验证记录
 - **测试命令**：`npm test`
-- **实测证据**：**86/86 单元测试全部通过（0 fail, 0 skipped）**：
+- **实测证据**：**88/88 单元测试全部通过（0 fail, 0 skipped）**：
   - `tests/pairing.test.mjs`：验证器时间步、配对门禁、原子重放防护、限次、撤销和服务失败回报（8 项子测试 pass）；
-  - `tests/shortcuts-features.test.mjs`：测试 Apple 磨砂样式、高清图标解析管道、Google S2 16x16 假兜底过滤、多页滑动与分组拖拽算法（14 项子测试 pass）；
+  - `tests/shortcuts-features.test.mjs`：测试 Apple 磨砂样式、高清图标解析管道、Google S2 16x16 假兜底过滤、多页滑动、分组拖拽算法、全部预设图标 100% 自托管 PNG 断言与搜索框精简断言（16 项子测试 pass）；
   - `tests/sync-model.test.mjs`：测试 AES-GCM 数据模型、多版本兼容、并发合并冲突解决、站点墓碑与回收站清理（37 项子测试 pass）；
   - `tests/worker.test.mjs`：测试 Cloudflare Worker 鉴权、409 冲突拦截、合法性校验、只读与写入隔离（10 项子测试 pass）；
   - `tests/sw-shell.test.mjs`：Service Worker 外壳缓存版本淘汰策略与时效性验证（17 项子测试 pass）；
@@ -109,10 +117,10 @@
 ## 五、未完成事项（Bug / 风险 / 待确认）
 
 ### 1. 已知缺陷与技术债 (Known Issues)
-- 9 款纯垂直工具/网络论坛站点因无 App Store 独立 App，维持现有图标，后续若有高清矢量重绘诉求再行优化。
+- 暂无阻塞性 Bug 或遗留技术债。全部 68 款预设快捷方式图标均已自托管为 512×512 PNG。
 
 ### 2. 待确认与排查事项 (Open Questions)
-- 验证器已添加，所有者首次在新设备使用 v38 的生产配对尚待实际验证。DeepSeek 与 Gemini 网页的实际发送由使用者在对应网页操作。
+- 主力 Edge（`Default` 配置文件，TablissNG 扩展）截至 2026-11-30 仍配置旧版嵌入参数（`search.html?v=15`、`shortcuts.html?v=38`）；需由所有者在 TablissNG 设置中粘贴最新 [`tabliss/search-widget.html`](tabliss/search-widget.html)（`?v=16`）与 [`tabliss/shortcuts-widget.html`](tabliss/shortcuts-widget.html)（`?v=39`）或手动更新版本号参数生效。
 
 ### 3. 边界约束与潜在风险
 - **绝对禁止手动篡改同步密文**：`data/sync.enc.json` 存储 Worker 加密后的真实书签数据，严禁手工编辑、格式化或清空该文件，所有变更由 Worker 同步流程生成；
@@ -129,10 +137,9 @@
    npm test
    ```
    确认本节所列全套测试通过后展开工作。
-2. **首次新设备生产验收**：首次新增设备时，在快捷方式区域右键选择「云端同步」，由所有者输入验证器六位码。确认首次读取与重开标签页后的自动同步，再补记实际结果。
-
+2. **主力 Edge 嵌入版本更新**：所有者在日常 Edge 的 TablissNG 扩展中将搜索框与快捷方式嵌入代码更新至 `?v=16` / `?v=39`，即可立即看到精简搜索框与 9 枚全新高清图标。
 3. **日常维护与新图标收录规范**：
-   若后续在 `shortcuts.html` 新增预设快捷方式，优先通过 iTunes Search API 查询官方 512×512 原画，经 GDI+ 连续平滑圆角裁切后入库至 [`icons`](https://github.com/o-ocn/icons)，同步更新 `shortcuts.html` 字典并递增小组件版本号。
+   若后续在 `shortcuts.html` 新增预设快捷方式，优先通过 iTunes Search API 查询官方 512×512 原画（无官方 App 时矢量绘制 512×512 Apple 连续平滑圆角透明 PNG），入库至 [`icons`](https://github.com/o-ocn/icons)，同步更新 `shortcuts.html` 字典并递增小组件版本号。
 
 ---
 
@@ -154,6 +161,6 @@
 - 凭据存储位置：Cloudflare Worker 环境变量与 GitHub App Secrets；
 - 红线：严禁在本文档或公开日志中泄露任何真实私钥或未授权配置。
 
-### 3. 所有者偏好合入记录 (2026-10-04)
-- **母版来源**：`AI-HUB/templates/OWNER_PREFERENCES.md`，导入版本 `2026-10-04 / v1`；
+### 3. 所有者偏好合入记录 (2026-10-04；2026-11-30 同步补充)
+- **母版来源**：`AI-HUB/templates/OWNER_PREFERENCES.md`，导入版本 `2026-10-04 / v1 (2026-11-17 / 2026-11-27 补充)`；
 - **合入位置**：`AGENTS.md` 顶部来源标记与所有者偏好正文章节，保持规则一致性。
