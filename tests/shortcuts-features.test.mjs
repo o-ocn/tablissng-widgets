@@ -369,4 +369,34 @@ test("probeImage 识别并过滤 Google S2 返回的 16x16 默认小地球兜底
   );
 });
 
+test("所有预设快捷方式图标 100% 指向自托管高清 PNG（无外链、无 .ico、无通用占位图）", () => {
+  const blockMatch = shortcutsHtml.match(/const sites = \{([\s\S]*?)\n\};/);
+  assert.ok(blockMatch, "应能定位预设 sites 定义块");
+  const iconUrls = [...blockMatch[1].matchAll(/icon:\s*"([^"]+)"/g)].map(m => m[1]);
+  assert.ok(iconUrls.length >= 60, `预设图标数量异常: ${iconUrls.length}`);
+  for (const url of iconUrls) {
+    assert.match(
+      url,
+      /^https:\/\/o-ocn\.github\.io\/icons\/icons\/[a-zA-Z0-9_-]+\.png(\?v=\d+)?$/,
+      `图标必须为自托管 PNG: ${url}`
+    );
+    assert.ok(!url.includes("default-fallback.png"), `禁止使用通用兜底占位图: ${url}`);
+  }
+});
+
+test("search.html 仅保留 Google / 百度 / Bing，已彻底移除 DeepSeek、Gemini 与联想功能", () => {
+  const searchHtml = fs.readFileSync("search.html", "utf8");
+  const searchWidget = fs.readFileSync("tabliss/search-widget.html", "utf8");
+  assert.ok(searchHtml.includes("google:"), "保留 Google 搜索引擎");
+  assert.ok(searchHtml.includes("baidu:"), "保留百度搜索引擎");
+  assert.ok(searchHtml.includes("bing:"), "保留 Bing 搜索引擎");
+  assert.ok(!searchHtml.includes("deepseek"), "已移除 DeepSeek");
+  assert.ok(!searchHtml.includes("gemini"), "已移除 Gemini");
+  assert.ok(!searchHtml.includes("searchSuggestions"), "已移除搜索联想 datalist");
+  assert.ok(!searchHtml.includes("predictionButton"), "已移除联想开关按钮");
+  assert.ok(!searchHtml.includes("searchStatus"), "已移除 AI 剪贴板提示栏");
+  assert.ok(!searchWidget.includes("clipboard-write"), "嵌入代码已移除多余 clipboard-write 权限");
+});
+
+
 

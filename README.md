@@ -16,7 +16,7 @@
 - `tabliss/shortcuts-widget.html`：粘贴到 TablissNG 自定义 HTML
 - `worker/`：快捷方式安全同步服务（Cloudflare Worker + GitHub App）
 
-搜索引擎菜单在搜索框内部横向展开。DeepSeek 和 Gemini 会打开网页版并尝试复制问题，粘贴后由你提交。菜单里的「联想」开关仅用本机最近 20 条普通搜索补全，关闭时清空这份历史。
+搜索引擎菜单在搜索框内部横向展开，支持在 Google、百度、Bing 之间快速切换。
 
 快捷图标由 Service Worker 缓存在当前浏览器中；VPS 监控器会先恢复上一次成功数据，再在后台请求最新状态。
 
