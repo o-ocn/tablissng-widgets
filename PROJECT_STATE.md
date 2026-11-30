@@ -28,7 +28,7 @@
 - **核心组件运行事实**：
   - `shortcuts.html` 嵌入地址版本号由 [`tabliss/shortcuts-widget.html`](tabliss/shortcuts-widget.html) 单源维护（当前 `?v=39`）；
   - `vps-widget` 嵌入地址版本号由 [`tabliss/vps-widget.html`](tabliss/vps-widget.html) 单源维护（当前 `?v=11`）；
-  - 搜索框嵌入地址版本由 [`tabliss/search-widget.html`](tabliss/search-widget.html) 维护（当前 `?v=16`，仅保留 Google / 百度 / Bing，已移除 DeepSeek、Gemini 与本机搜索联想）；
+  - 搜索框嵌入地址版本由 [`tabliss/search-widget.html`](tabliss/search-widget.html) 维护（当前 `?v=17`，仅保留 Google / 百度 / Bing，恢复紧凑菜单宽度，已移除 DeepSeek、Gemini 与本机搜索联想）；
   - VPS 监控组件已全量对齐全新 `US-VMISS-TRI`（`68.68.250.223`）节点，配置主备双端高可用拉取；
   - 新设备在标签页直接输入六位验证码配对一次后自动同步。全局连续错 5 次时锁住新设备配对，由 Windows 工具解锁；旧有私密同步口令作为恢复方式；
   - 线上全部 68 款预设快捷方式已 100% 完成 512×512 Apple 连续平滑圆角高清 PNG 覆盖并全部自托管于 `o-ocn/icons`（零外链、零 `.ico`、零通用占位图）；
@@ -65,8 +65,8 @@
   - 手机管理页、脚本和旧开窗入口已退役，生产均返回 404。Windows 恢复工具复用 Node 客户端，本机状态读取成功。旧恢复口令的生产只读请求返回 200，不能用于解锁。
   - Wrangler 实际打包产物通过 Miniflare SQLite Durable Object 的并发签发、全局限次、重放、解锁和撤销验收。Edge 模拟验证直接提交、锁定提示、首次只读同步和重载。
   - 发布验收确认 GitHub Pages 的快捷方式 v38、搜索 v15、VPS 监控 v11 均返回 200，页面内容与发布源码一致。实际 Edge 新标签页刷新后继续加载快捷方式 v38，云端同步显示「本机已配对，自动同步已开启」。
-- [x] **2026-11-30 搜索框精简 (v16)、9 款垂直站点图标重绘 (v39)、规范同步与生产全链路配对实测**：
-  - **搜索框 v16**：按所有者要求从 `search.html` 移除 DeepSeek、Gemini、本机「联想」开关与历史存储及剪贴板提示栏，仅保留 Google / 百度 / Bing，启动自动清理旧联想缓存；`tabliss/search-widget.html` 升至 `?v=16` 并移除 `clipboard-write`。
+- [x] **2026-11-30 搜索框精简与紧凑宽度恢复 (v16→v17)、9 款垂直站点图标重绘 (v39)、规范同步与生产全链路配对实测**：
+  - **搜索框 v16→v17**：按所有者要求从 `search.html` 移除 DeepSeek、Gemini、本机「联想」开关与历史存储及剪贴板提示栏，仅保留 Google / 百度 / Bing，启动自动清理旧联想缓存；v17 同步恢复原版紧凑菜单宽度（`--menu-width: calc(var(--bar-h) * 5.2)`、`flex: 1 1 0`），彻底解决三选项撑满整条搜索框并遮挡右侧搜索按钮的问题；`tabliss/search-widget.html` 升至 `?v=17` 并移除 `clipboard-write`。
   - **全量 68 款预设图标 100% 自托管 512×512 PNG (v39)**：将剩余 9 款垂直/论坛/表情站点（`qianmo`、`soushuba`、`laowang`、`keylol`、`tarkov`、`fabiaoqing`、`dbbqb`、`pkdoutu`、`mengma`）全部重绘/重制为 512×512 Apple 连续平滑圆角透明 PNG 入库 [`o-ocn/icons`](https://github.com/o-ocn/icons)（提交 `8aabbc6`，GitHub Pages 与 `icons.o-ous.com` 双端 9/9 字节一致）；`shortcuts.html` 对同名覆盖图标追加 `?v=2` 触发自动热迁移与 SW 缓存穿透，`tabliss/shortcuts-widget.html` 升至 `?v=39`。
   - **规范同步**：将 Hub `OWNER_PREFERENCES.md`（2026-11-17 / 2026-11-27 补充：同范围授权直接执行、外部信息时效复核、Project 与会话复用、工具与界面操作原则）合入项目 `AGENTS.md`。
   - **生产端实测验证**：
@@ -120,7 +120,7 @@
 - 暂无阻塞性 Bug 或遗留技术债。全部 68 款预设快捷方式图标均已自托管为 512×512 PNG。
 
 ### 2. 待确认与排查事项 (Open Questions)
-- 主力 Edge（`Default` 配置文件，TablissNG 扩展）截至 2026-11-30 仍配置旧版嵌入参数（`search.html?v=15`、`shortcuts.html?v=38`）；需由所有者在 TablissNG 设置中粘贴最新 [`tabliss/search-widget.html`](tabliss/search-widget.html)（`?v=16`）与 [`tabliss/shortcuts-widget.html`](tabliss/shortcuts-widget.html)（`?v=39`）或手动更新版本号参数生效。
+- 主力 Edge（`Default` 配置文件，TablissNG 扩展）已更新至快捷方式 `?v=39` 与搜索框 `?v=16`；本次搜索框恢复紧凑宽度后需将搜索框嵌入参数从 `v=16` 改为 `v=17` 生效。
 
 ### 3. 边界约束与潜在风险
 - **绝对禁止手动篡改同步密文**：`data/sync.enc.json` 存储 Worker 加密后的真实书签数据，严禁手工编辑、格式化或清空该文件，所有变更由 Worker 同步流程生成；
@@ -137,7 +137,7 @@
    npm test
    ```
    确认本节所列全套测试通过后展开工作。
-2. **主力 Edge 嵌入版本更新**：所有者在日常 Edge 的 TablissNG 扩展中将搜索框与快捷方式嵌入代码更新至 `?v=16` / `?v=39`，即可立即看到精简搜索框与 9 枚全新高清图标。
+2. **主力 Edge 搜索框升级 v17**：所有者在日常 Edge 的 TablissNG 扩展中把搜索框嵌入参数的 `v=16` 改为 `v=17` 即可生效。
 3. **日常维护与新图标收录规范**：
    若后续在 `shortcuts.html` 新增预设快捷方式，优先通过 iTunes Search API 查询官方 512×512 原画（无官方 App 时矢量绘制 512×512 Apple 连续平滑圆角透明 PNG），入库至 [`icons`](https://github.com/o-ocn/icons)，同步更新 `shortcuts.html` 字典并递增小组件版本号。
 

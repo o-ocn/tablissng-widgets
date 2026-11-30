@@ -80,6 +80,11 @@ body {
       var(--bar-h) * 0.08
     );
 
+  --menu-width:
+    calc(
+      var(--bar-h) * 5.2
+    );
+
   --menu-item-h:
     calc(
       var(--bar-h) * 0.68
@@ -474,7 +479,8 @@ body {
       var(--bar-h) * 0.08
     );
 
-  right: calc(var(--bar-h) * 0.08);
+  width: var(--menu-width);
+  max-width: calc(100% - var(--left-w) - var(--bar-h) * 0.16);
   overflow-x: auto;
   scrollbar-width: none;
   overscroll-behavior-inline: contain;
@@ -595,7 +601,7 @@ body {
 
   width: auto;
 
-  flex: 1 0 auto;
+  flex: 1 1 0;
   white-space: nowrap;
 
   height:

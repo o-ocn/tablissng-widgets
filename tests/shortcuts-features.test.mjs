@@ -395,6 +395,9 @@ test("search.html 仅保留 Google / 百度 / Bing，已彻底移除 DeepSeek、
   assert.ok(!searchHtml.includes("searchSuggestions"), "已移除搜索联想 datalist");
   assert.ok(!searchHtml.includes("predictionButton"), "已移除联想开关按钮");
   assert.ok(!searchHtml.includes("searchStatus"), "已移除 AI 剪贴板提示栏");
+  assert.ok(searchHtml.includes("--menu-width:"), "恢复紧凑菜单宽度变量");
+  assert.ok(searchHtml.includes("width: var(--menu-width);"), "菜单使用紧凑固定宽度而非拉满整条搜索框");
+  assert.ok(searchHtml.includes("flex: 1 1 0;"), "三个引擎按钮均分紧凑宽度");
   assert.ok(!searchWidget.includes("clipboard-write"), "嵌入代码已移除多余 clipboard-write 权限");
 });
 
