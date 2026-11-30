@@ -1735,7 +1735,7 @@ body {
     <h2 class="modal-title">云端同步</h2>
 
     <p class="modal-note">
-      新设备先在手机的配对管理页开启窗口，再输入 Google Authenticator 上的六位码。配对后会自动同步。
+      输入 Google Authenticator 上的六位码，配对后会自动同步。连续输错 5 次会锁住新配对。
     </p>
 
     <label class="field" id="syncCredentialField">
@@ -6630,8 +6630,9 @@ async function requestDeviceToken(code) {
   const result = await response.json().catch(() => ({}));
   if (response.ok && deviceTokenPattern.test(result.token || "")) return result.token;
   const messages = {
-    pairing_closed: "配对窗口未开启或已关闭，请先在手机的配对管理页开启",
-    too_many_attempts: "这次配对尝试次数已用完，请重新开启配对窗口",
+    pairing_locked: "新设备配对已锁定，请用电脑上的配对工具解除锁定",
+    pairing_cooldown: "请稍等 " + (Number(result.retryAfter) || 10) + " 秒再试",
+    pairing_changed: "配对状态已更新，请用当前六位码重试",
     code_used: "这个验证码已经用过，请等手机上换下一组",
     invalid_code: "验证码无效，请核对手机上的当前验证码",
   };

@@ -1,5 +1,4 @@
 import { DEVICE_TOKEN, OTP_HEADER } from "./device-pairing.js";
-import { managementPage, managementScript } from "./pair-management.js";
 export { PairingRegistry } from "./device-pairing.js";
 
 const encoder = new TextEncoder();
@@ -201,18 +200,15 @@ async function handlePairing(request, url, env, origin, corsHeaders) {
   const method = request.method;
   const path = url.pathname;
 
-  if (method === "GET" && path === "/pair/manage") return enabled ? managementPage() : notFound();
-  if (method === "GET" && path === "/pair/manage.js") return enabled ? managementScript() : notFound();
-
   try {
     let target;
-    if (path === "/pair/window" || path === "/pair/devices") {
+    if (path === "/pair/unlock" || path === "/pair/devices") {
       if (origin && origin !== url.origin) return json({ error: "origin_not_allowed" }, 403, headers);
       if (!enabled || !(await isAuthorised(request, env.PAIR_ADMIN_SECRET))) {
         return json({ error: "unauthorised" }, 401, headers);
       }
       if (path === "/pair/devices" && method === "DELETE") target = "/devices";
-      if (path === "/pair/window" && ["GET", "POST", "DELETE"].includes(method)) target = "/window";
+      if (path === "/pair/unlock" && ["GET", "POST"].includes(method)) target = "/attempts";
     } else if (path === "/pair" || path === "/pair/device") {
       if (!isAllowedOrigin(origin, env)) return json({ error: "origin_not_allowed" }, 403, headers);
       if (path === "/pair" && method === "POST") {
@@ -230,10 +226,14 @@ async function handlePairing(request, url, env, origin, corsHeaders) {
     }
 
     if (!target) return notFound();
-    const auth = request.headers.get("Authorization");
-    const result = await registry.fetch("https://registry" + target, {
-      method, headers: target === "/pair" || target === "/device" ? { Authorization: auth } : {},
-    });
+    const headersForRegistry = new Headers();
+    if (target === "/pair" || target === "/device") {
+      headersForRegistry.set("Authorization", request.headers.get("Authorization"));
+    }
+    if (target === "/pair") {
+      headersForRegistry.set("X-Pairing-Source", request.headers.get("CF-Connecting-IP") || "");
+    }
+    const result = await registry.fetch("https://registry" + target, { method, headers: headersForRegistry });
     return new Response(result.body, {
       status: result.status, headers: { ...Object.fromEntries(result.headers), ...headers },
     });

@@ -26,13 +26,13 @@
 - **当前阶段**：长期维护阶段
 - **发布分支**：`main`，组件版本以 `tabliss/` 中的嵌入文件为准。
 - **核心组件运行事实**：
-  - `shortcuts.html` 嵌入地址版本号由 [`tabliss/shortcuts-widget.html`](tabliss/shortcuts-widget.html) 单源维护（当前 `?v=37`）；
+  - `shortcuts.html` 嵌入地址版本号由 [`tabliss/shortcuts-widget.html`](tabliss/shortcuts-widget.html) 单源维护（当前 `?v=38`）；
   - `vps-widget` 嵌入地址版本号由 [`tabliss/vps-widget.html`](tabliss/vps-widget.html) 单源维护（当前 `?v=11`）；
   - 搜索框嵌入地址版本由 [`tabliss/search-widget.html`](tabliss/search-widget.html) 维护（当前 `?v=15`）；
   - VPS 监控组件已全量对齐全新 `US-VMISS-TRI`（`68.68.250.223`）节点，配置主备双端高可用拉取；
-  - 同步设备使用六位验证器验证码配对一次后自动拉取和上传；旧有私密同步口令作为恢复兼容方式；
+  - 新设备在标签页直接输入六位验证码配对一次后自动同步。全局连续错 5 次时锁住新设备配对，由 Windows 工具解锁；旧有私密同步口令作为恢复方式；
   - 线上 52 款具备官方 App 的主流应用已 100% 完成 Apple App Store 官方 512×512 连续平滑圆角图标覆盖；
-  - 单元测试套件持续守护：全套 85 项自动化测试 100% pass。
+  - 单元测试套件持续守护：全套 86 项自动化测试 100% pass。
 - **当前采用方案与架构**：
   - 前端静态页面托管于 GitHub Pages，图标资产由独立图库 [`o-ocn/icons`](https://github.com/o-ocn/icons) 提供 CORS-free 高清直链；
   - 数据模型严格区分预设站点（`ORIGINAL_PRESET_ICONS`）与自定义覆盖（`iconOverrides` / `customSites`），启动时触发无感自愈迁移。
@@ -60,16 +60,15 @@
 - [x] **客户端热更新自愈迁移机制**：`shortcuts.html` 启动时比对 `entry.icon !== presetIcon`，自动将旧外链更新为最新官方 PNG 图标，主动失效本地旧缓存并写回加密同步文档。
 - [x] **Worker v3 云端存储加密与乐观锁**：AES-GCM 密文、版本升级（v1/v2/v3 兼容）、并发 409 拦截、站点墓碑与回收站全周期管理。
 
-- **2026-11-30 验证器设备配对**：SQLite Durable Object 保存短时窗口、错误次数、防重放状态和设备令牌哈希。
-  - 配对默认关闭。所有者从手机管理页或本机工具开启 5 分钟单次窗口，新设备由 Google Authenticator 六位码配对。
-  - 配对权限与同步权限独立，旧有私密恢复口令兼容。配对及撤销不更改 GitHub 书签密文。
-  - Worker 已部署 SQLite 配对登记。生产只读检查确认未开窗的配对回 409，旧恢复口令读书签回 200、访问管理回 401，手机管理页可加载。
-  - 本地 Miniflare 使用真实 SQLite Durable Object 验证并发、限次、重放和撤销；Edge 模拟验证配对、重载、离线停用及迟到 409 不重试。二维码由所有者本机工具显示，生产首次扫码与写入待其实际使用。
+- **2026-11-30 验证器设备配对**：v37 引入 SQLite Durable Object、设备令牌哈希和重放防护。用户已把 TablissNG 条目添加至 Google Authenticator。
+- **2026-11-30 v38 直接配对**：所有者同意公开配对入口在连续 5 次错误后锁住新设备。新设备直接在标签页输入六位码，单来源有 10 秒冷却，锁定由 Windows 工具解除。
+  - 手机管理页、脚本和旧开窗入口已退役，生产均返回 404。Windows 恢复工具复用 Node 客户端，本机状态读取成功。旧恢复口令的生产只读请求返回 200，不能用于解锁。
+  - Wrangler 实际打包产物通过 Miniflare SQLite Durable Object 的并发签发、全局限次、重放、解锁和撤销验收。Edge 模拟验证直接提交、锁定提示、首次只读同步和重载。
 
 ### 实测验证记录
 - **测试命令**：`npm test`
-- **实测证据**：**85/85 单元测试全部通过（0 fail, 0 skipped）**：
-  - `tests/pairing.test.mjs`：验证器时间步、配对门禁、原子重放防护、限次、撤销和服务失败回报（7 项子测试 pass）；
+- **实测证据**：**86/86 单元测试全部通过（0 fail, 0 skipped）**：
+  - `tests/pairing.test.mjs`：验证器时间步、配对门禁、原子重放防护、限次、撤销和服务失败回报（8 项子测试 pass）；
   - `tests/shortcuts-features.test.mjs`：测试 Apple 磨砂样式、高清图标解析管道、Google S2 16x16 假兜底过滤、多页滑动与分组拖拽算法（14 项子测试 pass）；
   - `tests/sync-model.test.mjs`：测试 AES-GCM 数据模型、多版本兼容、并发合并冲突解决、站点墓碑与回收站清理（37 项子测试 pass）；
   - `tests/worker.test.mjs`：测试 Cloudflare Worker 鉴权、409 冲突拦截、合法性校验、只读与写入隔离（10 项子测试 pass）；
@@ -95,6 +94,8 @@
   -> **原因**：优先通过自定义域名 `vps.monitor.o-ous.com` 加速并隐藏源站 IP，备选直连 `sslip.io:8444`，两道防线确保监控永不掉线。
 
 ### 2. 已尝试但已放弃的方案（★ 严禁后续 AI 重复踩坑）
+
+- **放弃手机管理页与五分钟开窗（v37）**：使用者要求可直接输入验证码。线上复现 Wrangler 打包注入未定义的客户端辅助函数，导致旧管理页停在加载中。Windows 旧工具的 Python urllib 请求在 Workers 域名收到 Cloudflare 1010，改用本机已验证的 Node 客户端。
 - **放弃方案 1：带有应用文字排版的官方横版/带字 Logo**  
   - *尝试背景*：部分模型初始检索到带有中文字体字样的图标底图。
   - *失败/放弃原因*：在 48×48 / 64×64 小组件启动台尺寸下视觉极其拥挤局促、重心失衡，统一替换为纯正的官方独立圆角图标主体。
@@ -110,7 +111,7 @@
 - 9 款纯垂直工具/网络论坛站点因无 App Store 独立 App，维持现有图标，后续若有高清矢量重绘诉求再行优化。
 
 ### 2. 待确认与排查事项 (Open Questions)
-- 所有者需在手机首次扫码登记，并实际完成一次生产设备配对。已配对的旧有私密口令设备继续自动同步。DeepSeek 与 Gemini 网页的实际发送由使用者在对应网页操作。
+- 验证器已添加，所有者首次在新设备使用 v38 的生产配对尚待实际验证。DeepSeek 与 Gemini 网页的实际发送由使用者在对应网页操作。
 
 ### 3. 边界约束与潜在风险
 - **绝对禁止手动篡改同步密文**：`data/sync.enc.json` 存储 Worker 加密后的真实书签数据，严禁手工编辑、格式化或清空该文件，所有变更由 Worker 同步流程生成；

@@ -1,9 +1,11 @@
 const STEP_SECONDS = 30;
-const WINDOW_MS = 5 * 60_000;
 const MAX_FAILURES = 5;
+const SOURCE_COOLDOWN_MS = 10_000;
 const DEVICE_PREFIX = "device:";
-const WINDOW_KEY = "window";
+const ATTEMPTS_KEY = "directPairAttempts";
+const OLD_WINDOW_KEY = "window";
 const LAST_STEP_KEY = "lastStep";
+const encoder = new TextEncoder();
 
 export const DEVICE_TOKEN = /^td1_[a-f0-9]{64}$/;
 export const OTP_HEADER = /^OTP ([0-9]{6})$/;
@@ -13,7 +15,7 @@ function hex(buffer) {
 }
 
 async function deviceKey(token) {
-  return DEVICE_PREFIX + hex(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(token)));
+  return DEVICE_PREFIX + hex(await crypto.subtle.digest("SHA-256", encoder.encode(token)));
 }
 
 export async function totpForStep(key, step, digits = 6) {
@@ -35,12 +37,35 @@ async function matchingSteps(seed, code, now) {
   return steps.filter((_, index) => candidates[index] === code);
 }
 
+async function sourceKey(secret, address) {
+  const key = await crypto.subtle.importKey("raw", encoder.encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  return hex(await crypto.subtle.sign("HMAC", key, encoder.encode(address)));
+}
+
 function response(body, status = 200) {
   return Response.json(body, { status, headers: { "Cache-Control": "no-store" } });
 }
 
-function closed() {
-  return response({ error: "pairing_closed" }, 409);
+function readAttempts(kv) {
+  return kv.get(ATTEMPTS_KEY) || { generation: "initial", failures: 0, sources: {} };
+}
+
+function resetAttempts(kv, failures = 0) {
+  kv.put(ATTEMPTS_KEY, { generation: crypto.randomUUID(), failures, sources: {} });
+  kv.delete(OLD_WINDOW_KEY);
+}
+
+function locked() {
+  return response({ error: "pairing_locked" }, 423);
+}
+
+function failureCooldown(attempts, source, now) {
+  const previous = attempts.sources[source];
+  if (previous === undefined) return null;
+  const remaining = SOURCE_COOLDOWN_MS - (now - previous);
+  return remaining > 0
+    ? response({ error: "pairing_cooldown", retryAfter: Math.ceil(remaining / 1000) }, 429)
+    : null;
 }
 
 export class PairingRegistry {
@@ -52,56 +77,53 @@ export class PairingRegistry {
   async fetch(request) {
     const path = new URL(request.url).pathname;
     const kv = this.storage.kv;
-    const now = Date.now();
 
-    if (path === "/window") {
-      if (request.method === "DELETE") {
-        kv.delete(WINDOW_KEY);
-        return response({ open: false });
-      }
-      let window = kv.get(WINDOW_KEY);
-      if (request.method === "POST" && (!window || window.until <= now || window.failures >= MAX_FAILURES)) {
-        window = { id: crypto.randomUUID(), until: now + WINDOW_MS, failures: 0 };
-        kv.put(WINDOW_KEY, window);
-      }
-      const open = Boolean(window && window.until > now && window.failures < MAX_FAILURES);
-      return response({ open, expiresAt: open ? window.until : null });
+    if (path === "/attempts" && (request.method === "GET" || request.method === "POST")) {
+      if (request.method === "POST") this.storage.transactionSync(() => resetAttempts(kv));
+      const attempts = readAttempts(kv);
+      return response({ locked: attempts.failures >= MAX_FAILURES });
     }
 
     if (path === "/devices" && request.method === "DELETE") {
       this.storage.transactionSync(() => {
-        kv.delete(WINDOW_KEY);
+        resetAttempts(kv, MAX_FAILURES);
         for (const [key] of Array.from(kv.list({ prefix: DEVICE_PREFIX }))) kv.delete(key);
       });
-      return response({ revoked: true });
+      return response({ revoked: true, locked: true });
     }
 
     if (path === "/pair" && request.method === "POST") {
       const code = request.headers.get("Authorization")?.match(OTP_HEADER)?.[1];
       if (!code) return response({ error: "invalid_code" }, 400);
-      const window = kv.get(WINDOW_KEY);
-      if (!window || window.until <= now) return closed();
-      if (window.failures >= MAX_FAILURES) return response({ error: "too_many_attempts" }, 429);
+      const attempts = readAttempts(kv);
+      if (attempts.failures >= MAX_FAILURES) return locked();
 
+      const source = await sourceKey(this.env.PAIR_ADMIN_SECRET, request.headers.get("X-Pairing-Source") || "");
+      const now = Date.now();
+      const cooldown = failureCooldown(attempts, source, now);
+      if (cooldown) return cooldown;
       const matches = await matchingSteps(this.env.PAIR_TOTP_SEED, code, now);
       const token = "td1_" + hex(crypto.getRandomValues(new Uint8Array(32)));
       const key = await deviceKey(token);
 
       return this.storage.transactionSync(() => {
-        const active = kv.get(WINDOW_KEY);
-        if (active?.id !== window.id || active.until <= Date.now()) return closed();
-        if (active.failures >= MAX_FAILURES) return response({ error: "too_many_attempts" }, 429);
+        const active = readAttempts(kv);
+        if (active.failures >= MAX_FAILURES) return locked();
+        if (active.generation !== attempts.generation) return response({ error: "pairing_changed" }, 409);
+        const stateCooldown = failureCooldown(active, source, Date.now());
+        if (stateCooldown) return stateCooldown;
         const lastStep = kv.get(LAST_STEP_KEY) ?? -1;
         if (matches.some(step => step <= lastStep)) {
           return response({ error: "code_used" }, 401);
         }
         const acceptedStep = matches.at(-1);
         if (acceptedStep === undefined) {
-          kv.put(WINDOW_KEY, { ...active, failures: active.failures + 1 });
-          return response({ error: "invalid_code" }, 401);
+          const failures = active.failures + 1;
+          kv.put(ATTEMPTS_KEY, { ...active, failures, sources: { ...active.sources, [source]: Date.now() } });
+          return failures >= MAX_FAILURES ? locked() : response({ error: "invalid_code" }, 401);
         }
         kv.put(LAST_STEP_KEY, acceptedStep);
-        kv.delete(WINDOW_KEY);
+        resetAttempts(kv);
         kv.put(key, true);
         return response({ token }, 201);
       });
@@ -123,4 +145,3 @@ export class PairingRegistry {
     return response({ error: "not_found" }, 404);
   }
 }
-

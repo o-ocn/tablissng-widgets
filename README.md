@@ -26,4 +26,4 @@
 - 快捷方式嵌入代码：[`tabliss/shortcuts-widget.html`](tabliss/shortcuts-widget.html)
 - VPS 监控器嵌入代码：[`tabliss/vps-widget.html`](tabliss/vps-widget.html)
 
-所有快捷方式采用统一数据结构，均支持编辑名称和网址、移动分组、删除并撤销；右键图标还可上传本地图片、填写 HTTPS 图片直链或恢复自动图标。右键空白区域可新增快捷方式，并打开「云端同步」。手机开启一次配对窗口后，新设备输入 Google Authenticator 的六位验证码，之后自动同步。已有同步口令可作为恢复方式。Worker 加密书签后再写入 GitHub。
+所有快捷方式采用统一数据结构，均支持编辑名称和网址、移动分组、删除并撤销；右键图标还可上传本地图片、填写 HTTPS 图片直链或恢复自动图标。右键空白区域可新增快捷方式，并打开「云端同步」。新设备在「云端同步」中直接输入 Google Authenticator 的六位验证码，之后自动同步。全局累计输错 5 次会锁住新设备配对，可用本机配对工具解除。已有同步口令可作为恢复方式。Worker 加密书签后再写入 GitHub。
