@@ -75,23 +75,26 @@
     - 隔离 Edge 真实生产验证全新设备打开 `shortcuts.html?v=39`：右键「云端同步」输入实时六位 TOTP 验证码 → `POST /pair` 201 签发设备令牌 → `GET /sync` 200 自动恢复云端 91 条书签与 14 个分组 → 9 枚新图标全部 512×512 渲染正常 → 同配置重开新标签页 SW 命中秒开且显示「本机已配对，自动同步已开启」→ 点击「停用本机同步」自动调用 `DELETE /pair/device` 撤销测试设备，旧令牌再请求 `/sync` 返回 401，全局配对仍未锁定；
     - 主力 Edge（`Default` 配置文件，TablissNG 扩展）只读核验确认三组件已全部对齐最新嵌入版本（`search.html?v=17`、`shortcuts.html?v=39`、`/?v=11`）。
 
-- [x] **2026-12-23 配合 Bonjourr 切换：新增 `shortcuts.html` 独立深色卡片模式 (v40)、浮屿美学独立页 `apps.html` 与定制导入配置（提交 `42aeeff`、`16ae7b7`；配套 `icons` 提交 `b458f15`、`fa58a26`）**：
+- [x] **2026-12-23 配合 Bonjourr 切换：新增 `shortcuts.html` 独立深色卡片模式 (v40)、浮屿美学独立页 `apps.html` (v1→v2) 与定制导入配置（提交 `42aeeff`、`16ae7b7`、`c9a736b`；配套 `icons` 提交 `b458f15`、`fa58a26`）**：
   - **启动台独立视图 (`v39→v40`，`42aeeff`)**：为 `shortcuts.html` 新增首帧顶层窗口检测（`window.self === window.top` 添加 `:root.is-standalone`）与纯 CSS 深色渐变居中卡片样式（零 `backdrop-filter` / `filter:`，兼容既有 OOPIF 零滤镜红线），同时保留 TablissNG 嵌入原貌；`tabliss/shortcuts-widget.html` 版本号同步递增至 `?v=40`。
-  - **浮屿美学独立应用页 (`apps.html`，`16ae7b7`)**：严格对齐 `o-ous.com` 浮屿视觉规范（复用官方 `proof-paper.png`、`peaks-1920.webp`、`lake-1600.webp` 及日夜宣纸/深黛双令牌，共享 `fuyu_long_scroll_theme` 记忆），将旧版 12 分组重构为 6 大清晰场景（AI 智能 / 效率与网盘 / 影音社交 / 游戏社区 / 购物生活 / 直播与趣味，68 款去重自托管 PNG），内置实时搜索（`/` 快捷键）、横向轻卡片、最上方「最常访问 · TOP 5」按点击次数降序栏与完整「点击排行」（纯本机存储不污染云同步），并 100% 共享既有 `sync-model.js` v3 乐观锁、TOTP 六位码配对凭证与一键预览整理/去重助手（不改动旧 `shortcuts.html` 与 `data/sync.enc.json`）。
+  - **浮屿美学独立应用页 (`apps.html`，`16ae7b7` → `c9a736b` `20261223-apps-v2`)**：严格对齐 `o-ous.com` 浮屿视觉规范（复用官方 `proof-paper.png`、`peaks-1920.webp`、`lake-1600.webp` 及日夜宣纸/深黛双令牌，共享 `fuyu_long_scroll_theme` 记忆），将旧版 12 分组重构为 6 大清晰场景（AI 智能 / 效率与网盘 / 影音社交 / 游戏社区 / 购物生活 / 直播与趣味，68 款去重自托管 PNG），内置实时搜索（`/` 快捷键）、横向轻卡片、最上方「最常访问 · TOP 5」按点击次数降序栏与完整「点击排行」（纯本机存储不污染云同步），并 100% 共享既有 `sync-model.js` v3 乐观锁、TOTP 六位码配对凭证与一键预览整理/去重助手（不改动旧 `shortcuts.html` 与 `data/sync.enc.json`）；**`v2` (`c9a736b`)** 针对主力 Edge 实机反馈补齐多级图标解析与分组名修复：覆盖全部 107 枚个人图库 PNG 的精确/子域名匹配、复用 `tabliss-shortcuts-resolved-icons-v1` 缓存、跳过旧 `default-fallback.png` 与 Google S2 16×16 假地球兜底图、为自建站点异步探测高清图标（主列表、TOP 5、文件夹与点击排行全覆盖），并自动将 `work`/`fun`/原始 `g_*` 分组编号转为可读中文名称。
   - **Bonjourr 22.3.0 定制配置与透标**：在 `E:\Document\AI-Workspace\tablissng-widgets\bonjourr-config\bonjourr-22.3.0-oocn-2026-12-23.json` 生成单排 6 项透明悬空（风格 A）可一键导入配置，其中「全部应用」指向 `https://o-ocn.github.io/tablissng-widgets/apps.html`（`apps.png?v=2`）；原用户备份 `e:\Download\IDM\bonjourr-22.3.0 2026-12-23 15_55_19.json` 未做改动。
 
 ### 实测验证记录
-- **单元测试（`npm test`）**：**93/93 全部通过（0 fail, 0 skipped）**：
-  - `tests/apps-page.test.mjs`：测试浮屿视觉令牌、云同步键互通、6 大类 68 项去重自托管预设、旧 12 分组一键安全整理与 TOP 5 点击降序算法（4 项子测试 pass）；
+- **单元测试（`npm test`）**：**94/94 全部通过（0 fail, 0 skipped）**：
+  - `tests/apps-page.test.mjs`：测试浮屿视觉令牌、云同步键互通、6 大类 68 项去重自托管预设、旧 12 分组一键安全整理、TOP 5 点击降序算法、子域名高清匹配、多级图标候选链及分组中文名回退（5 项子测试 pass）；
   - `tests/pairing.test.mjs`：验证器时间步、配对门禁、原子重放防护、限次、撤销和服务失败回报（8 项子测试 pass）；
   - `tests/shortcuts-features.test.mjs`：测试 Apple 磨砂样式、高清图标解析管道、Google S2 16x16 假兜底过滤、多页滑动、分组拖拽算法、全部预设图标 100% 自托管 PNG 断言、搜索框精简断言与独立深色卡片模式断言（17 项子测试 pass）；
   - `tests/sync-model.test.mjs`：测试 AES-GCM 数据模型、多版本兼容、并发合并冲突解决、站点墓碑与回收站清理（37 项子测试 pass）；
   - `tests/worker.test.mjs`：测试 Cloudflare Worker 鉴权、409 冲突拦截、合法性校验、只读与写入隔离（10 项子测试 pass）；
   - `tests/sw-shell.test.mjs`：Service Worker 外壳缓存版本淘汰策略与时效性验证（17 项子测试 pass）；
   - 静态安全断言：响应与异常显式不回显口令、密钥或私钥内容。
-- **2026-12-23 渲染、线上页面与流水线验证证据**：
-  - **无头 Chrome 1440×1080 双主题实拍**：验证 `apps.html` 日间宣纸与夜间深黛模式、工具栏无裁切、模拟点击计数及「最常访问 · TOP 5」按点击降序展示（证据留存于会话产物目录 `C:\Users\oocn\.gemini\antigravity\brain\f0f7287b-4961-48a8-a16f-704ba2171570\fuyu_apps_preview.md`、`apps-preview-light.png`、`apps-preview-dark.png`；Bonjourr 图标对比留存于 `bonjourr_icons_preview.md`、`bonjourr-final-preview.png`）；
-  - **线上可访问性与云端流水线**：`https://o-ocn.github.io/tablissng-widgets/apps.html` 实测 `HTTP 200`（104,801 字符，含 `20261223-apps-v1` 与 `TOP 5`）；GitHub Actions `pages build and deployment` 跑绿（Run `51325975906` / `51326867871`），仓库无草稿或残缺 Releases；
+- **2026-12-23 渲染、实机截图、线上页面与流水线验证证据**：
+  - **无头浏览器实拍与 `v2` 图标实测**：
+    - 1440×1080 昼夜双主题渲染与 TOP 5 模拟点击降序预览留存于会话目录 `C:\Users\oocn\.gemini\antigravity\brain\f0f7287b-4961-48a8-a16f-704ba2171570\fuyu_apps_preview.md`（`apps-preview-light.png`、`apps-preview-dark.png`；Bonjourr 透标对比见 `bonjourr_icons_preview.md`、`bonjourr-final-preview.png`）；
+    - 无头 Edge 实测 `apps.html v2` 注入截图缺图样本与异常分组：6/6 全部命中高清图标——`DeepSeek API`（512×512）、`Muse`（128×128）、`Anyrouter`（128×128）、`Cloudflare`（512×512）、`哔哩哔哩`（512×512）、`订阅管家`（180×180），顶栏 `work`/`fun`/`g_muqommfz` 正确显示为「效率与网盘」「直播与趣味」「自定义分组」；
+  - **主力 Edge 实机截图确认（`v1` 阶段，`media_1798027733791_61716e39.jpg`）**：实证主力 Edge 打开 `https://o-ocn.github.io/tablissng-widgets/apps.html` 已无感继承同域原云同步凭证并拉取云端书签（显示 81 项网站、15 个分组、回收站 11）；同时暴露出 `v1` 自建站点缺图与分组编号未映射问题，已由 `v2` (`c9a736b`) 修复；
+  - **线上可访问性与云端流水线**：`https://o-ocn.github.io/tablissng-widgets/apps.html` 实测 `HTTP 200`（114,346 字符，已生效 `20261223-apps-v2`）；GitHub Actions `pages build and deployment` 跑绿（Run `51329849878` 对应 `c9a736b`），仓库无草稿或残缺 Releases；
   - **配套透标线上验活 (`o-ocn/icons` `fa58a26`)**：`fuyu-home.png`（117,557 B）、`chatgpt.png`（51,564 B）、`vps.png`（47,339 B）、`apps.png?v=2`（68,138 B）在 `https://icons.o-ous.com/icons/bonjourr/` 全部实测 `HTTP 200 image/png` 且 PNG 魔数合法，Cloudflare Pages（Run `51293292286`）与 GitHub Pages（Run `51293291128`）双工作流均跑绿。
 
 ---
@@ -119,6 +122,8 @@
   -> **原因**：每次点击都触发云端写入会产生高频 GitHub 提交与 Worker 乐观锁 409 冲突；纯本机计数零延迟、不影响现有 v3 同步协议。
 - **决定 10：Bonjourr 首页精简为单排 6 项 + 风格 A 透明悬空 512×512 PNG (`icons/bonjourr/`) (2026-12-23)**  
   -> **原因**：默认网站圆形/白底 favicon 在 Bonjourr 模糊壁纸上杂乱割裂；去掉分组仅留最高频 5 项 +「全部应用」入口，统一透标画风更耐看。
+- **决定 11：`apps.html v2` 采用「107 枚自托管域名优先 + 共享解析缓存 + 异步多级探测」混合找图管道 (2026-12-23)**  
+  -> **原因**：`v1` 仅认显式图标地址和预设 key，导致用户同步下来的自建/子域名书签（如 `DeepSeek API`、`Muse`、`Anyrouter`）退化为单字母占位；`v2` 既保证 107 枚已有个人图库资产零外链直出（含子域名继承），又为图库外自建站点提供去假地球的高清图标自动探测与本机缓存。
 
 ### 2. 已尝试但已放弃的方案（★ 严禁后续 AI 重复踩坑）
 
@@ -138,13 +143,13 @@
 ## 五、未完成事项（Bug / 风险 / 待核实 / 恢复办法）
 
 ### 1. 已知缺陷与技术债 (Known Issues)
-- 暂无阻塞性 Bug。全部 68 款预设快捷方式图标均已自托管为 512×512 PNG；`apps.html` 工具栏 1440px 裁切与单测 CRLF 兼容问题均已在上线前修复并通过 `93/93` 测试。
+- 暂无阻塞性 Bug。全部 68 款预设快捷方式图标均已自托管为 512×512 PNG；`apps.html` 工具栏 1440px 裁切、单测 CRLF 兼容、自建站点缺图及分组名原始编号显示问题均已修复并通过 `94/94` 测试。
 
 ### 2. 待核实与下一阶段事项 (Open Questions / Unverified)
-> 注：2026-11-30 记录的「主力 Edge TablissNG 三组件对齐」属于历史核验结果；主力 Edge 新标签页已于 2026-12-23 切换为 **Bonjourr v22.3.0**。以下实机环节本阶段尚未端到端验证，统一标为**待核实**：
+> 注：2026-11-30 记录的「主力 Edge TablissNG 三组件对齐」属于历史核验结果；主力 Edge 新标签页已于 2026-12-23 切换为 **Bonjourr v22.3.0**。用户实机截图已证实主力 Edge 打开 `apps.html` 能自动继承同域云同步（81 项网站 / 15 分组 / 回收站 11），但以下环节尚未完成最终实机核验，统一标为**待核实**：
 
-- [ ] **[待核实] 主力 Edge Bonjourr 配置导入与实机显示**：确认用户是否已导入最新版 `E:\Document\AI-Workspace\tablissng-widgets\bonjourr-config\bonjourr-22.3.0-oocn-2026-12-23.json`（或已手动将「全部应用」改为 `https://o-ocn.github.io/tablissng-widgets/apps.html`、`apps.png?v=2`），以及单排 6 枚透明图标在真实 Edge 壁纸上的视觉观感。
-- [ ] **[待核实] 主力 Edge 实机打开 `apps.html` 的云同步与一键整理闭环**：确认同域自动继承原 `shortcuts.html` 设备令牌并无感拉取云端书签（远端最新 Worker 同步提交 `baf2fba`）、真实点击后「最常访问 · TOP 5」按降序置顶更新，以及点击「整理分类」预览并确认回写云端无 409 冲突。本轮仅完成单测、无头 Chrome 1440px 模拟验证与 GitHub Pages 线上 HTTP 200 验活，未直接操作用户主力 Edge。
+- [ ] **[待核实] 主力 Edge 强刷 `apps.html v2` (`c9a736b`) 后的图标与分组名实机验收**：确认 `Ctrl+F5` 强刷后 `DeepSeek API`、`Muse`、`Anyrouter` 等缺图站点全部正常显示图标、顶栏 `work`/`fun`/`g_muqommfz` 已变为中文分组名，并排查下方其余书签中是否仍有极冷门/内网小站未抓到图（如有，补高清图入 `o-ocn/icons`）。
+- [ ] **[待核实] 主力 Edge Bonjourr 配置导入与一键整理/TOP 5 闭环**：确认新版单排 JSON（`bonjourr-22.3.0-oocn-2026-12-23.json`）在 Edge Bonjourr 的最终导入视觉效果，以及在 `apps.html` 点击「整理分类」预览并回写云端无 409 冲突、真实点击后 TOP 5 按降序更新。
 - [ ] **[待按需评估] 移动端窄屏实测与点击排行是否跨设备同步**：当前 TOP 5 仅存单机浏览器 `localStorage`，尚未在手机真机实测窄屏排版，后续按实际使用反馈决定是否微调布局或扩展。
 
 ### 3. 边界约束与潜在风险
@@ -153,10 +158,12 @@
 - **Git 历史铁律**：严禁 `git reset --hard`、严禁强推（force push）。推送前务必先 `git fetch origin main` 并 `git rebase origin/main`（或快进拉取）以保留远端 Worker 的同步提交。
 
 ### 4. 恢复起点与具体回退办法
-- **仅撤回浮屿独立页 `apps.html`（保留 `shortcuts.html?v=40` 与云端最新书签密文）**：
-  - 执行 `git revert 16ae7b7` 并推送 `main`（严禁覆盖 `data/sync.enc.json`）。
+- **仅撤回 `apps.html v2` 图标探测与分组名修复（退回 `v1`）**：
+  - 执行 `git revert c9a736b` 并推送 `main`（严禁覆盖 `data/sync.enc.json`）。
+- **撤回整个浮屿独立页 `apps.html`（保留 `shortcuts.html?v=40` 与云端最新书签密文）**：
+  - 执行 `git revert c9a736b 16ae7b7` 并推送 `main`。
 - **连同 `shortcuts.html?v=40` 独立深色模式一并撤回**：
-  - 执行 `git revert 16ae7b7 42aeeff` 并推送 `main`（恢复至 `v39` 行为，同时保留期间 Worker 对 `data/sync.enc.json` 的所有提交）。
+  - 执行 `git revert c9a736b 16ae7b7 42aeeff` 并推送 `main`（恢复至 `v39` 行为，同时保留期间 Worker 对 `data/sync.enc.json` 的所有提交）。
 - **撤回配套 Bonjourr 4 枚透标 (`repo:icons`)**：
   - `repo:icons` 本次改动前基线提交为 `b617fe6`；如需撤回，在 `E:\Document\AI-Workspace\ChatGPT\icons` 执行 `git revert fa58a26 b458f15` 并推送 `main`，不影响既有 107 枚 Web 图标与 2,782 枚 Loon 图标。
 - **恢复 Bonjourr 原始配置**：
@@ -172,9 +179,9 @@
    git status
    npm test
    ```
-   先对齐远端 Worker 可能新增的 `data/sync.enc.json` 提交，确认 93 项测试全部通过后再展开改动。
+   先对齐远端 Worker 可能新增的 `data/sync.enc.json` 提交，确认 94 项测试全部通过后再展开改动。
 2. **优先完成本阶段 2 项实机待核实闭环**：
-   引导或在用户授权下核对主力 Edge 的 Bonjourr 单排导入结果与 `apps.html` 实机云同步/TOP 5/一键整理体验；若有视觉、分类或交互不顺手处，基于真实反馈微调 `apps.html` 并补单测。
+   核对主力 Edge 强刷 `apps.html v2` 后的全量图标与分组名表现（若仍有极冷门小站无图标则补图入 `o-ocn/icons`），并确认 Bonjourr 单排导入效果、一键预览整理为 6 大类写回及 TOP 5 点击排行实机体验。
 3. **日常维护与新图标收录规范**：
    若后续在 `apps.html` / `shortcuts.html` 新增预设快捷方式，优先通过 iTunes Search API 查询官方 512×512 原画（无官方 App 时矢量绘制 512×512 Apple 连续平滑圆角透明 PNG），入库至 [`o-ocn/icons`](https://github.com/o-ocn/icons)，再同步更新前端预设字典与单测（修改 `shortcuts.html` 时同步递增 `tabliss/shortcuts-widget.html` 版本号）。
 
