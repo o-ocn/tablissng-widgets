@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="fuyu-ui" content="20261223-apps-v1">
+<meta name="fuyu-ui" content="20261223-apps-v2">
 <title>浮屿 · 全部应用</title>
 <link rel="icon" href="https://monitor.o-ous.com/fuyu/20261218/favicon-32x32.png">
 <script>
@@ -1615,6 +1615,7 @@ footer a:hover { color: var(--gold); }
   const GROUP_ORDER_STORAGE_KEY = "tabliss-shortcuts-group-order-v1";
   const TRASH_STORAGE_KEY = "tabliss-shortcuts-trash-v1";
   const ICON_OVERRIDE_KEY = "tabliss-shortcuts-icon-overrides-v1";
+  const ICON_CACHE_STORAGE_KEY = "tabliss-shortcuts-resolved-icons-v1";
   const SYNC_TOKEN_STORAGE_KEY = "tabliss-shortcuts-sync-token-v1";
   const SYNC_META_STORAGE_KEY = "tabliss-shortcuts-sync-meta-v1";
   const SITE_MODEL_VERSION_KEY = "tabliss-shortcuts-site-model-version";
@@ -1761,6 +1762,153 @@ footer a:hover { color: var(--gold); }
 
   const PRESET_BY_KEY = Object.fromEntries(PRESET_SITES.map(s => [s.key, s]));
 
+  /* 额外覆盖个人图库已有 512×512 自托管高清图标（按域名精确或后缀智能匹配） */
+  const EXTRA_DOMAIN_ICONS = {
+    "openai.com": ICON_BASE + "chatgpt.png",
+    "platform.openai.com": ICON_BASE + "chatgpt.png",
+    "anthropic.com": ICON_BASE + "claude.png",
+    "console.anthropic.com": ICON_BASE + "claude.png",
+    "deepseek.com": ICON_BASE + "deepseek.png",
+    "platform.deepseek.com": ICON_BASE + "deepseek.png",
+    "aistudio.google.com": ICON_BASE + "gemini.png",
+    "x.ai": ICON_BASE + "grok.png",
+    "moonshot.cn": ICON_BASE + "kimi.png",
+    "cloudflare.com": ICON_BASE + "cloudflare-sentinel.png",
+    "vmiss.com": ICON_BASE + "vmiss.png",
+    "vps.taipei": ICON_BASE + "taipei101.png",
+    "nsloon.com": ICON_BASE + "loon.png",
+    "o-ous.com": "https://o-ous.com/apple-touch-icon.png?v=20261030",
+    "icons.o-ous.com": ICON_BASE + "icons.svg",
+    "alipan.com": ICON_BASE + "aliyun.png",
+    "aliyundrive.com": ICON_BASE + "aliyun.png",
+    "google.com": ICON_BASE + "google.png",
+    "baidu.com": ICON_BASE + "baidu.png",
+    "music.youtube.com": ICON_BASE + "youtube-music.png",
+    "microsoft365.com": ICON_BASE + "microsoft-365.png",
+    "office.com": ICON_BASE + "microsoft-365.png",
+    "1password.com": ICON_BASE + "1password.png",
+    "bitwarden.com": ICON_BASE + "bitwarden.png",
+    "icloud.com": ICON_BASE + "icloud.png",
+    "apple.com": ICON_BASE + "apple.png",
+    "music.apple.com": ICON_BASE + "apple-music.png",
+    "spotify.com": ICON_BASE + "spotify.png",
+    "netflix.com": ICON_BASE + "netflix.png",
+    "telegram.org": ICON_BASE + "telegram.png",
+    "t.me": ICON_BASE + "telegram.png",
+    "paypal.com": ICON_BASE + "paypal.png",
+    "alipay.com": ICON_BASE + "alipay.png",
+    "weixin.qq.com": ICON_BASE + "wechat.png",
+    "wx.qq.com": ICON_BASE + "wechat.png",
+    "squarespace.com": ICON_BASE + "squarespace.png",
+    "steampowered.com": ICON_BASE + "steam.png",
+    "steamcommunity.com": ICON_BASE + "steam.png",
+    "playstation.com": ICON_BASE + "playstation.png",
+    "nintendo.com": ICON_BASE + "nintendo.png",
+    "dropbox.com": ICON_BASE + "dropbox.png",
+    "tailscale.com": ICON_BASE + "tailscale.png",
+    "duolingo.com": ICON_BASE + "duolingo.png",
+    "figma.com": ICON_BASE + "figma.png",
+    "canva.com": ICON_BASE + "canva.png",
+    "iqiyi.com": ICON_BASE + "iqiyi.png",
+    "v.qq.com": ICON_BASE + "tencent-video.png",
+    "y.qq.com": ICON_BASE + "qq-music.png",
+    "music.163.com": ICON_BASE + "netease-music.png",
+    "one.nz": ICON_BASE + "one-nz.png",
+    "189.cn": ICON_BASE + "china-telecom.png",
+    "10010.com": ICON_BASE + "china-unicom.png",
+    "10086.cn": ICON_BASE + "china-mobile.png",
+    "ninebot.com": ICON_BASE + "ninebot.png",
+    "market.cmbchina.com": ICON_BASE + "cmb-life.png",
+    "cmbchina.com": ICON_BASE + "cmb.png"
+  };
+
+  const SELF_HOSTED_HOST_MAP = (() => {
+    const map = {};
+    for (const s of PRESET_SITES) {
+      try {
+        const host = new URL(s.url).hostname.replace(/^www\./i, "").toLowerCase();
+        if (host && !map[host]) map[host] = s.icon;
+      } catch {}
+    }
+    for (const [host, icon] of Object.entries(EXTRA_DOMAIN_ICONS)) {
+      map[host.toLowerCase()] = icon;
+    }
+    return map;
+  })();
+
+  function normaliseIconUrl(url) {
+    const raw = String(url || "").trim();
+    if (!raw || raw.includes("default-fallback.png")) return "";
+    if (/^data:image\//i.test(raw)) return raw;
+    if (raw.startsWith("/")) return "https://web.gotab.cn" + raw;
+    if (/^https?:\/\//i.test(raw)) {
+      return raw.replace(/^https:\/\/o-ocn\.github\.io\/icons\/icons\//i, ICON_BASE);
+    }
+    return "";
+  }
+
+  function matchSelfHostedIcon(site) {
+    if (!site) return "";
+    const baseKey = String(site.key || "").replace(/^preset-[^-]+-/, "");
+    if (PRESET_BY_KEY[baseKey]?.icon) return PRESET_BY_KEY[baseKey].icon;
+
+    try {
+      const host = new URL(site.url).hostname.replace(/^www\./i, "").toLowerCase();
+      if (!host) return "";
+      if (SELF_HOSTED_HOST_MAP[host]) return SELF_HOSTED_HOST_MAP[host];
+      const parts = host.split(".");
+      for (let i = 1; i < parts.length - 1; i++) {
+        const suffix = parts.slice(i).join(".");
+        if (SELF_HOSTED_HOST_MAP[suffix]) return SELF_HOSTED_HOST_MAP[suffix];
+      }
+    } catch {}
+
+    return "";
+  }
+
+  function buildIconCandidates(site, overrides = {}) {
+    if (!site) return [];
+    const list = [];
+    const push = (u) => {
+      if (u && !list.includes(u)) list.push(u);
+    };
+
+    push(normaliseIconUrl(overrides[site.key]));
+    push(normaliseIconUrl(site.customIcon));
+
+    const explicitIcon = normaliseIconUrl(site.icon);
+    const isExplicitIco = explicitIcon && /\.ico(\?|$)/i.test(explicitIcon);
+    if (explicitIcon && !isExplicitIco) push(explicitIcon);
+
+    push(matchSelfHostedIcon(site));
+
+    try {
+      const parsed = new URL(site.url);
+      if (parsed.protocol === "https:" || parsed.protocol === "http:") {
+        const bust = parsed.origin.includes("o-ous.com") ? "?v=20261030" : "";
+        push(`${parsed.origin}/apple-touch-icon.png${bust}`);
+        push(`https://www.google.com/s2/favicons?sz=128&domain_url=${encodeURIComponent(site.url)}`);
+        if (isExplicitIco) push(explicitIcon);
+        push(`${parsed.origin}/favicon.ico`);
+        const host = parsed.hostname.toLowerCase();
+        if (host) push(`https://icons.duckduckgo.com/ip3/${host}.ico`);
+      }
+    } catch {
+      if (isExplicitIco) push(explicitIcon);
+    }
+
+    return list;
+  }
+
+  function resolveGroupLabel(id, rawLabel) {
+    const cleanId = String(id || "").trim().slice(0, 50);
+    const cleanRaw = String(rawLabel || "").trim().slice(0, 50);
+    if (cleanRaw && cleanRaw !== cleanId) return cleanRaw;
+    if (KNOWN_GROUP_META[cleanId]?.label) return KNOWN_GROUP_META[cleanId].label;
+    if (/^g_[a-z0-9]+$/i.test(cleanId)) return "自定义分组";
+    return cleanRaw || cleanId;
+  }
+
   /* ============================================================
      3. 运行时状态
      ============================================================ */
@@ -1769,6 +1917,8 @@ footer a:hover { color: var(--gold); }
   let groupOrderState = {};
   let trashEntries = [];
   let iconOverrides = {};
+  let storedIconCache = {};
+  const iconResolutionCache = new Map();
   let clickStats = {};
 
   let activeTab = "all"; // "all" | "rank" | groupId
@@ -1895,7 +2045,7 @@ footer a:hover { color: var(--gold); }
     const nextGroups = FUYU_DEFAULT_GROUPS.map(g => ({ id: g.id, label: g.label }));
     for (const gid of customGroupIds) {
       const old = currentGroupsList.find(g => g.id === gid);
-      nextGroups.push({ id: gid, label: old ? old.label : gid });
+      nextGroups.push({ id: gid, label: resolveGroupLabel(gid, old ? old.label : "") });
     }
 
     const countsByGroup = {};
@@ -1989,6 +2139,10 @@ footer a:hover { color: var(--gold); }
      ============================================================ */
   function loadLocalData() {
     iconOverrides = readJsonStorage(ICON_OVERRIDE_KEY, {});
+    storedIconCache = readJsonStorage(ICON_CACHE_STORAGE_KEY, {});
+    if (!storedIconCache || typeof storedIconCache !== "object" || Array.isArray(storedIconCache)) {
+      storedIconCache = {};
+    }
     groupOrderState = readJsonStorage(GROUP_ORDER_STORAGE_KEY, {});
     trashEntries = readJsonStorage(TRASH_STORAGE_KEY, []);
     clickStats = loadClickStats();
@@ -2006,7 +2160,7 @@ footer a:hover { color: var(--gold); }
           .filter(g => g && typeof g.id === "string" && g.id.trim())
           .map(g => ({
             id: g.id.slice(0, 50),
-            label: (g.label || KNOWN_GROUP_META[g.id]?.label || g.id).slice(0, 50)
+            label: resolveGroupLabel(g.id, g.label)
           }));
       } else {
         groups = [];
@@ -2035,7 +2189,7 @@ footer a:hover { color: var(--gold); }
         existing.add(s.groupId);
         groups.push({
           id: s.groupId,
-          label: KNOWN_GROUP_META[s.groupId]?.label || s.groupId
+          label: resolveGroupLabel(s.groupId, "")
         });
       }
     }
@@ -2082,14 +2236,141 @@ footer a:hover { color: var(--gold); }
     }
   }
 
-  function resolveIconSrc(site) {
-    if (iconOverrides[site.key]) return iconOverrides[site.key];
-    if (site.icon && /^https:\/\//i.test(site.icon)) {
-      return site.icon.replace("https://o-ocn.github.io/icons/icons/", ICON_BASE);
+  function iconCacheSignature(site) {
+    return JSON.stringify([
+      iconOverrides[site.key] || "",
+      site.customIcon || "",
+      site.icon || "",
+      site.url || ""
+    ]);
+  }
+
+  function getCachedResolvedIcon(site) {
+    const entry = storedIconCache[site.key];
+    if (!entry || typeof entry.src !== "string" || entry.signature !== iconCacheSignature(site)) {
+      return "";
     }
-    const baseKey = String(site.key || "").replace(/^preset-[^-]+-/, "");
-    if (PRESET_BY_KEY[baseKey]?.icon) return PRESET_BY_KEY[baseKey].icon;
+    if (entry.src.includes("default-fallback.png")) return "";
+    return normaliseIconUrl(entry.src);
+  }
+
+  function saveCachedResolvedIcon(site, src) {
+    if (!src || src.startsWith("data:") || src.startsWith("blob:")) return;
+    storedIconCache[site.key] = {
+      src,
+      signature: iconCacheSignature(site)
+    };
+    writeJsonStorage(ICON_CACHE_STORAGE_KEY, storedIconCache);
+  }
+
+  function clearCachedResolvedIcon(key) {
+    iconResolutionCache.delete(key);
+    if (Object.prototype.hasOwnProperty.call(storedIconCache, key)) {
+      delete storedIconCache[key];
+      writeJsonStorage(ICON_CACHE_STORAGE_KEY, storedIconCache);
+    }
+  }
+
+  function resolveImmediateIconSrc(site) {
+    const override = normaliseIconUrl(iconOverrides[site.key]);
+    if (override) return override;
+    const custom = normaliseIconUrl(site.customIcon);
+    if (custom) return custom;
+    const explicit = normaliseIconUrl(site.icon);
+    if (explicit && !/\.ico(\?|$)/i.test(explicit)) return explicit;
+    const selfHosted = matchSelfHostedIcon(site);
+    if (selfHosted) return selfHosted;
+    const cached = getCachedResolvedIcon(site);
+    if (cached) return cached;
     return "";
+  }
+
+  function probeIconUrl(url, timeoutMs = 6000) {
+    return new Promise((resolve) => {
+      if (!url) { resolve(false); return; }
+      let settled = false;
+      const done = (ok) => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
+        resolve(ok);
+      };
+      const img = new Image();
+      const timer = setTimeout(() => {
+        img.onload = null;
+        img.onerror = null;
+        done(false);
+      }, timeoutMs);
+      img.onload = () => {
+        /* 拦截 Google S2 16×16 假地球兜底图，放行真正清晰的站点图标 */
+        if (url.includes("google.com/s2/favicons") && img.naturalWidth <= 16 && img.naturalHeight <= 16) {
+          done(false);
+          return;
+        }
+        done(img.naturalWidth > 0 && img.naturalHeight > 0);
+      };
+      img.onerror = () => done(false);
+      img.src = url;
+    });
+  }
+
+  function resolveIconAsync(site, { skipUrl = "" } = {}) {
+    const cacheKey = `${site.key}::${skipUrl}`;
+    if (iconResolutionCache.has(cacheKey)) {
+      return iconResolutionCache.get(cacheKey);
+    }
+    const promise = (async () => {
+      const candidates = buildIconCandidates(site, iconOverrides).filter(u => u && u !== skipUrl);
+      for (const candidate of candidates) {
+        if (await probeIconUrl(candidate)) {
+          saveCachedResolvedIcon(site, candidate);
+          return candidate;
+        }
+      }
+      return "";
+    })();
+    iconResolutionCache.set(cacheKey, promise);
+    return promise;
+  }
+
+  function mountSiteIcon(iconWrap, site) {
+    const renderLetter = () => {
+      iconWrap.innerHTML = `<span class="site-icon-fallback">${escapeHtml((site.label || "?").slice(0, 1))}</span>`;
+    };
+    const renderImg = (src, allowFallbackProbe) => {
+      iconWrap.innerHTML = "";
+      const img = document.createElement("img");
+      img.src = src;
+      img.alt = "";
+      img.loading = "lazy";
+      img.decoding = "async";
+      img.addEventListener("load", () => {
+        if (src.includes("google.com/s2/favicons") && img.naturalWidth <= 16 && img.naturalHeight <= 16) {
+          if (allowFallbackProbe) runFallback(src);
+          else renderLetter();
+        }
+      });
+      img.addEventListener("error", () => {
+        if (allowFallbackProbe) runFallback(src);
+        else renderLetter();
+      });
+      iconWrap.appendChild(img);
+    };
+    const runFallback = (failedUrl = "") => {
+      renderLetter();
+      resolveIconAsync(site, { skipUrl: failedUrl }).then((resolved) => {
+        if (resolved && iconWrap.isConnected) {
+          renderImg(resolved, false);
+        }
+      });
+    };
+
+    const immediate = resolveImmediateIconSrc(site);
+    if (immediate) {
+      renderImg(immediate, true);
+    } else {
+      runFallback("");
+    }
   }
 
   /* ============================================================
@@ -2305,21 +2586,10 @@ footer a:hover { color: var(--gold); }
 
     const iconWrap = document.createElement("span");
     iconWrap.className = "site-icon-wrap";
-    const iconSrc = resolveIconSrc(site);
     if (isFolder) {
       iconWrap.innerHTML = `<svg class="ic" viewBox="0 0 24 24" style="color:var(--gold);width:20px;height:20px;"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Z"/></svg>`;
-    } else if (iconSrc) {
-      const img = document.createElement("img");
-      img.src = iconSrc;
-      img.alt = "";
-      img.loading = "lazy";
-      img.decoding = "async";
-      img.addEventListener("error", () => {
-        iconWrap.innerHTML = `<span class="site-icon-fallback">${escapeHtml(site.label.slice(0, 1))}</span>`;
-      });
-      iconWrap.appendChild(img);
     } else {
-      iconWrap.innerHTML = `<span class="site-icon-fallback">${escapeHtml(site.label.slice(0, 1))}</span>`;
+      mountSiteIcon(iconWrap, site);
     }
 
     const info = document.createElement("span");
@@ -2506,12 +2776,9 @@ footer a:hover { color: var(--gold); }
       row.addEventListener("click", () => recordSiteClick(item.site));
 
       const pct = Math.max(6, Math.round((item.count / maxCount) * 100));
-      const iconSrc = resolveIconSrc(item.site);
       row.innerHTML = `
         <span class="rank-no">${String(idx + 1).padStart(2, "0")}</span>
-        <span class="site-icon-wrap" style="width:34px;height:34px;border-radius:8px;">
-          ${iconSrc ? `<img src="${escapeHtml(iconSrc)}" alt="" loading="lazy">` : `<span class="site-icon-fallback">${escapeHtml(item.site.label.slice(0, 1))}</span>`}
-        </span>
+        <span class="site-icon-wrap" style="width:34px;height:34px;border-radius:8px;"></span>
         <span class="site-info">
           <span class="site-name">${escapeHtml(item.site.label)}</span>
           <span class="site-domain">${escapeHtml(displayDomain(item.site.url))}</span>
@@ -2520,6 +2787,7 @@ footer a:hover { color: var(--gold); }
         <span class="rank-count">${item.count} 次</span>
         <span class="rank-time">${escapeHtml(formatRelativeTime(item.lastAt))}</span>
       `;
+      mountSiteIcon(row.querySelector(".site-icon-wrap"), item.site);
       list.appendChild(row);
     });
   }
@@ -2722,6 +2990,7 @@ footer a:hover { color: var(--gold); }
         };
         if (icon) iconOverrides[key] = icon;
         else delete iconOverrides[key];
+        clearCachedResolvedIcon(key);
         if (oldGroup !== groupId) {
           groupOrderState = buildGroupOrderFromCurrent(nowIso);
         }
@@ -3225,7 +3494,10 @@ footer a:hover { color: var(--gold); }
     PRESET_SITES,
     normaliseUrlForDedup,
     buildReorgPlan,
-    rankSitesByClicks
+    rankSitesByClicks,
+    matchSelfHostedIcon,
+    buildIconCandidates,
+    resolveGroupLabel
   };
 
   loadLocalData();

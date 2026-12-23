@@ -29,7 +29,7 @@ function bootPureFuyuHelpers() {
     script.slice(start, end),
     script.slice(fnStart, fnEnd),
     script.slice(rankStart, rankEnd),
-    "module.exports = { FUYU_DEFAULT_GROUPS, KNOWN_GROUP_META, PRESET_SITES, normaliseUrlForDedup, buildReorgPlan, rankSitesByClicks };"
+    "module.exports = { FUYU_DEFAULT_GROUPS, KNOWN_GROUP_META, PRESET_SITES, normaliseUrlForDedup, buildReorgPlan, rankSitesByClicks, matchSelfHostedIcon, buildIconCandidates, resolveGroupLabel };"
   ].join("\n");
 
   const sandbox = { module: { exports: {} }, URL };
@@ -119,4 +119,36 @@ test("rankSitesByClicks returns top 5 sites strictly in descending click order",
     Array.from(top5, r => `${r.site.key}:${r.count}`),
     ["chatgpt:28", "github:19", "gemini:15", "bilibili:15", "notion:7"]
   );
+});
+
+test("matchSelfHostedIcon and buildIconCandidates resolve subdomains and custom sites cleanly", () => {
+  const { matchSelfHostedIcon, buildIconCandidates, resolveGroupLabel } = bootPureFuyuHelpers();
+
+  assert.equal(
+    matchSelfHostedIcon({ key: "custom-ds-api", label: "DeepSeek API", url: "https://platform.deepseek.com/" }),
+    "https://icons.o-ous.com/icons/deepseek.png"
+  );
+  assert.equal(
+    matchSelfHostedIcon({ key: "custom-cf", label: "Cloudflare", url: "https://dash.cloudflare.com/" }),
+    "https://icons.o-ous.com/icons/cloudflare-sentinel.png"
+  );
+  assert.equal(
+    matchSelfHostedIcon({ key: "custom-ytm", label: "YouTube Music", url: "https://music.youtube.com/" }),
+    "https://icons.o-ous.com/icons/youtube-music.png"
+  );
+
+  const customCandidates = Array.from(
+    buildIconCandidates({ key: "custom-muse", label: "Muse", url: "https://muse.ai/", icon: "" }, {})
+  );
+  assert.deepEqual(customCandidates, [
+    "https://muse.ai/apple-touch-icon.png",
+    "https://www.google.com/s2/favicons?sz=128&domain_url=https%3A%2F%2Fmuse.ai%2F",
+    "https://muse.ai/favicon.ico",
+    "https://icons.duckduckgo.com/ip3/muse.ai.ico"
+  ]);
+
+  assert.equal(resolveGroupLabel("work", "work"), "效率与网盘");
+  assert.equal(resolveGroupLabel("fun", "fun"), "直播与趣味");
+  assert.equal(resolveGroupLabel("g_muqommfz", "g_muqommfz"), "自定义分组");
+  assert.equal(resolveGroupLabel("g_muqommfz", "我的私藏"), "我的私藏");
 });
