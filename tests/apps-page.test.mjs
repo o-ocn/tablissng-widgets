@@ -1,0 +1,122 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
+import vm from "node:vm";
+
+const repoRoot = path.resolve(import.meta.dirname, "..");
+const appsHtml = fs.readFileSync(path.join(repoRoot, "apps.html"), "utf8").replace(/\r\n/g, "\n");
+
+function extractInlineScript(html) {
+  const matches = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)];
+  assert.ok(matches.length >= 2, "apps.html should contain theme bootstrap and main app script");
+  return matches[matches.length - 1][1];
+}
+
+function bootPureFuyuHelpers() {
+  const script = extractInlineScript(appsHtml);
+  const start = script.indexOf("const FUYU_DEFAULT_GROUPS =");
+  const end = script.indexOf("/* ============================================================\n     3. 运行时状态");
+  const fnStart = script.indexOf("function normaliseUrlForDedup(");
+  const fnEnd = script.indexOf("function hasLegacyMessyGroups()");
+  const rankStart = script.indexOf("function rankSitesByClicks(");
+  const rankEnd = script.indexOf("function getRankedSites(");
+  assert.ok(start > -1 && end > start, "should locate group/site definitions");
+  assert.ok(fnStart > -1 && fnEnd > fnStart, "should locate pure reorg helpers");
+  assert.ok(rankStart > -1 && rankEnd > rankStart, "should locate click ranking helper");
+
+  const code = [
+    script.slice(start, end),
+    script.slice(fnStart, fnEnd),
+    script.slice(rankStart, rankEnd),
+    "module.exports = { FUYU_DEFAULT_GROUPS, KNOWN_GROUP_META, PRESET_SITES, normaliseUrlForDedup, buildReorgPlan, rankSitesByClicks };"
+  ].join("\n");
+
+  const sandbox = { module: { exports: {} }, URL };
+  vm.runInNewContext(code, sandbox);
+  return sandbox.module.exports;
+}
+
+test("apps.html adheres to Fuyu visual tokens and shared sync contract", () => {
+  for (const token of [
+    "--fy-paper: #f8ecd9",
+    "--fy-paper: #102421",
+    "fuyu_long_scroll_theme",
+    "tabliss-shortcuts-custom-sites-v1",
+    "tabliss-shortcuts-sync-token-v1",
+    "https://tablissng-sync.o-ous.workers.dev/sync",
+    "fuyu-apps-click-stats-v1",
+    "./sync-model.js"
+  ]) {
+    assert.ok(appsHtml.includes(token), `apps.html should include ${token}`);
+  }
+});
+
+test("apps.html defines 6 clean categories and 68 deduplicated self-hosted presets", () => {
+  const { FUYU_DEFAULT_GROUPS, PRESET_SITES, normaliseUrlForDedup } = bootPureFuyuHelpers();
+  assert.equal(FUYU_DEFAULT_GROUPS.length, 6);
+  const groupIds = new Set(FUYU_DEFAULT_GROUPS.map(g => g.id));
+  assert.equal(PRESET_SITES.length, 68);
+
+  const seenKeys = new Set();
+  const seenUrls = new Set();
+  for (const s of PRESET_SITES) {
+    assert.ok(groupIds.has(s.groupId), `site ${s.key} must belong to one of 6 categories`);
+    assert.ok(!seenKeys.has(s.key), `duplicate site key: ${s.key}`);
+    seenKeys.add(s.key);
+    const norm = normaliseUrlForDedup(s.url);
+    assert.ok(!seenUrls.has(norm), `duplicate preset URL: ${s.url}`);
+    seenUrls.add(norm);
+    assert.ok(s.icon.startsWith("https://icons.o-ous.com/icons/"), `icon must be self-hosted: ${s.icon}`);
+  }
+});
+
+test("buildReorgPlan consolidates legacy 12 groups, deduplicates URLs, and keeps custom groups intact", () => {
+  const { buildReorgPlan } = bootPureFuyuHelpers();
+  const legacyGroups = [
+    { id: "home", label: "主页" },
+    { id: "mail", label: "邮箱" },
+    { id: "forum", label: "论坛" },
+    { id: "tools", label: "工具" },
+    { id: "my_custom", label: "私藏文档" }
+  ];
+  const legacySites = [
+    { key: "outlook", label: "Outlook", url: "https://outlook.live.com/", groupId: "home", icon: "" },
+    { key: "preset-mail-outlook", label: "Outlook", url: "https://outlook.live.com/", groupId: "mail", icon: "" },
+    { key: "github", label: "GitHub", url: "https://github.com/", groupId: "tools", icon: "" },
+    { key: "keylol", label: "其乐 Keylol", url: "https://keylol.com/", groupId: "forum", icon: "" },
+    { key: "custom-1", label: "个人Wiki", url: "https://wiki.o-ous.com/", groupId: "my_custom", icon: "" }
+  ];
+
+  const plan = buildReorgPlan(legacySites, legacyGroups);
+  assert.equal(plan.removedDuplicates.length, 1);
+  assert.equal(plan.nextSites.length, 4);
+  assert.equal(plan.nextGroups.length, 7); // 6 Fuyu groups + 1 preserved custom group
+  assert.ok(plan.nextGroups.some(g => g.id === "my_custom" && g.label === "私藏文档"));
+
+  const outlook = plan.nextSites.find(s => s.url === "https://outlook.live.com/");
+  assert.equal(outlook.groupId, "work");
+  const keylol = plan.nextSites.find(s => s.key === "keylol");
+  assert.equal(keylol.groupId, "game");
+  const wiki = plan.nextSites.find(s => s.key === "custom-1");
+  assert.equal(wiki.groupId, "my_custom");
+});
+
+test("rankSitesByClicks returns top 5 sites strictly in descending click order", () => {
+  const { PRESET_SITES, normaliseUrlForDedup, rankSitesByClicks } = bootPureFuyuHelpers();
+  const stats = {
+    [normaliseUrlForDedup("https://www.notion.so/")]: { count: 7, lastAt: 100 },
+    [normaliseUrlForDedup("https://chatgpt.com/")]: { count: 28, lastAt: 200 },
+    [normaliseUrlForDedup("https://www.bilibili.com/")]: { count: 15, lastAt: 500 },
+    [normaliseUrlForDedup("https://github.com/")]: { count: 19, lastAt: 300 },
+    [normaliseUrlForDedup("https://gemini.google.com/")]: { count: 15, lastAt: 900 },
+    [normaliseUrlForDedup("https://www.youtube.com/")]: { count: 4, lastAt: 800 }
+  };
+
+  const top5 = rankSitesByClicks(PRESET_SITES, stats, 5);
+  assert.equal(top5.length, 5);
+  assert.deepEqual(
+    Array.from(top5, r => `${r.site.key}:${r.count}`),
+    ["chatgpt:28", "github:19", "gemini:15", "bilibili:15", "notion:7"]
+  );
+});

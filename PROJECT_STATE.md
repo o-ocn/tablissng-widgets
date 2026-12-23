@@ -32,7 +32,7 @@
   - VPS 监控组件已全量对齐全新 `US-VMISS-TRI`（`68.68.250.223`）节点，配置主备双端高可用拉取；
   - 新设备在标签页直接输入六位验证码配对一次后自动同步。全局连续错 5 次时锁住新设备配对，由 Windows 工具解锁；旧有私密同步口令作为恢复方式；
   - 线上全部 68 款预设快捷方式已 100% 完成 512×512 Apple 连续平滑圆角高清 PNG 覆盖并全部自托管于 `o-ocn/icons`（零外链、零 `.ico`、零通用占位图）；
-  - 单元测试套件持续守护：全套 89 项自动化测试 100% pass。
+  - 单元测试套件持续守护：全套 93 项自动化测试 100% pass（含 `tests/apps-page.test.mjs` 4 项浮屿页与 TOP 5 降序校验）。
 - **当前采用方案与架构**：
   - 前端静态页面托管于 GitHub Pages，图标资产由独立图库 [`o-ocn/icons`](https://github.com/o-ocn/icons) 提供 CORS-free 高清直链；
   - 数据模型严格区分预设站点（`ORIGINAL_PRESET_ICONS`）与自定义覆盖（`iconOverrides` / `customSites`），启动时触发无感自愈迁移。
@@ -75,13 +75,15 @@
     - 隔离 Edge 真实生产验证全新设备打开 `shortcuts.html?v=39`：右键「云端同步」输入实时六位 TOTP 验证码 → `POST /pair` 201 签发设备令牌 → `GET /sync` 200 自动恢复云端 91 条书签与 14 个分组 → 9 枚新图标全部 512×512 渲染正常 → 同配置重开新标签页 SW 命中秒开且显示「本机已配对，自动同步已开启」→ 点击「停用本机同步」自动调用 `DELETE /pair/device` 撤销测试设备，旧令牌再请求 `/sync` 返回 401，全局配对仍未锁定；
     - 主力 Edge（`Default` 配置文件，TablissNG 扩展）只读核验确认三组件已全部对齐最新嵌入版本（`search.html?v=17`、`shortcuts.html?v=39`、`/?v=11`）。
 
-- [x] **2026-12-23 配合 Bonjourr 切换：新增 `shortcuts.html` 独立深色卡片模式 (v40) 与定制导入配置**：
-  - **启动台独立视图 (`v39→v40`)**：为 `shortcuts.html` 新增首帧顶层窗口检测（`window.self === window.top` 添加 `:root.is-standalone`）与纯 CSS 深色渐变居中卡片样式（零 `backdrop-filter` / `filter:`，兼容既有 OOPIF 零滤镜红线），使从 Bonjourr 直接点开「全部应用」呈现暗色圆角启动台，同时保留 TablissNG 嵌入原貌；`tabliss/shortcuts-widget.html` 版本号同步递增至 `?v=40`。
-  - **Bonjourr 22.3.0 定制配置**：在 `E:\Document\AI-Workspace\tablissng-widgets\bonjourr-config\bonjourr-22.3.0-oocn-2026-12-23.json` 生成可一键导入配置（原生 `bonjourr-images-daylight` 壁纸、保留柔焦/亮度与隐藏署名、`常用` + `影音` 双分组、复用 `icons.o-ous.com` 512×512 PNG 图标、串联「全部应用」与 `vps.monitor.o-ous.com`）。
+- [x] **2026-12-23 配合 Bonjourr 切换：新增 `shortcuts.html` 独立深色卡片模式 (v40)、浮屿美学独立页 `apps.html` 与定制导入配置**：
+  - **启动台独立视图 (`v39→v40`)**：为 `shortcuts.html` 新增首帧顶层窗口检测（`window.self === window.top` 添加 `:root.is-standalone`）与纯 CSS 深色渐变居中卡片样式（零 `backdrop-filter` / `filter:`，兼容既有 OOPIF 零滤镜红线），同时保留 TablissNG 嵌入原貌；`tabliss/shortcuts-widget.html` 版本号同步递增至 `?v=40`。
+  - **浮屿美学独立应用页 (`apps.html`)**：严格对齐 `o-ous.com` 浮屿视觉规范（复用官方 `proof-paper.png`、`peaks-1920.webp`、`lake-1600.webp` 及日夜宣纸/深黛双令牌，共享 `fuyu_long_scroll_theme` 记忆），将旧版 12 分组重构为 6 大清晰场景（AI 智能 / 效率与网盘 / 影音社交 / 游戏社区 / 购物生活 / 直播与趣味，68 款去重自托管 PNG），内置实时搜索（`/` 快捷键）、横向轻卡片、最上方「最常访问 · TOP 5」按点击次数降序栏与完整「点击排行」（纯本机存储不污染云同步），并 100% 共享既有 `sync-model.js` v3 乐观锁、TOTP 六位码配对凭证与一键预览整理/去重助手（不改动旧 `shortcuts.html` 与 `data/sync.enc.json`；回退基线提交 `42aeeff`）。
+  - **Bonjourr 22.3.0 定制配置**：在 `E:\Document\AI-Workspace\tablissng-widgets\bonjourr-config\bonjourr-22.3.0-oocn-2026-12-23.json` 生成单排 6 项透明悬空（风格 A）可一键导入配置，其中「全部应用」指向 `https://o-ocn.github.io/tablissng-widgets/apps.html`。
 
 ### 实测验证记录
 - **测试命令**：`npm test`
-- **实测证据**：**89/89 单元测试全部通过（0 fail, 0 skipped）**：
+- **实测证据**：**93/93 单元测试全部通过（0 fail, 0 skipped）**：
+  - `tests/apps-page.test.mjs`：测试浮屿视觉令牌、云同步键互通、6 大类 68 项去重自托管预设、旧 12 分组一键安全整理与 TOP 5 点击降序算法（4 项子测试 pass）；
   - `tests/pairing.test.mjs`：验证器时间步、配对门禁、原子重放防护、限次、撤销和服务失败回报（8 项子测试 pass）；
   - `tests/shortcuts-features.test.mjs`：测试 Apple 磨砂样式、高清图标解析管道、Google S2 16x16 假兜底过滤、多页滑动、分组拖拽算法、全部预设图标 100% 自托管 PNG 断言、搜索框精简断言与独立深色卡片模式断言（17 项子测试 pass）；
   - `tests/sync-model.test.mjs`：测试 AES-GCM 数据模型、多版本兼容、并发合并冲突解决、站点墓碑与回收站清理（37 项子测试 pass）；

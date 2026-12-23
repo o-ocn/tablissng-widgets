@@ -1,0 +1,3246 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="fuyu-ui" content="20261223-apps-v1">
+<title>浮屿 · 全部应用</title>
+<link rel="icon" href="https://monitor.o-ous.com/fuyu/20261218/favicon-32x32.png">
+<script>
+(() => {
+  const qsTheme = new URLSearchParams(location.search).get("theme");
+  let saved = "";
+  try { saved = localStorage.getItem("fuyu_long_scroll_theme") || ""; } catch {}
+  const prefersDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+  const resolved = (qsTheme === "dark" || qsTheme === "light")
+    ? qsTheme
+    : (saved === "dark" || saved === "light")
+      ? saved
+      : (prefersDark ? "dark" : "light");
+  document.documentElement.dataset.theme = resolved;
+})();
+</script>
+<style>
+/* 浮屿跨站视觉令牌 · 严格对齐 o-ous.com VISUAL_GUIDE & tokens.css */
+:root {
+  --fy-paper: #f8ecd9;
+  --fy-card: #fff7e8;
+  --fy-heading: #183f36;
+  --fy-body: #394b40;
+  --fy-muted: #705c42;
+  --fy-link: #90632c;
+  --fy-gold: #b99358;
+  --fy-hairline: #a7845050;
+  --fy-tint: #fff9ed9c;
+  --fy-hover: #986d3c14;
+  --fy-literary: "Noto Serif SC", "Source Han Serif SC", "Songti SC", STSong, SimSun, serif;
+  --fy-ui: "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+  --fy-nav-size: clamp(15px, 1.08vw, 19px);
+  --fy-hit: 44px;
+
+  --paper: var(--fy-paper);
+  --ink: var(--fy-heading);
+  --text: var(--fy-body);
+  --soft: var(--fy-muted);
+  --gold: var(--fy-link);
+  --gilt: var(--fy-gold);
+  --line: var(--fy-hairline);
+  --clear: var(--fy-card);
+  --lift: var(--fy-tint);
+  --thin: var(--fy-hover);
+  --serif: var(--fy-literary);
+  --ui: var(--fy-ui);
+  --page: min(90%, 1440px);
+  --danger: #a93d32;
+  --ok: #266b52;
+  --card-shadow: 0 2px 10px rgba(84, 62, 32, 0.05);
+  --card-shadow-hover: 0 8px 22px rgba(84, 62, 32, 0.11);
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --fy-paper: #102421;
+  --fy-card: #17302b;
+  --fy-heading: #faecd4;
+  --fy-body: #e2d7c2;
+  --fy-muted: #c2b59d;
+  --fy-link: #e0be85;
+  --fy-gold: #c8a265;
+  --fy-hairline: #d2ac664a;
+  --fy-tint: #233f396e;
+  --fy-hover: #f1ce8412;
+  --danger: #e48477;
+  --ok: #6cc9a4;
+  --card-shadow: 0 2px 12px rgba(4, 12, 10, 0.22);
+  --card-shadow-hover: 0 10px 26px rgba(4, 12, 10, 0.42);
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+[hidden] { display: none !important; }
+
+html {
+  background: var(--paper);
+  color: var(--text);
+  font: 400 15px/1.6 var(--ui);
+  scroll-behavior: smooth;
+}
+
+body {
+  margin: 0;
+  min-height: 100svh;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  isolation: isolate;
+  overflow-x: hidden;
+}
+
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: -2;
+  background: url("https://monitor.o-ous.com/fuyu/20261218/proof-paper.png") center top / 510px repeat;
+  opacity: 0.56;
+}
+
+:root[data-theme="dark"] body::before {
+  opacity: 0.035;
+}
+
+a { color: inherit; text-decoration: none; }
+button, select, input { font: inherit; color: inherit; background: none; border: 0; padding: 0; }
+button, select { cursor: pointer; }
+button { display: inline-flex; align-items: center; justify-content: center; }
+
+:where(button, a, select, input):focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+.skip {
+  position: fixed;
+  top: -120px;
+  left: 20px;
+  z-index: 40;
+  padding: 10px 20px;
+  background: var(--clear);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+.skip:focus { top: 12px; }
+
+.bound {
+  width: var(--page);
+  margin-inline: auto;
+}
+
+svg.ic {
+  flex: none;
+  display: block;
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* ==================== 浮屿页眉 ==================== */
+header {
+  position: relative;
+  z-index: 5;
+}
+
+header .bound {
+  display: flex;
+  align-items: center;
+  border-bottom: 1px solid var(--line);
+  height: clamp(68px, 5.2vw, 86px);
+  gap: clamp(20px, 4vw, 68px);
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 0.42em;
+  font: 700 clamp(24px, 2vw, 34px)/1 var(--serif);
+  letter-spacing: 0.08em;
+  color: var(--ink);
+  white-space: nowrap;
+}
+
+.brand img {
+  width: 1.42em;
+  height: 1.42em;
+  border-radius: 50%;
+  filter: drop-shadow(0 3px 6px rgba(135, 98, 55, 0.16));
+}
+
+:root[data-theme="dark"] .sun-logo,
+:root[data-theme="light"] .night-logo {
+  display: none;
+}
+
+.site-nav {
+  display: flex;
+  align-items: center;
+  gap: clamp(18px, 2.5vw, 44px);
+  font: 500 var(--fy-nav-size)/1 var(--serif);
+  letter-spacing: 0.07em;
+  height: 100%;
+  white-space: nowrap;
+}
+
+.site-nav a {
+  display: flex;
+  align-items: center;
+  height: 100%;
+  position: relative;
+  transition: color 0.18s ease;
+}
+
+.site-nav a:hover { color: var(--gold); }
+
+.site-nav a[aria-current="page"] {
+  color: var(--gold);
+  font-weight: 600;
+}
+
+.site-nav a[aria-current="page"]::before,
+.site-nav a[aria-current="page"]::after {
+  content: "";
+  position: absolute;
+  background: var(--gilt);
+}
+
+.site-nav a[aria-current="page"]::before {
+  height: 1.5px;
+  width: 100%;
+  bottom: -1px;
+  left: 0;
+}
+
+.site-nav a[aria-current="page"]::after {
+  width: 6px;
+  height: 6px;
+  bottom: -3.2px;
+  left: calc(50% - 3px);
+  transform: rotate(45deg);
+}
+
+.header-actions {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font: 500 clamp(13px, 0.95vw, 15px)/1 var(--serif);
+  letter-spacing: 0.06em;
+  white-space: nowrap;
+}
+
+.header-actions a {
+  padding: 0 10px;
+  min-height: var(--fy-hit);
+  display: inline-flex;
+  align-items: center;
+  transition: color 0.18s ease;
+}
+
+.header-actions a:hover { color: var(--gold); }
+
+.header-divider {
+  width: 1px;
+  height: 15px;
+  background: var(--line);
+  margin-inline: 2px;
+}
+
+.sync-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 36px;
+  padding: 0 12px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--lift);
+  font: 500 13px/1 var(--ui);
+  letter-spacing: 0.02em;
+  color: var(--text);
+  transition: border-color 0.18s ease, background 0.18s ease, color 0.18s ease;
+}
+
+.sync-pill:hover {
+  border-color: var(--gilt);
+  color: var(--gold);
+  background: var(--clear);
+}
+
+.sync-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--soft);
+  flex: none;
+}
+
+.sync-pill[data-state="synced"] .sync-dot { background: var(--ok); }
+.sync-pill[data-state="syncing"] .sync-dot { background: var(--gilt); }
+.sync-pill[data-state="error"] .sync-dot { background: var(--danger); }
+
+.theme-btn {
+  width: var(--fy-hit);
+  height: var(--fy-hit);
+  border-radius: 50%;
+  transition: background 0.18s ease;
+}
+
+.theme-btn:hover { background: var(--thin); }
+
+.theme-btn span {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: linear-gradient(100deg, #ead298, #c7a05c 47%, #8a682d 53%, #b8914d);
+  box-shadow: 0 0 12px rgba(238, 196, 98, 0.28);
+}
+
+:root[data-theme="dark"] .theme-btn span {
+  background: linear-gradient(100deg, #ffeacc 45%, #bb9759 55%, #996c3b);
+}
+
+/* ==================== 上方山水题图（紧凑留气口，不压内容） ==================== */
+.sky {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  margin-top: -1px;
+}
+
+.sky .bound {
+  min-height: clamp(148px, 12.2vw, 204px);
+  padding-block: clamp(22px, 2.1vw, 32px);
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 18px 24px;
+}
+
+.hero-ops {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding-bottom: 4px;
+}
+
+.sky-bg {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: -1;
+  background: url("https://monitor.o-ous.com/fuyu/20261218/peaks-1920.webp") 72% 44% / cover no-repeat;
+  opacity: 0.52;
+  mask-image:
+    linear-gradient(transparent 0%, #000 22%, #000 70%, transparent 100%),
+    linear-gradient(90deg, transparent 8%, rgba(0, 0, 0, 0.24) 36%, #000 72%, rgba(0, 0, 0, 0.85) 100%);
+  mask-composite: intersect;
+  -webkit-mask-image:
+    linear-gradient(90deg, transparent 10%, rgba(0, 0, 0, 0.25) 38%, rgba(0, 0, 0, 0.92) 76%, transparent 100%);
+}
+
+:root[data-theme="dark"] .sky-bg {
+  opacity: 0.42;
+  filter: grayscale(0.35) sepia(0.22) hue-rotate(102deg) brightness(0.74);
+}
+
+.sky-orbit {
+  position: absolute;
+  right: 4%;
+  top: 12%;
+  width: min(46%, 560px);
+  height: 76%;
+  border-radius: 50%;
+  border: 1px solid color-mix(in srgb, var(--gilt) 48%, transparent);
+  transform: rotate(-9deg);
+  pointer-events: none;
+  z-index: -1;
+}
+
+.sky-orbit::before {
+  content: "";
+  position: absolute;
+  top: 22%;
+  right: -6px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #f5e0b0 4%, #c5a05f 48%, #8d7141 90%);
+  box-shadow: 0 0 12px rgba(239, 202, 112, 0.45);
+}
+
+.mast {
+  position: relative;
+  z-index: 1;
+}
+
+.overline {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 1.35em;
+  font: 500 clamp(11px, 0.82vw, 13px)/1.4 Georgia, serif;
+  letter-spacing: 0.26em;
+  text-transform: uppercase;
+  color: var(--gold);
+}
+
+.overline::before {
+  content: "";
+  display: block;
+  width: 3.1em;
+  height: 1px;
+  background: var(--gilt);
+}
+
+.overline::after {
+  content: "";
+  width: 5px;
+  height: 5px;
+  background: var(--gilt);
+  position: absolute;
+  left: 2.95em;
+  transform: rotate(45deg);
+}
+
+h1 {
+  margin: 0.18em 0 0;
+  font: 600 clamp(34px, 3.1vw, 52px)/1.25 var(--serif);
+  letter-spacing: 0.14em;
+  color: var(--ink);
+}
+
+.mast-sub {
+  margin: 8px 0 0;
+  font: 400 14px/1.6 var(--ui);
+  color: var(--soft);
+  letter-spacing: 0.03em;
+}
+
+/* ==================== 搜索与分类工具栏 ==================== */
+main { flex: 1; }
+
+.toolbar-wrap {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  background: color-mix(in srgb, var(--paper) 92%, transparent);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border-block: 1px solid var(--line);
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 20px;
+  padding-block: 11px;
+}
+
+.lookup {
+  flex: 0 1 268px;
+  min-width: 210px;
+  min-height: 42px;
+  padding: 0 13px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: var(--clear);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--gold);
+  transition: border-color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.lookup:focus-within {
+  border-color: var(--gold);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--gilt) 26%, transparent);
+}
+
+.lookup input {
+  flex: 1;
+  min-width: 0;
+  height: 40px;
+  outline: none;
+  color: var(--ink);
+  font: 400 14.5px/1.5 var(--ui);
+}
+
+.lookup input::placeholder {
+  color: var(--soft);
+  opacity: 0.85;
+}
+
+.lookup kbd {
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  min-width: 22px;
+  height: 22px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font: 12px/1 Georgia, serif;
+  color: var(--soft);
+}
+
+.lookup-clear {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  color: var(--soft);
+}
+.lookup-clear:hover { background: var(--thin); color: var(--ink); }
+
+.tabs-scroll {
+  display: flex;
+  align-items: center;
+  gap: 4px 18px;
+  flex: 1 1 auto;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding-block: 2px;
+}
+.tabs-scroll::-webkit-scrollbar { display: none; }
+
+.tab-btn {
+  position: relative;
+  min-height: 40px;
+  padding: 0 3px;
+  white-space: nowrap;
+  font: 500 14.5px/1 var(--serif);
+  letter-spacing: 0.06em;
+  color: var(--text);
+  transition: color 0.18s ease;
+}
+
+.tab-btn:hover { color: var(--gold); }
+
+.tab-btn[aria-pressed="true"] {
+  color: var(--gold);
+  font-weight: 600;
+}
+
+.tab-btn[aria-pressed="true"]::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: 2px;
+  transform: translateX(-50%);
+  width: 1.5em;
+  height: 2px;
+  background: var(--gilt);
+  border-radius: 2px;
+}
+
+.tab-btn.tab-rank {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.tool-ops {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+  flex-wrap: wrap;
+}
+
+.btn {
+  min-height: 36px;
+  padding: 0 13px;
+  border-radius: 7px;
+  font: 500 13.5px/1 var(--ui);
+  gap: 6px;
+  white-space: nowrap;
+  transition: background 0.18s ease, border-color 0.18s ease, color 0.18s ease, transform 0.12s ease;
+}
+
+.btn-primary {
+  background: var(--ink);
+  color: var(--paper);
+  border: 1px solid var(--ink);
+}
+
+.btn-primary:hover {
+  background: color-mix(in srgb, var(--ink) 88%, var(--gilt));
+  color: var(--paper);
+}
+
+.btn-ghost {
+  border: 1px solid var(--line);
+  background: var(--lift);
+  color: var(--text);
+}
+
+.btn-ghost:hover {
+  border-color: var(--gilt);
+  color: var(--gold);
+  background: var(--clear);
+}
+
+.btn-danger {
+  border: 1px solid color-mix(in srgb, var(--danger) 42%, transparent);
+  color: var(--danger);
+  background: transparent;
+}
+
+.btn-danger:hover {
+  background: color-mix(in srgb, var(--danger) 10%, transparent);
+}
+
+.count-badge {
+  font: 400 13px/1 var(--ui);
+  color: var(--soft);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  padding-left: 4px;
+}
+
+/* ==================== 迁移提示条（仅当检测到旧版未整理的多分组时出现） ==================== */
+.reorg-banner {
+  margin-top: 20px;
+  padding: 13px 18px;
+  border-radius: 10px;
+  border: 1px solid color-mix(in srgb, var(--gilt) 55%, transparent);
+  background: var(--clear);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  box-shadow: var(--card-shadow);
+}
+
+.reorg-banner-text {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 14px;
+  color: var(--ink);
+}
+
+.reorg-banner-text span { color: var(--soft); }
+
+/* ==================== 顶部「最常去」轻条 ==================== */
+.frequent-section {
+  margin-top: 22px;
+  padding: 15px 18px 18px;
+  border-radius: 12px;
+  border: 1px solid color-mix(in srgb, var(--gilt) 48%, transparent);
+  background: var(--lift);
+}
+
+.frequent-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.frequent-title {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  font: 600 16px/1.2 var(--serif);
+  letter-spacing: 0.1em;
+  color: var(--ink);
+}
+
+.frequent-title .top-tag {
+  font: 600 11px/1 Georgia, serif;
+  letter-spacing: 0.16em;
+  color: var(--gold);
+  padding: 3px 7px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--gilt) 55%, transparent);
+  background: var(--clear);
+}
+
+.frequent-title small {
+  font: 400 12.5px/1 var(--ui);
+  letter-spacing: 0.02em;
+  color: var(--soft);
+}
+
+.frequent-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.frequent-empty {
+  margin: 0;
+  font-size: 13px;
+  color: var(--soft);
+  padding: 4px 2px 2px;
+}
+
+.rank-badge {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  border-radius: 6px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font: 600 11.5px/1 Georgia, serif;
+  background: color-mix(in srgb, var(--gilt) 18%, transparent);
+  color: var(--gold);
+}
+
+.site-card.is-top-card[data-rank="1"] .rank-badge {
+  background: var(--gilt);
+  color: #102421;
+}
+
+/* ==================== 分类章节与横向轻卡片网格 ==================== */
+.sections-wrap {
+  padding-top: 26px;
+  display: flex;
+  flex-direction: column;
+  gap: 34px;
+}
+
+.shelf-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  position: relative;
+  padding-bottom: 10px;
+  margin-bottom: 16px;
+  border-bottom: 1px solid var(--line);
+}
+
+.shelf-head::after {
+  content: "";
+  width: 5px;
+  height: 5px;
+  transform: rotate(45deg);
+  background: var(--gilt);
+  position: absolute;
+  bottom: -3px;
+  right: 1px;
+}
+
+.shelf-title {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  margin: 0;
+  color: var(--ink);
+}
+
+.shelf-num {
+  font: 500 13px/1 Georgia, serif;
+  letter-spacing: 0.16em;
+  color: var(--gold);
+}
+
+.shelf-num::after {
+  content: "/";
+  margin-left: 10px;
+  color: var(--gilt);
+}
+
+.shelf-name {
+  font: 600 clamp(20px, 1.45vw, 24px)/1.25 var(--serif);
+  letter-spacing: 0.12em;
+}
+
+.shelf-en {
+  font: 500 11.5px/1 Georgia, serif;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--soft);
+}
+
+.shelf-meta {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--soft);
+  font-size: 12.5px;
+  font-variant-numeric: tabular-nums;
+}
+
+.shelf-add-btn {
+  min-height: 28px;
+  padding: 0 9px;
+  border-radius: 6px;
+  border: 1px solid transparent;
+  font-size: 12.5px;
+  color: var(--soft);
+  gap: 4px;
+  transition: all 0.16s ease;
+}
+
+.shelf-add-btn:hover {
+  border-color: var(--line);
+  background: var(--clear);
+  color: var(--gold);
+}
+
+.site-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(222px, 1fr));
+  gap: 12px;
+}
+
+/* 横向轻卡片：左图标 + 右名称与精简域名 */
+.site-card {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-height: 66px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--clear);
+  box-shadow: var(--card-shadow);
+  transition: border-color 0.18s ease, box-shadow 0.2s ease, transform 0.18s ease, background 0.18s ease;
+  overflow: hidden;
+}
+
+.site-card:hover {
+  border-color: color-mix(in srgb, var(--gilt) 85%, transparent);
+  box-shadow: var(--card-shadow-hover);
+  transform: translateY(-1px);
+}
+
+.site-card-link {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 11px 14px;
+  min-height: 64px;
+}
+
+.site-icon-wrap {
+  width: 38px;
+  height: 38px;
+  border-radius: 9px;
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  background: var(--lift);
+  border: 1px solid color-mix(in srgb, var(--line) 65%, transparent);
+}
+
+.site-icon-wrap img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.site-icon-fallback {
+  font: 600 16px/1 var(--serif);
+  color: var(--gold);
+}
+
+.site-info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.site-name-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.site-name {
+  font: 600 15px/1.35 var(--serif);
+  letter-spacing: 0.03em;
+  color: var(--ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  transition: color 0.16s ease;
+}
+
+.site-card:hover .site-name { color: var(--gold); }
+
+.site-domain {
+  font: 400 12px/1.35 var(--ui);
+  color: var(--soft);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.click-chip {
+  flex: none;
+  font: 500 11px/1 var(--ui);
+  font-variant-numeric: tabular-nums;
+  padding: 3px 6px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--gilt) 16%, transparent);
+  color: var(--gold);
+}
+
+.folder-chip {
+  flex: none;
+  font: 500 11px/1 var(--ui);
+  padding: 2px 6px;
+  border-radius: 4px;
+  border: 1px solid var(--line);
+  color: var(--soft);
+}
+
+.card-actions {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  display: flex;
+  gap: 3px;
+  opacity: 0;
+  pointer-events: none;
+  background: color-mix(in srgb, var(--clear) 94%, transparent);
+  padding: 2px;
+  border-radius: 7px;
+  transition: opacity 0.15s ease;
+}
+
+.site-card:hover .card-actions,
+.site-card:focus-within .card-actions {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.card-act-btn {
+  width: 28px;
+  height: 28px;
+  border-radius: 6px;
+  color: var(--soft);
+}
+
+.card-act-btn:hover {
+  background: var(--thin);
+  color: var(--gold);
+}
+
+.card-act-btn.del:hover {
+  color: var(--danger);
+}
+
+.card-act-btn svg.ic {
+  width: 14px;
+  height: 14px;
+}
+
+/* ==================== 点击排行视图 ==================== */
+.rank-panel {
+  margin-top: 24px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: var(--clear);
+  padding: 22px 24px;
+  box-shadow: var(--card-shadow);
+}
+
+.rank-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  padding-bottom: 14px;
+  margin-bottom: 16px;
+  border-bottom: 1px solid var(--line);
+}
+
+.rank-header h2 {
+  margin: 0;
+  font: 600 22px/1.3 var(--serif);
+  letter-spacing: 0.1em;
+  color: var(--ink);
+}
+
+.rank-header p {
+  margin: 4px 0 0;
+  font-size: 13px;
+  color: var(--soft);
+}
+
+.rank-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.rank-row {
+  display: grid;
+  grid-template-columns: 34px 36px minmax(120px, 1.2fr) minmax(100px, 1.5fr) 86px 96px;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: 9px;
+  border: 1px solid color-mix(in srgb, var(--line) 65%, transparent);
+  background: var(--lift);
+  transition: border-color 0.16s ease, background 0.16s ease;
+}
+
+.rank-row:hover {
+  border-color: var(--gilt);
+  background: var(--clear);
+}
+
+.rank-no {
+  font: 600 14px/1 Georgia, serif;
+  color: var(--soft);
+  text-align: center;
+}
+
+.rank-row:nth-child(-n+3) .rank-no {
+  color: var(--gold);
+  font-size: 16px;
+}
+
+.rank-bar-track {
+  height: 7px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--line) 55%, transparent);
+  overflow: hidden;
+}
+
+.rank-bar-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--gilt), var(--gold));
+}
+
+.rank-count {
+  font: 600 13.5px/1 var(--ui);
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+  text-align: right;
+}
+
+.rank-time {
+  font-size: 12px;
+  color: var(--soft);
+  text-align: right;
+  white-space: nowrap;
+}
+
+/* ==================== 空状态 ==================== */
+.empty-box {
+  margin-top: 32px;
+  padding: 46px 24px;
+  text-align: center;
+  border-radius: 12px;
+  border: 1px dashed var(--line);
+  background: var(--lift);
+}
+
+.empty-box p {
+  margin: 0 0 14px;
+  font: 500 16px/1.6 var(--serif);
+  color: var(--soft);
+}
+
+/* ==================== 底部湖光收尾 ==================== */
+.shore-fade {
+  height: clamp(68px, 8vw, 128px);
+  margin-top: 40px;
+  pointer-events: none;
+  background: url("https://monitor.o-ous.com/fuyu/20261218/lake-1600.webp") 55% 74% / cover no-repeat;
+  opacity: 0.36;
+  mask-image: linear-gradient(transparent, #000 58%, transparent);
+  -webkit-mask-image: linear-gradient(transparent, #000 58%, transparent);
+}
+
+:root[data-theme="dark"] .shore-fade {
+  opacity: 0.24;
+  filter: grayscale(0.45) sepia(0.14) hue-rotate(106deg) brightness(0.6);
+}
+
+footer.bound {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  color: var(--soft);
+  font: 400 13.5px/1.5 var(--serif);
+  letter-spacing: 0.08em;
+  padding-block: 22px;
+  border-top: 1px solid var(--line);
+  position: relative;
+}
+
+footer.bound::before {
+  content: "";
+  position: absolute;
+  top: -3.5px;
+  left: 50%;
+  width: 6px;
+  height: 6px;
+  transform: translateX(-50%) rotate(45deg);
+  background: var(--gilt);
+}
+
+.footer-links {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+
+footer a:hover { color: var(--gold); }
+
+/* ==================== 弹窗（浮屿宣纸/夜色统一质感） ==================== */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  background: rgba(12, 22, 19, 0.52);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+
+.modal-card {
+  width: min(520px, 100%);
+  max-height: min(86vh, 720px);
+  overflow-y: auto;
+  border-radius: 14px;
+  border: 1px solid var(--gilt);
+  background: var(--clear);
+  color: var(--text);
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.34);
+  padding: 22px 24px;
+}
+
+.modal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 12px;
+  margin-bottom: 16px;
+  border-bottom: 1px solid var(--line);
+}
+
+.modal-head h3 {
+  margin: 0;
+  font: 600 19px/1.3 var(--serif);
+  letter-spacing: 0.08em;
+  color: var(--ink);
+}
+
+.modal-close {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  color: var(--soft);
+  font-size: 20px;
+}
+.modal-close:hover { background: var(--thin); color: var(--ink); }
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 14px;
+}
+
+.field label {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--soft);
+}
+
+.field input,
+.field select {
+  width: 100%;
+  min-height: 40px;
+  padding: 8px 12px;
+  border-radius: 7px;
+  border: 1px solid var(--line);
+  background: var(--paper);
+  color: var(--ink);
+  font: 400 14px/1.4 var(--ui);
+}
+
+.field input:focus,
+.field select:focus {
+  border-color: var(--gold);
+  outline: none;
+}
+
+.field-hint {
+  font-size: 12px;
+  color: var(--soft);
+  line-height: 1.5;
+}
+
+.form-error {
+  margin-bottom: 12px;
+  padding: 9px 12px;
+  border-radius: 7px;
+  background: color-mix(in srgb, var(--danger) 12%, transparent);
+  color: var(--danger);
+  font-size: 13px;
+}
+
+.modal-foot {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 18px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+  flex-wrap: wrap;
+}
+
+.modal-foot .spacer { margin-right: auto; }
+
+.preview-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 12px 0;
+  max-height: 300px;
+  overflow-y: auto;
+}
+
+.preview-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 12px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: var(--paper);
+  font-size: 13.5px;
+}
+
+.group-manage-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: var(--paper);
+}
+
+.group-manage-row input {
+  flex: 1;
+  min-width: 0;
+  min-height: 32px;
+  padding: 4px 8px;
+  border-radius: 6px;
+  border: 1px solid transparent;
+  color: var(--ink);
+}
+
+.group-manage-row input:focus {
+  border-color: var(--gold);
+  background: var(--clear);
+  outline: none;
+}
+
+/* ==================== Toast ==================== */
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: 26px;
+  transform: translateX(-50%) translateY(16px);
+  z-index: 80;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 11px 18px;
+  border-radius: 999px;
+  border: 1px solid var(--gilt);
+  background: var(--ink);
+  color: var(--paper);
+  font-size: 13.5px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.28);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s ease, transform 0.2s ease;
+}
+
+.toast.show {
+  opacity: 1;
+  pointer-events: auto;
+  transform: translateX(-50%) translateY(0);
+}
+
+.toast-act {
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--gilt);
+  color: #102421;
+  font-weight: 600;
+  font-size: 12.5px;
+}
+
+/* ==================== 响应式适配 ==================== */
+@media (max-width: 1120px) {
+  .frequent-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
+@media (max-width: 960px) {
+  .site-nav { display: none; }
+  .frequent-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .rank-row {
+    grid-template-columns: 28px 34px minmax(0, 1fr) 74px;
+  }
+  .rank-bar-track, .rank-time { display: none; }
+}
+
+@media (max-width: 600px) {
+  .bound { width: min(94%, 1440px); }
+  .site-grid { grid-template-columns: 1fr; }
+  .frequent-grid { grid-template-columns: 1fr; }
+  .card-actions { opacity: 1; pointer-events: auto; }
+  .lookup { max-width: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition: none !important; scroll-behavior: auto !important; }
+}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">跳到主内容</a>
+
+<header>
+  <div class="bound">
+    <a class="brand" href="https://o-ous.com/" aria-label="浮屿首页">
+      <img class="sun-logo" src="https://monitor.o-ous.com/fuyu/20261218/social-logo-light-512.png" width="46" height="46" alt="">
+      <img class="night-logo" src="https://monitor.o-ous.com/fuyu/20261218/social-logo-dark-512.png" width="46" height="46" alt="">
+      <span>浮屿</span>
+    </a>
+
+    <nav class="site-nav" aria-label="浮屿站群导航">
+      <a href="./apps.html" aria-current="page">全部应用</a>
+      <a href="https://o-ous.com/console" target="_blank" rel="noopener noreferrer">全景控制台</a>
+      <a href="https://monitor.o-ous.com/" target="_blank" rel="noopener noreferrer">监控中心</a>
+      <a href="https://rules.o-ous.com/" target="_blank" rel="noopener noreferrer">规则门户</a>
+      <a href="https://icons.o-ous.com/" target="_blank" rel="noopener noreferrer">图标图库</a>
+    </nav>
+
+    <div class="header-actions">
+      <button type="button" class="sync-pill" id="syncBtn" data-state="local" title="云端加密同步设置">
+        <span class="sync-dot" aria-hidden="true"></span>
+        <span id="syncPillText">本地模式</span>
+      </button>
+      <a href="https://o-ous.com/" target="_blank" rel="noopener noreferrer">返回首页</a>
+      <span class="header-divider" aria-hidden="true"></span>
+      <button type="button" class="theme-btn" id="themeToggle" aria-label="切换白昼与夜色" title="切换白昼与夜色">
+        <span></span>
+      </button>
+    </div>
+  </div>
+</header>
+
+<main id="main">
+  <section class="sky">
+    <div class="sky-bg" aria-hidden="true"></div>
+    <div class="sky-orbit" aria-hidden="true"></div>
+    <div class="bound">
+      <div class="mast">
+        <div class="overline" lang="en">Personal Launchpad</div>
+        <h1>全部应用</h1>
+        <p class="mast-sub">六大场景清清爽爽铺开 · 敲字秒搜 · 自动记录最常访问</p>
+      </div>
+      <div class="hero-ops">
+        <button type="button" class="btn btn-primary" id="addSiteBtn">
+          <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+          <span>新增网站</span>
+        </button>
+        <button type="button" class="btn btn-ghost" id="reorgBtn" title="整理分类、合并旧分组与去重">
+          <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h10M4 18h6"/><path d="m16 14 2 2 4-4"/></svg>
+          <span>整理分类</span>
+        </button>
+        <button type="button" class="btn btn-ghost" id="trashBtn" title="查看回收站">
+          <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></svg>
+          <span id="trashBtnLabel">回收站</span>
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <div class="toolbar-wrap">
+    <div class="bound toolbar">
+      <label class="lookup">
+        <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.8"/><path d="m15.6 15.6 5.4 5.4"/></svg>
+        <input type="search" id="searchInput" autocomplete="off" aria-label="搜索网站名称、域名或分类" placeholder="搜索网站、域名或分类">
+        <button type="button" class="lookup-clear" id="searchClear" aria-label="清除搜索" hidden>×</button>
+        <kbd id="searchKbd">/</kbd>
+      </label>
+
+      <div class="tabs-scroll" id="categoryTabs" role="group" aria-label="分类筛选"></div>
+
+      <div class="tool-ops">
+        <output class="count-badge" id="siteCount" aria-live="polite"></output>
+      </div>
+    </div>
+  </div>
+
+  <div class="bound">
+    <div class="reorg-banner" id="reorgBanner" hidden>
+      <div class="reorg-banner-text">
+        <strong>检测到旧版多分组数据</strong>
+        <span id="reorgBannerDesc"></span>
+      </div>
+      <div style="display:flex;gap:8px;">
+        <button type="button" class="btn btn-primary" id="reorgBannerOpen">预览一键整理</button>
+        <button type="button" class="btn btn-ghost" id="reorgBannerDismiss">暂不</button>
+      </div>
+    </div>
+
+    <section class="frequent-section" id="frequentSection" aria-label="最常访问前五">
+      <div class="frequent-head">
+        <div class="frequent-title">
+          <span>最常访问</span>
+          <span class="top-tag">TOP 5</span>
+          <small id="frequentMeta"></small>
+        </div>
+        <div style="display:flex;gap:8px;align-items:center;">
+          <button type="button" class="btn btn-ghost" id="openRankFromFreq" style="min-height:30px;padding:0 10px;font-size:12.5px;">完整排行</button>
+          <button type="button" class="btn btn-ghost" id="toggleFreqBtn" style="min-height:30px;padding:0 10px;font-size:12.5px;">收起</button>
+        </div>
+      </div>
+      <div class="frequent-grid" id="frequentGrid"></div>
+      <p class="frequent-empty" id="frequentEmpty" hidden>暂无点击记录——正常点开下方任意网站，点击最多的 5 个会自动按次数从高到低排在这里。</p>
+    </section>
+
+    <div class="sections-wrap" id="sectionsContainer"></div>
+
+    <section class="rank-panel" id="rankPanel" hidden aria-label="网站点击排行">
+      <div class="rank-header">
+        <div>
+          <h2>点击排行</h2>
+          <p id="rankSummary">按本机真实点击次数自动统计，仅保存在本机浏览器</p>
+        </div>
+        <div style="display:flex;gap:8px;">
+          <button type="button" class="btn btn-danger" id="resetClicksBtn">清空统计</button>
+        </div>
+      </div>
+      <div class="rank-list" id="rankList"></div>
+    </section>
+
+    <div class="empty-box" id="emptyBox" hidden>
+      <p id="emptyMsg">没有找到匹配的网站</p>
+      <button type="button" class="btn btn-ghost" id="emptyResetBtn">清除筛选</button>
+    </div>
+  </div>
+</main>
+
+<div class="shore-fade" aria-hidden="true"></div>
+<footer class="bound">
+  <a href="https://o-ous.com/" target="_blank" rel="noopener noreferrer">← 返回浮屿首页</a>
+  <div class="footer-links">
+    <a href="./shortcuts.html?v=40" title="切换回旧版小窗界面">旧版视图</a>
+    <a href="https://o-ous.com/console" target="_blank" rel="noopener noreferrer">全景控制台 →</a>
+  </div>
+</footer>
+
+<!-- 新增 / 编辑网站弹窗 -->
+<div class="modal-backdrop" id="siteModal" hidden>
+  <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="siteModalTitle">
+    <div class="modal-head">
+      <h3 id="siteModalTitle">新增网站</h3>
+      <button type="button" class="modal-close" data-close-modal aria-label="关闭">×</button>
+    </div>
+    <form id="siteForm" novalidate>
+      <input type="hidden" id="siteEditKey">
+      <div class="field">
+        <label for="siteLabelInput">网站名称</label>
+        <input type="text" id="siteLabelInput" maxlength="50" required placeholder="例如：ChatGPT">
+      </div>
+      <div class="field">
+        <label for="siteUrlInput">网址</label>
+        <input type="url" id="siteUrlInput" maxlength="2048" required placeholder="https://example.com">
+      </div>
+      <div class="field">
+        <label for="siteGroupSelect">所属分类</label>
+        <select id="siteGroupSelect"></select>
+      </div>
+      <div class="field">
+        <label for="siteIconInput">自定义图标地址（可选，留空自动匹配）</label>
+        <input type="url" id="siteIconInput" maxlength="2048" placeholder="https://icons.o-ous.com/icons/...">
+      </div>
+      <div class="form-error" id="siteFormError" hidden></div>
+      <div class="modal-foot">
+        <button type="button" class="btn btn-danger spacer" id="siteDeleteBtn" hidden>移入回收站</button>
+        <button type="button" class="btn btn-ghost" data-close-modal>取消</button>
+        <button type="submit" class="btn btn-primary">保存</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- 整理分类 & 管理分组弹窗 -->
+<div class="modal-backdrop" id="reorgModal" hidden>
+  <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="reorgModalTitle">
+    <div class="modal-head">
+      <h3 id="reorgModalTitle">整理分类与分组管理</h3>
+      <button type="button" class="modal-close" data-close-modal aria-label="关闭">×</button>
+    </div>
+
+    <div style="margin-bottom:18px;">
+      <p style="margin:0 0 10px;font-size:13.5px;color:var(--soft);line-height:1.6;">
+        将旧版零散的 12 个预设分组一键收敛为 <strong>6 大清晰场景</strong>，并自动合并重复网址（你自定义的分组与书签完整保留，被合并的重复项会安全放进回收站）。
+      </p>
+      <div class="preview-list" id="reorgPreviewList"></div>
+      <div style="display:flex;justify-content:flex-end;margin-top:10px;">
+        <button type="button" class="btn btn-primary" id="applyReorgBtn">应用 6 大类整理并去重</button>
+      </div>
+    </div>
+
+    <div style="padding-top:14px;border-top:1px solid var(--line);">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">
+        <strong style="font:600 15px/1.2 var(--serif);color:var(--ink);">当前分组顺序与命名</strong>
+        <button type="button" class="btn btn-ghost" id="addGroupBtn" style="min-height:30px;padding:0 10px;font-size:12.5px;">+ 新建分组</button>
+      </div>
+      <div class="preview-list" id="groupManageList"></div>
+    </div>
+
+    <div class="modal-foot">
+      <button type="button" class="btn btn-ghost" data-close-modal>完成</button>
+    </div>
+  </div>
+</div>
+
+<!-- 文件夹预览弹窗（兼容旧版文件夹书签） -->
+<div class="modal-backdrop" id="folderModal" hidden>
+  <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="folderModalTitle">
+    <div class="modal-head">
+      <h3 id="folderModalTitle">文件夹</h3>
+      <button type="button" class="modal-close" data-close-modal aria-label="关闭">×</button>
+    </div>
+    <div class="site-grid" id="folderGrid" style="grid-template-columns:repeat(auto-fill,minmax(200px,1fr));"></div>
+    <div class="modal-foot">
+      <button type="button" class="btn btn-ghost" data-close-modal>关闭</button>
+    </div>
+  </div>
+</div>
+
+<!-- 回收站弹窗 -->
+<div class="modal-backdrop" id="trashModal" hidden>
+  <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="trashModalTitle">
+    <div class="modal-head">
+      <h3 id="trashModalTitle">回收站</h3>
+      <button type="button" class="modal-close" data-close-modal aria-label="关闭">×</button>
+    </div>
+    <p class="field-hint" style="margin:0 0 10px;">已删除或去重合并的网站会在这里保留 30 天，随时可以恢复。</p>
+    <div class="preview-list" id="trashList"></div>
+    <div class="modal-foot">
+      <button type="button" class="btn btn-ghost" data-close-modal>关闭</button>
+    </div>
+  </div>
+</div>
+
+<!-- 云端同步与配对弹窗 -->
+<div class="modal-backdrop" id="syncModal" hidden>
+  <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="syncModalTitle">
+    <div class="modal-head">
+      <h3 id="syncModalTitle">云端加密同步</h3>
+      <button type="button" class="modal-close" data-close-modal aria-label="关闭">×</button>
+    </div>
+    <p id="syncModalStatus" style="margin:0 0 14px;font-size:14px;color:var(--ink);"></p>
+
+    <form id="syncForm" novalidate>
+      <div class="field" id="syncCredField">
+        <label id="syncCredLabel" for="syncCredInput">Google Authenticator 六位验证码</label>
+        <input type="text" id="syncCredInput" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="输入 6 位验证码">
+        <span class="field-hint">与旧版 shortcuts.html 共用同一套 Cloudflare 加密云端书签；已配对过的 Edge 会自动沿用凭证。</span>
+      </div>
+      <div class="form-error" id="syncFormError" hidden></div>
+      <div class="modal-foot">
+        <button type="button" class="btn btn-ghost spacer" id="syncModeToggle">改用恢复口令</button>
+        <button type="button" class="btn btn-danger" id="syncUnlinkBtn" hidden>停用本机同步</button>
+        <button type="button" class="btn btn-ghost" id="syncNowBtn" hidden>立即同步</button>
+        <button type="submit" class="btn btn-primary" id="syncPairSubmit">配对并同步</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite">
+  <span id="toastText"></span>
+  <button type="button" class="toast-act" id="toastAction" hidden></button>
+</div>
+
+<script src="./sync-model.js"></script>
+<script>
+(() => {
+  "use strict";
+
+  /* ============================================================
+     1. 共享存储键与同步端点（与 shortcuts.html 100% 互通）
+     ============================================================ */
+  const THEME_STORAGE_KEY = "fuyu_long_scroll_theme";
+  const CUSTOM_SITES_STORAGE_KEY = "tabliss-shortcuts-custom-sites-v1";
+  const GROUPS_STORAGE_KEY = "tabliss-shortcuts-groups-config-v1";
+  const GROUP_ORDER_STORAGE_KEY = "tabliss-shortcuts-group-order-v1";
+  const TRASH_STORAGE_KEY = "tabliss-shortcuts-trash-v1";
+  const ICON_OVERRIDE_KEY = "tabliss-shortcuts-icon-overrides-v1";
+  const SYNC_TOKEN_STORAGE_KEY = "tabliss-shortcuts-sync-token-v1";
+  const SYNC_META_STORAGE_KEY = "tabliss-shortcuts-sync-meta-v1";
+  const SITE_MODEL_VERSION_KEY = "tabliss-shortcuts-site-model-version";
+  const SITE_MODEL_VERSION = 3;
+  const SYNC_ENDPOINT = "https://tablissng-sync.o-ous.workers.dev/sync";
+  const PAIRING_ENDPOINT = new URL("./pair", SYNC_ENDPOINT).href;
+  const DEVICE_REVOKE_ENDPOINT = new URL("./pair/device", SYNC_ENDPOINT).href;
+  const DEVICE_TOKEN_RE = /^dt_[A-Za-z0-9_-]{32,128}$/;
+
+  /* 本页专属本机偏好（不写入云同步密文，零污染） */
+  const CLICK_STATS_KEY = "fuyu-apps-click-stats-v1";
+  const FREQ_COLLAPSED_KEY = "fuyu-apps-freq-collapsed-v1";
+  const REORG_DISMISSED_KEY = "fuyu-apps-reorg-dismissed-v1";
+
+  /* ============================================================
+     2. 精简 6 大类与 68 款去重预设站点（100% 自托管高清 PNG）
+     ============================================================ */
+  const FUYU_DEFAULT_GROUPS = [
+    { id: "ai",    label: "AI 智能",     en: "Intelligence" },
+    { id: "work",  label: "效率与网盘",   en: "Workspace" },
+    { id: "media", label: "影音社交",     en: "Media & Social" },
+    { id: "game",  label: "游戏社区",     en: "Gaming & Forum" },
+    { id: "shop",  label: "购物生活",     en: "Shopping" },
+    { id: "fun",   label: "直播与趣味",   en: "Studio & Fun" }
+  ];
+
+  const KNOWN_GROUP_META = {
+    ai:     { label: "AI 智能",     en: "Intelligence" },
+    work:   { label: "效率与网盘",   en: "Workspace" },
+    media:  { label: "影音社交",     en: "Media & Social" },
+    game:   { label: "游戏社区",     en: "Gaming & Forum" },
+    shop:   { label: "购物生活",     en: "Shopping" },
+    fun:    { label: "直播与趣味",   en: "Studio & Fun" },
+    /* 旧版 12 分组中文名映射，防止同步回来显示英文 ID */
+    home:   { label: "主页", en: "Home" },
+    mail:   { label: "邮箱", en: "Mail" },
+    forum:  { label: "论坛", en: "Forum" },
+    tools:  { label: "工具", en: "Tools" },
+    social: { label: "社交", en: "Social" },
+    cloud:  { label: "网盘", en: "Cloud" },
+    live:   { label: "直播", en: "Live" },
+    emoji:  { label: "表情", en: "Emoji" }
+  };
+
+  const LEGACY_TO_FUYU_GROUP = {
+    ai: "ai",
+    mail: "work",
+    tools: "work",
+    cloud: "work",
+    work: "work",
+    media: "media",
+    social: "media",
+    game: "game",
+    forum: "game",
+    shop: "shop",
+    live: "fun",
+    emoji: "fun",
+    fun: "fun"
+  };
+
+  const ICON_BASE = "https://icons.o-ous.com/icons/";
+
+  const PRESET_SITES = [
+    /* 01 AI 智能 */
+    { key: "chatgpt",   groupId: "ai",    label: "ChatGPT",   url: "https://chatgpt.com/",           icon: ICON_BASE + "chatgpt.png" },
+    { key: "gemini",    groupId: "ai",    label: "Gemini",    url: "https://gemini.google.com/",     icon: ICON_BASE + "gemini.png" },
+    { key: "claude",    groupId: "ai",    label: "Claude",    url: "https://claude.ai/",             icon: ICON_BASE + "claude.png" },
+    { key: "grok",      groupId: "ai",    label: "Grok",      url: "https://grok.com/",              icon: ICON_BASE + "grok.png" },
+    { key: "deepseek",  groupId: "ai",    label: "DeepSeek",  url: "https://chat.deepseek.com/",     icon: ICON_BASE + "deepseek.png" },
+    { key: "kimi",      groupId: "ai",    label: "Kimi",      url: "https://kimi.moonshot.cn/",      icon: ICON_BASE + "kimi.png" },
+    { key: "glm",       groupId: "ai",    label: "智谱清言",  url: "https://chatglm.cn/",            icon: ICON_BASE + "glm.png" },
+    { key: "tongyi",    groupId: "ai",    label: "通义千问",  url: "https://tongyi.aliyun.com/",     icon: ICON_BASE + "tongyi.png" },
+    { key: "doubao",    groupId: "ai",    label: "豆包",      url: "https://www.doubao.com/",        icon: ICON_BASE + "doubao.png" },
+    { key: "yuanbao",   groupId: "ai",    label: "腾讯元宝",  url: "https://yuanbao.tencent.com/",   icon: ICON_BASE + "yuanbao.png" },
+    { key: "xiezuocat", groupId: "ai",    label: "秘塔写作猫", url: "https://xiezuocat.com/",        icon: ICON_BASE + "xiezuocat.png" },
+
+    /* 02 效率与网盘（邮箱 + 工具 + 网盘） */
+    { key: "github",          groupId: "work", label: "GitHub",       url: "https://github.com/",                                    icon: ICON_BASE + "github.png" },
+    { key: "notion",          groupId: "work", label: "Notion",       url: "https://www.notion.so/",                                 icon: ICON_BASE + "notion.png" },
+    { key: "outlook",         groupId: "work", label: "Outlook",      url: "https://outlook.live.com/",                              icon: ICON_BASE + "outlook.png" },
+    { key: "gmail",           groupId: "work", label: "Gmail",        url: "https://gmail.com/",                                     icon: ICON_BASE + "gmail.png" },
+    { key: "qqmail",          groupId: "work", label: "QQ邮箱",       url: "https://mail.qq.com/",                                   icon: ICON_BASE + "qqmail.png" },
+    { key: "netease",         groupId: "work", label: "网易邮箱",     url: "https://email.163.com/",                                 icon: ICON_BASE + "netease.png" },
+    { key: "googleTranslate", groupId: "work", label: "Google翻译",   url: "https://translate.google.com/",                          icon: ICON_BASE + "googleTranslate.png" },
+    { key: "deepl",           groupId: "work", label: "DeepL",        url: "https://www.deepl.com/zh/translator",                    icon: ICON_BASE + "deepl.png" },
+    { key: "speedtest",       groupId: "work", label: "Speedtest",    url: "https://www.speedtest.net/",                             icon: ICON_BASE + "speedtest.png" },
+    { key: "localsend",       groupId: "work", label: "LocalSend",    url: "https://web.localsend.org/zh-CN",                        icon: ICON_BASE + "localsend.png" },
+    { key: "googleImage",     groupId: "work", label: "Google识图",   url: "https://images.google.com/",                             icon: ICON_BASE + "google.png" },
+    { key: "baiduImage",      groupId: "work", label: "百度识图",     url: "https://graph.baidu.com/pcpage/index?tpl_from=pc",       icon: ICON_BASE + "baidu.png" },
+    { key: "onedrive",        groupId: "work", label: "OneDrive",     url: "https://onedrive.live.com/",                             icon: ICON_BASE + "onedrive.png" },
+    { key: "gdrive",          groupId: "work", label: "Google Drive", url: "https://drive.google.com/",                              icon: ICON_BASE + "gdrive.png" },
+    { key: "baidupan",        groupId: "work", label: "百度网盘",     url: "https://pan.baidu.com/",                                 icon: ICON_BASE + "baidupan.png" },
+    { key: "aliyun",          groupId: "work", label: "阿里云盘",     url: "https://www.aliyundrive.com/",                           icon: ICON_BASE + "aliyun.png" },
+    { key: "quark",           groupId: "work", label: "夸克网盘",     url: "https://pan.quark.cn/",                                  icon: ICON_BASE + "quark.png" },
+    { key: "pikpak",          groupId: "work", label: "PikPak",       url: "https://mypikpak.com/drive/all",                         icon: ICON_BASE + "pikpak.png" },
+
+    /* 03 影音社交 */
+    { key: "bilibili",    groupId: "media", label: "哔哩哔哩", url: "https://www.bilibili.com/",    icon: ICON_BASE + "bilibili.png" },
+    { key: "youtube",     groupId: "media", label: "YouTube",  url: "https://www.youtube.com/",     icon: ICON_BASE + "youtube.png" },
+    { key: "douyin",      groupId: "media", label: "抖音",     url: "https://www.douyin.com/",      icon: ICON_BASE + "douyin.png" },
+    { key: "twitch",      groupId: "media", label: "Twitch",   url: "https://www.twitch.tv/",       icon: ICON_BASE + "twitch.png" },
+    { key: "zhihu",       groupId: "media", label: "知乎",     url: "https://www.zhihu.com/",       icon: ICON_BASE + "zhihu.png" },
+    { key: "xiaohongshu", groupId: "media", label: "小红书",   url: "https://www.xiaohongshu.com/", icon: ICON_BASE + "xiaohongshu.png" },
+    { key: "douban",      groupId: "media", label: "豆瓣",     url: "https://www.douban.com/",      icon: ICON_BASE + "douban.png" },
+    { key: "weibo",       groupId: "media", label: "微博",     url: "https://weibo.com/",           icon: ICON_BASE + "weibo.png" },
+    { key: "x",           groupId: "media", label: "X",        url: "https://x.com/",               icon: ICON_BASE + "x.png" },
+    { key: "instagram",   groupId: "media", label: "Instagram", url: "https://www.instagram.com/",  icon: ICON_BASE + "instagram.png" },
+    { key: "reddit",      groupId: "media", label: "Reddit",   url: "https://www.reddit.com/",      icon: ICON_BASE + "reddit.png" },
+
+    /* 04 游戏社区（游戏 + 论坛） */
+    { key: "discord",   groupId: "game", label: "Discord",      url: "https://discord.com/app",                  icon: ICON_BASE + "discord.png" },
+    { key: "kook",      groupId: "game", label: "KOOK",         url: "https://www.kookapp.cn/",                  icon: ICON_BASE + "kook.png" },
+    { key: "oopz",      groupId: "game", label: "Oopz",         url: "https://web.oopz.cn/",                     icon: ICON_BASE + "oopz.png" },
+    { key: "opgg",      groupId: "game", label: "OP.GG",        url: "https://www.op.gg/champions",              icon: ICON_BASE + "opgg.png" },
+    { key: "xiaoheihe", groupId: "game", label: "小黑盒",       url: "https://www.xiaoheihe.cn/home",            icon: ICON_BASE + "xiaoheihe.png" },
+    { key: "steampy",   groupId: "game", label: "SteamPY",      url: "https://steampy.com/home",                 icon: ICON_BASE + "steampy.png" },
+    { key: "sonkwo",    groupId: "game", label: "杉果游戏",     url: "https://www.sonkwo.com/store",             icon: ICON_BASE + "sonkwo.png" },
+    { key: "epic",      groupId: "game", label: "Epic",         url: "https://store.epicgames.com/zh-CN/",       icon: ICON_BASE + "epic.png" },
+    { key: "tarkov",    groupId: "game", label: "塔科夫",       url: "https://www.eftarkov.com/",                icon: ICON_BASE + "tarkov.png" },
+    { key: "keylol",    groupId: "game", label: "其乐 Keylol",  url: "https://keylol.com/",                      icon: ICON_BASE + "keylol.png" },
+    { key: "threedm",   groupId: "game", label: "3DM论坛",      url: "https://bbs.3dmgame.com/forum.php",        icon: ICON_BASE + "threedm.png" },
+    { key: "tieba",     groupId: "game", label: "百度贴吧",     url: "https://tieba.baidu.com/",                 icon: ICON_BASE + "tieba.png" },
+    { key: "loltieba",  groupId: "game", label: "LOL台服吧",    url: "https://tieba.baidu.com/f?kw=lol%CC%A8%B7%FE", icon: ICON_BASE + "tieba.png" },
+    { key: "qianmo",    groupId: "game", label: "阡陌居",       url: "http://www.1000qm.vip/",                   icon: ICON_BASE + "qianmo.png?v=2" },
+    { key: "soushuba",  groupId: "game", label: "搜书吧",       url: "http://2303--1416.0314.world.chickengotogo.com:1223/o/?sigin=vpm72416787818706x8xfV38717172", icon: ICON_BASE + "soushuba.png?v=2" },
+    { key: "laowang",   groupId: "game", label: "老王论坛",     url: "https://laowang.vip/",                     icon: ICON_BASE + "laowang.png" },
+
+    /* 05 购物生活 */
+    { key: "taobao", groupId: "shop", label: "淘宝",       url: "https://www.taobao.com/", icon: ICON_BASE + "taobao.png" },
+    { key: "jd",     groupId: "shop", label: "京东",       url: "https://home.jd.com/",    icon: ICON_BASE + "jd.png" },
+    { key: "smzdm",  groupId: "shop", label: "什么值得买", url: "https://www.smzdm.com/",  icon: ICON_BASE + "smzdm.png" },
+
+    /* 06 直播与趣味 */
+    { key: "douyinBusiness", groupId: "fun", label: "抖音来客",     url: "https://life.douyin.com/p/home",                  icon: ICON_BASE + "douyin-laike.png" },
+    { key: "douyinLive",     groupId: "fun", label: "直播专业版",   url: "https://eos.douyin.com/livesite/live/current",    icon: ICON_BASE + "douyin-livepro.png" },
+    { key: "localAds",       groupId: "fun", label: "巨量本地推",   url: "https://localads.chengzijianzhan.cn/lamp/pc/home", icon: ICON_BASE + "localads.png" },
+    { key: "anchor",         groupId: "fun", label: "主播平台",     url: "https://anchor.douyin.com/anchor/dashboard/home", icon: ICON_BASE + "douyin.png" },
+    { key: "fabiaoqing",     groupId: "fun", label: "发表情",       url: "https://fabiaoqing.com/",                         icon: ICON_BASE + "fabiaoqing.png?v=2" },
+    { key: "dbbqb",          groupId: "fun", label: "逗比拯救世界", url: "https://www.dbbqb.com/",                          icon: ICON_BASE + "dbbqb.png" },
+    { key: "pkdoutu",        groupId: "fun", label: "斗图啦",       url: "https://www.pkdoutu.com/",                        icon: ICON_BASE + "pkdoutu.png" },
+    { key: "weshine",        groupId: "fun", label: "闪萌",         url: "https://www.weshineapp.com/",                     icon: ICON_BASE + "weshine.png" },
+    { key: "mengma",         groupId: "fun", label: "颜文字",       url: "https://mengma.moe/#greet",                       icon: ICON_BASE + "mengma.png" }
+  ];
+
+  const PRESET_BY_KEY = Object.fromEntries(PRESET_SITES.map(s => [s.key, s]));
+
+  /* ============================================================
+     3. 运行时状态
+     ============================================================ */
+  let groups = [];
+  let customSites = [];
+  let groupOrderState = {};
+  let trashEntries = [];
+  let iconOverrides = {};
+  let clickStats = {};
+
+  let activeTab = "all"; // "all" | "rank" | groupId
+  let searchQuery = "";
+  let freqCollapsed = false;
+  let syncInFlight = false;
+  let syncTimer = null;
+  let useRecoveryMode = false;
+  let toastTimer = null;
+  let toastActionHandler = null;
+
+  /* ============================================================
+     4. 工具函数（纯逻辑，也暴露给单测校验）
+     ============================================================ */
+  function readJsonStorage(key, fallback) {
+    try {
+      const raw = localStorage.getItem(key);
+      return raw ? JSON.parse(raw) : fallback;
+    } catch {
+      return fallback;
+    }
+  }
+
+  function writeJsonStorage(key, val) {
+    try { localStorage.setItem(key, JSON.stringify(val)); return true; } catch { return false; }
+  }
+
+  function normaliseUrlForDedup(rawUrl) {
+    try {
+      const u = new URL(String(rawUrl || "").trim());
+      const host = u.hostname.toLowerCase().replace(/^www\./, "");
+      const path = u.pathname.replace(/\/+$/, "") || "/";
+      const search = u.search || "";
+      return `${host}${path}${search}`;
+    } catch {
+      return String(rawUrl || "").trim().toLowerCase().replace(/\/+$/, "");
+    }
+  }
+
+  function displayDomain(rawUrl) {
+    try {
+      const u = new URL(rawUrl);
+      return u.hostname.replace(/^www\./i, "");
+    } catch {
+      return String(rawUrl || "");
+    }
+  }
+
+  function isFolderSite(entry) {
+    if (!entry) return false;
+    return (
+      (typeof entry.key === "string" && entry.key.startsWith("folder_")) ||
+      (typeof entry.url === "string" && entry.url.startsWith("https://folder.local"))
+    );
+  }
+
+  function formatRelativeTime(isoOrMs) {
+    const ts = typeof isoOrMs === "number" ? isoOrMs : Date.parse(isoOrMs);
+    if (!Number.isFinite(ts)) return "";
+    const diffSec = Math.max(0, Math.floor((Date.now() - ts) / 1000));
+    if (diffSec < 60) return "刚刚";
+    const diffMin = Math.floor(diffSec / 60);
+    if (diffMin < 60) return `${diffMin} 分钟前`;
+    const diffHr = Math.floor(diffMin / 60);
+    if (diffHr < 24) return `${diffHr} 小时前`;
+    const diffDay = Math.floor(diffHr / 24);
+    if (diffDay < 30) return `${diffDay} 天前`;
+    return new Date(ts).toLocaleDateString("zh-CN", { month: "numeric", day: "numeric" });
+  }
+
+  function resolveTargetGroupForLegacySite(entry) {
+    const baseKey = String(entry.key || "").replace(/^preset-[^-]+-/, "");
+    if (PRESET_BY_KEY[baseKey]) return PRESET_BY_KEY[baseKey].groupId;
+    if (LEGACY_TO_FUYU_GROUP[entry.groupId]) return LEGACY_TO_FUYU_GROUP[entry.groupId];
+    if (entry.groupId === "home") {
+      const host = displayDomain(entry.url).toLowerCase();
+      if (/mail|outlook|gmail|github|notion|translate|deepl|drive|pan|onedrive|speedtest|localsend/.test(host)) return "work";
+      if (/gpt|gemini|claude|grok|deepseek|kimi|glm|tongyi|doubao|yuanbao/.test(host)) return "ai";
+      if (/bilibili|youtube|douyin|twitch|zhihu|weibo|douban|xiaohongshu|instagram|reddit|^x\.com/.test(host)) return "media";
+      if (/taobao|jd\.com|smzdm/.test(host)) return "shop";
+      return "game";
+    }
+    return entry.groupId; // 保留用户自定义分组
+  }
+
+  function buildReorgPlan(currentSitesList, currentGroupsList) {
+    const nowIso = new Date().toISOString();
+    const seenUrls = new Map();
+    const nextSites = [];
+    const removedDuplicates = [];
+    const customGroupIds = new Set();
+
+    const ordered = [...currentSitesList];
+    /* 优先处理非 home 分组里的主条目，确保重复项被归入真正的业务大类 */
+    ordered.sort((a, b) => (a.groupId === "home" ? 1 : 0) - (b.groupId === "home" ? 1 : 0));
+
+    for (const entry of ordered) {
+      if (!entry) continue;
+      if (String(entry.groupId || "").startsWith("folder_") || isFolderSite(entry)) {
+        const mapped = String(entry.groupId || "").startsWith("folder_")
+          ? entry.groupId
+          : resolveTargetGroupForLegacySite(entry);
+        nextSites.push({ ...entry, groupId: mapped, updatedAt: nowIso });
+        if (!String(mapped).startsWith("folder_") && !FUYU_DEFAULT_GROUPS.some(g => g.id === mapped)) {
+          customGroupIds.add(mapped);
+        }
+        continue;
+      }
+
+      const normUrl = normaliseUrlForDedup(entry.url);
+      if (seenUrls.has(normUrl)) {
+        removedDuplicates.push(entry);
+        continue;
+      }
+
+      const targetGroup = resolveTargetGroupForLegacySite(entry);
+      seenUrls.set(normUrl, entry.key);
+      nextSites.push({ ...entry, groupId: targetGroup, updatedAt: nowIso });
+      if (!FUYU_DEFAULT_GROUPS.some(g => g.id === targetGroup)) {
+        customGroupIds.add(targetGroup);
+      }
+    }
+
+    const nextGroups = FUYU_DEFAULT_GROUPS.map(g => ({ id: g.id, label: g.label }));
+    for (const gid of customGroupIds) {
+      const old = currentGroupsList.find(g => g.id === gid);
+      nextGroups.push({ id: gid, label: old ? old.label : gid });
+    }
+
+    const countsByGroup = {};
+    for (const s of nextSites) {
+      if (String(s.groupId || "").startsWith("folder_")) continue;
+      countsByGroup[s.groupId] = (countsByGroup[s.groupId] || 0) + 1;
+    }
+
+    return { nextSites, nextGroups, removedDuplicates, countsByGroup };
+  }
+
+  function hasLegacyMessyGroups() {
+    const legacyIds = new Set(["home", "mail", "forum", "tools", "social", "cloud", "live", "emoji"]);
+    const hasLegacyId = groups.some(g => legacyIds.has(g.id));
+    if (hasLegacyId) return true;
+    const seen = new Set();
+    for (const s of customSites) {
+      if (isFolderSite(s) || String(s.groupId || "").startsWith("folder_")) continue;
+      const n = normaliseUrlForDedup(s.url);
+      if (seen.has(n)) return true;
+      seen.add(n);
+    }
+    return false;
+  }
+
+  /* ============================================================
+     5. 点击记录器（独立本机存储）
+     ============================================================ */
+  function loadClickStats() {
+    const raw = readJsonStorage(CLICK_STATS_KEY, {});
+    return raw && typeof raw === "object" && !Array.isArray(raw) ? raw : {};
+  }
+
+  function saveClickStats() {
+    writeJsonStorage(CLICK_STATS_KEY, clickStats);
+  }
+
+  function getClickRecord(site) {
+    if (!site || !site.url) return { count: 0, lastAt: 0 };
+    const id = normaliseUrlForDedup(site.url);
+    return clickStats[id] || { count: 0, lastAt: 0 };
+  }
+
+  function recordSiteClick(site) {
+    if (!site || !site.url || isFolderSite(site)) return;
+    const id = normaliseUrlForDedup(site.url);
+    const prev = clickStats[id] || { count: 0, lastAt: 0 };
+    clickStats[id] = {
+      count: (Number(prev.count) || 0) + 1,
+      lastAt: Date.now(),
+      label: site.label,
+      url: site.url
+    };
+    saveClickStats();
+    renderFrequentSection();
+    if (activeTab === "rank") renderRankPanel();
+    else renderSections();
+  }
+
+  function rankSitesByClicks(sitesList, statsMap, limit = 0) {
+    const byUrl = new Map();
+    for (const s of sitesList) {
+      if (isFolderSite(s)) continue;
+      const id = normaliseUrlForDedup(s.url);
+      if (!byUrl.has(id)) byUrl.set(id, s);
+    }
+
+    const rows = [];
+    for (const [normUrl, rec] of Object.entries(statsMap || {})) {
+      const count = Number(rec?.count) || 0;
+      if (count <= 0) continue;
+      const liveSite = byUrl.get(normUrl);
+      if (!liveSite) continue;
+      rows.push({
+        site: liveSite,
+        count,
+        lastAt: Number(rec.lastAt) || 0
+      });
+    }
+
+    rows.sort((a, b) => (b.count - a.count) || (b.lastAt - a.lastAt));
+    return limit > 0 ? rows.slice(0, limit) : rows;
+  }
+
+  function getRankedSites(limit = 0) {
+    return rankSitesByClicks(customSites, clickStats, limit);
+  }
+
+  /* ============================================================
+     6. 数据加载与持久化（与 TablissSyncModel v3 完全一致）
+     ============================================================ */
+  function loadLocalData() {
+    iconOverrides = readJsonStorage(ICON_OVERRIDE_KEY, {});
+    groupOrderState = readJsonStorage(GROUP_ORDER_STORAGE_KEY, {});
+    trashEntries = readJsonStorage(TRASH_STORAGE_KEY, []);
+    clickStats = loadClickStats();
+    freqCollapsed = readJsonStorage(FREQ_COLLAPSED_KEY, false) === true;
+
+    const storedSites = readJsonStorage(CUSTOM_SITES_STORAGE_KEY, null);
+    const storedGroups = readJsonStorage(GROUPS_STORAGE_KEY, null);
+
+    if (Array.isArray(storedSites) && storedSites.length > 0) {
+      customSites = window.TablissSyncModel
+        ? window.TablissSyncModel.normaliseSiteList(storedSites)
+        : storedSites;
+      if (Array.isArray(storedGroups) && storedGroups.length > 0) {
+        groups = storedGroups
+          .filter(g => g && typeof g.id === "string" && g.id.trim())
+          .map(g => ({
+            id: g.id.slice(0, 50),
+            label: (g.label || KNOWN_GROUP_META[g.id]?.label || g.id).slice(0, 50)
+          }));
+      } else {
+        groups = [];
+      }
+      ensureGroupsCoverSites();
+    } else {
+      /* 首次纯净访问：直接给用户 6 大清晰分类 + 68 款去重站点 */
+      const nowIso = new Date().toISOString();
+      groups = FUYU_DEFAULT_GROUPS.map(g => ({ id: g.id, label: g.label }));
+      customSites = PRESET_SITES.map(s => ({ ...s, updatedAt: nowIso }));
+      groupOrderState = buildGroupOrderFromCurrent(nowIso);
+    }
+
+    if (window.TablissSyncModel) {
+      trashEntries = window.TablissSyncModel.normaliseTrashEntries(trashEntries);
+      groupOrderState = window.TablissSyncModel.normaliseGroupOrder(groupOrderState);
+      iconOverrides = window.TablissSyncModel.normaliseIconOverrides(iconOverrides);
+    }
+  }
+
+  function ensureGroupsCoverSites() {
+    const existing = new Set(groups.map(g => g.id));
+    for (const s of customSites) {
+      if (!s.groupId || String(s.groupId).startsWith("folder_")) continue;
+      if (!existing.has(s.groupId)) {
+        existing.add(s.groupId);
+        groups.push({
+          id: s.groupId,
+          label: KNOWN_GROUP_META[s.groupId]?.label || s.groupId
+        });
+      }
+    }
+    if (groups.length === 0) {
+      groups = FUYU_DEFAULT_GROUPS.map(g => ({ id: g.id, label: g.label }));
+    }
+  }
+
+  function buildGroupOrderFromCurrent(nowIso = new Date().toISOString()) {
+    const out = {};
+    for (const g of groups) {
+      const keys = customSites
+        .filter(s => s.groupId === g.id)
+        .map(s => s.key);
+      out[g.id] = { items: keys, updatedAt: nowIso };
+    }
+    return out;
+  }
+
+  function orderedSitesInGroup(groupId) {
+    const inGroup = customSites.filter(s => s.groupId === groupId);
+    const orderItems = groupOrderState[groupId]?.items;
+    if (!Array.isArray(orderItems) || orderItems.length === 0) return inGroup;
+    const rankMap = new Map(orderItems.map((k, idx) => [k, idx]));
+    return [...inGroup].sort((a, b) => {
+      const ra = rankMap.has(a.key) ? rankMap.get(a.key) : 99999;
+      const rb = rankMap.has(b.key) ? rankMap.get(b.key) : 99999;
+      return ra - rb;
+    });
+  }
+
+  function persistLocal({ dirty = true } = {}) {
+    writeJsonStorage(CUSTOM_SITES_STORAGE_KEY, customSites);
+    writeJsonStorage(GROUPS_STORAGE_KEY, groups);
+    writeJsonStorage(GROUP_ORDER_STORAGE_KEY, groupOrderState);
+    writeJsonStorage(TRASH_STORAGE_KEY, trashEntries);
+    writeJsonStorage(ICON_OVERRIDE_KEY, iconOverrides);
+    try { localStorage.setItem(SITE_MODEL_VERSION_KEY, String(SITE_MODEL_VERSION)); } catch {}
+    if (dirty) {
+      const meta = readSyncMeta();
+      meta.dirty = true;
+      writeSyncMeta(meta);
+      scheduleCloudSync();
+    }
+  }
+
+  function resolveIconSrc(site) {
+    if (iconOverrides[site.key]) return iconOverrides[site.key];
+    if (site.icon && /^https:\/\//i.test(site.icon)) {
+      return site.icon.replace("https://o-ocn.github.io/icons/icons/", ICON_BASE);
+    }
+    const baseKey = String(site.key || "").replace(/^preset-[^-]+-/, "");
+    if (PRESET_BY_KEY[baseKey]?.icon) return PRESET_BY_KEY[baseKey].icon;
+    return "";
+  }
+
+  /* ============================================================
+     7. 云端加密同步（与 shortcuts.html 共用 Token & v3 乐观锁）
+     ============================================================ */
+  function getSyncToken() {
+    try { return (localStorage.getItem(SYNC_TOKEN_STORAGE_KEY) || "").trim(); } catch { return ""; }
+  }
+
+  function setSyncToken(token) {
+    try {
+      if (token) localStorage.setItem(SYNC_TOKEN_STORAGE_KEY, token);
+      else localStorage.removeItem(SYNC_TOKEN_STORAGE_KEY);
+    } catch {}
+  }
+
+  function readSyncMeta() {
+    const raw = readJsonStorage(SYNC_META_STORAGE_KEY, {});
+    return {
+      revision: typeof raw?.revision === "string" ? raw.revision : "",
+      dirty: Boolean(raw?.dirty),
+      lastSyncedAt: typeof raw?.lastSyncedAt === "string" ? raw.lastSyncedAt : ""
+    };
+  }
+
+  function writeSyncMeta(meta) {
+    writeJsonStorage(SYNC_META_STORAGE_KEY, meta);
+  }
+
+  function setSyncPill(state, text) {
+    const pill = document.getElementById("syncBtn");
+    const label = document.getElementById("syncPillText");
+    if (pill) pill.dataset.state = state;
+    if (label) label.textContent = text;
+  }
+
+  function buildCurrentSyncDoc() {
+    const Model = window.TablissSyncModel;
+    return {
+      modelVersion: SITE_MODEL_VERSION,
+      customSites: Model ? Model.normaliseSiteList(customSites) : customSites,
+      iconOverrides: Model ? Model.normaliseIconOverrides(iconOverrides) : iconOverrides,
+      groupOrder: Model ? Model.normaliseGroupOrder(groupOrderState) : groupOrderState,
+      trash: Model ? Model.normaliseTrashEntries(trashEntries) : trashEntries
+    };
+  }
+
+  async function syncFetch(method, token, body) {
+    const resp = await fetch(SYNC_ENDPOINT, {
+      method,
+      headers: {
+        Authorization: `Bearer ${token}`,
+        ...(body ? { "Content-Type": "application/json" } : {})
+      },
+      cache: "no-store",
+      body: body ? JSON.stringify(body) : undefined
+    });
+    const data = await resp.json().catch(() => ({}));
+    if (!resp.ok) {
+      const msg = resp.status === 401
+        ? "同步凭证已失效，请重新配对"
+        : resp.status === 409
+          ? "云端有新改动，正在自动合并"
+          : (data.error || "云端同步暂时不可用");
+      const err = new Error(msg);
+      err.status = resp.status;
+      err.body = data;
+      throw err;
+    }
+    return data;
+  }
+
+  function applyCloudDocument(doc, revision) {
+    const Model = window.TablissSyncModel;
+    const norm = Model ? Model.normaliseV3Document(doc) : doc;
+    customSites = norm.customSites || [];
+    iconOverrides = norm.iconOverrides || {};
+    groupOrderState = norm.groupOrder || {};
+    trashEntries = norm.trash || [];
+    ensureGroupsCoverSites();
+    persistLocal({ dirty: false });
+    const meta = readSyncMeta();
+    meta.revision = typeof revision === "string" ? revision : meta.revision;
+    meta.dirty = false;
+    meta.lastSyncedAt = new Date().toISOString();
+    writeSyncMeta(meta);
+    renderAll();
+  }
+
+  async function pullCloudSync({ notify = false } = {}) {
+    const token = getSyncToken();
+    if (!token || syncInFlight) return false;
+    syncInFlight = true;
+    setSyncPill("syncing", "同步中…");
+    try {
+      const cloud = await syncFetch("GET", token);
+      const rev = typeof cloud.revision === "string" ? cloud.revision : "";
+      if (Array.isArray(cloud.customSites) && cloud.customSites.length > 0) {
+        const meta = readSyncMeta();
+        if (meta.dirty && window.TablissSyncModel) {
+          const merged = window.TablissSyncModel.mergeSyncDocuments(buildCurrentSyncDoc(), cloud);
+          applyCloudDocument(merged.document, rev);
+          syncInFlight = false;
+          return await pushCloudSync({ notify });
+        }
+        applyCloudDocument(cloud, rev);
+      } else {
+        const meta = readSyncMeta();
+        meta.revision = rev;
+        meta.lastSyncedAt = new Date().toISOString();
+        writeSyncMeta(meta);
+      }
+      setSyncPill("synced", "云端已同步");
+      if (notify) showToast("已从云端拉取最新书签");
+      return true;
+    } catch (err) {
+      setSyncPill("error", err.status === 401 ? "同步需重配" : "同步离线");
+      if (notify) showToast(err.message || "拉取同步失败");
+      return false;
+    } finally {
+      syncInFlight = false;
+    }
+  }
+
+  async function pushCloudSync({ notify = false } = {}) {
+    const token = getSyncToken();
+    if (!token || syncInFlight) return false;
+    syncInFlight = true;
+    setSyncPill("syncing", "上传中…");
+    try {
+      const meta = readSyncMeta();
+      const body = { ...buildCurrentSyncDoc(), expectedRevision: meta.revision || "" };
+      let res;
+      try {
+        res = await syncFetch("PUT", token, body);
+      } catch (err) {
+        if (err.status === 409 && window.TablissSyncModel) {
+          const cloud = await syncFetch("GET", token);
+          const merged = window.TablissSyncModel.mergeSyncDocuments(buildCurrentSyncDoc(), cloud);
+          applyCloudDocument(merged.document, cloud.revision || "");
+          res = await syncFetch("PUT", token, {
+            ...buildCurrentSyncDoc(),
+            expectedRevision: cloud.revision || ""
+          });
+        } else {
+          throw err;
+        }
+      }
+      const nextMeta = readSyncMeta();
+      nextMeta.revision = res.revision || res.sha || nextMeta.revision;
+      nextMeta.dirty = false;
+      nextMeta.lastSyncedAt = new Date().toISOString();
+      writeSyncMeta(nextMeta);
+      setSyncPill("synced", "云端已同步");
+      if (notify) showToast("已加密同步至云端");
+      return true;
+    } catch (err) {
+      setSyncPill("error", err.status === 401 ? "同步需重配" : "待重试同步");
+      if (notify) showToast(err.message || "上传同步失败");
+      return false;
+    } finally {
+      syncInFlight = false;
+    }
+  }
+
+  function scheduleCloudSync() {
+    if (!getSyncToken()) return;
+    clearTimeout(syncTimer);
+    syncTimer = setTimeout(() => { pushCloudSync(); }, 1200);
+  }
+
+  async function requestDeviceToken(code) {
+    if (!/^[0-9]{6}$/.test(code)) throw new Error("请输入 6 位数字验证码");
+    const resp = await fetch(PAIRING_ENDPOINT, {
+      method: "POST",
+      headers: { Authorization: "OTP " + code },
+      cache: "no-store"
+    });
+    const res = await resp.json().catch(() => ({}));
+    if (resp.ok && DEVICE_TOKEN_RE.test(res.token || "")) return res.token;
+    const map = {
+      pairing_locked: "新设备配对已锁定，请用电脑端工具解锁",
+      pairing_cooldown: `请稍等 ${Number(res.retryAfter) || 10} 秒再试`,
+      pairing_changed: "配对状态已更新，请用当前六位码重试",
+      code_used: "该验证码已使用，请等下一组六位码",
+      invalid_code: "验证码无效，请核对手机验证器"
+    };
+    throw new Error(map[res.error] || "暂时无法配对，请稍后再试");
+  }
+
+  /* ============================================================
+     8. 渲染视图
+     ============================================================ */
+  function createSiteCard(site, { showClicks = true, compact = false, rank = 0 } = {}) {
+    const card = document.createElement("article");
+    card.className = "site-card" + (rank > 0 ? " is-top-card" : "");
+    if (rank > 0) card.dataset.rank = String(rank);
+    const isFolder = isFolderSite(site);
+    const folderChildren = isFolder ? customSites.filter(c => c.groupId === site.key) : [];
+    const clickRec = getClickRecord(site);
+
+    const link = document.createElement(isFolder ? "button" : "a");
+    link.className = "site-card-link";
+    if (isFolder) {
+      link.type = "button";
+      link.addEventListener("click", () => openFolderModal(site));
+    } else {
+      link.href = site.url;
+      link.target = "_blank";
+      link.rel = "noopener noreferrer";
+      link.addEventListener("click", () => recordSiteClick(site));
+    }
+
+    const iconWrap = document.createElement("span");
+    iconWrap.className = "site-icon-wrap";
+    const iconSrc = resolveIconSrc(site);
+    if (isFolder) {
+      iconWrap.innerHTML = `<svg class="ic" viewBox="0 0 24 24" style="color:var(--gold);width:20px;height:20px;"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Z"/></svg>`;
+    } else if (iconSrc) {
+      const img = document.createElement("img");
+      img.src = iconSrc;
+      img.alt = "";
+      img.loading = "lazy";
+      img.decoding = "async";
+      img.addEventListener("error", () => {
+        iconWrap.innerHTML = `<span class="site-icon-fallback">${escapeHtml(site.label.slice(0, 1))}</span>`;
+      });
+      iconWrap.appendChild(img);
+    } else {
+      iconWrap.innerHTML = `<span class="site-icon-fallback">${escapeHtml(site.label.slice(0, 1))}</span>`;
+    }
+
+    const info = document.createElement("span");
+    info.className = "site-info";
+
+    const nameRow = document.createElement("span");
+    nameRow.className = "site-name-row";
+
+    if (rank > 0) {
+      const rb = document.createElement("span");
+      rb.className = "rank-badge";
+      rb.textContent = String(rank);
+      rb.title = `点击排行第 ${rank} 名`;
+      nameRow.appendChild(rb);
+    }
+
+    const nameEl = document.createElement("span");
+    nameEl.className = "site-name";
+    nameEl.textContent = site.label;
+    nameRow.appendChild(nameEl);
+
+    if (isFolder) {
+      const badge = document.createElement("span");
+      badge.className = "folder-chip";
+      badge.textContent = `${folderChildren.length} 项`;
+      nameRow.appendChild(badge);
+    } else if (showClicks && clickRec.count > 0) {
+      const chip = document.createElement("span");
+      chip.className = "click-chip";
+      chip.title = `已点击 ${clickRec.count} 次`;
+      chip.textContent = rank > 0 ? `${clickRec.count} 次` : `${clickRec.count}`;
+      nameRow.appendChild(chip);
+    }
+
+    const domEl = document.createElement("span");
+    domEl.className = "site-domain";
+    domEl.textContent = isFolder ? "点击展开文件夹" : displayDomain(site.url);
+
+    info.append(nameRow, domEl);
+    link.append(iconWrap, info);
+    card.appendChild(link);
+
+    if (!compact && !isFolder) {
+      const acts = document.createElement("div");
+      acts.className = "card-actions";
+
+      const editBtn = document.createElement("button");
+      editBtn.type = "button";
+      editBtn.className = "card-act-btn";
+      editBtn.title = `编辑 ${site.label}`;
+      editBtn.setAttribute("aria-label", `编辑 ${site.label}`);
+      editBtn.innerHTML = `<svg class="ic" viewBox="0 0 24 24"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>`;
+      editBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        openSiteModal(site);
+      });
+
+      const delBtn = document.createElement("button");
+      delBtn.type = "button";
+      delBtn.className = "card-act-btn del";
+      delBtn.title = `删除 ${site.label}`;
+      delBtn.setAttribute("aria-label", `删除 ${site.label}`);
+      delBtn.innerHTML = `<svg class="ic" viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></svg>`;
+      delBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        deleteSite(site.key);
+      });
+
+      acts.append(editBtn, delBtn);
+      card.appendChild(acts);
+    }
+
+    return card;
+  }
+
+  function escapeHtml(str) {
+    return String(str || "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
+  function renderTabs() {
+    const wrap = document.getElementById("categoryTabs");
+    wrap.innerHTML = "";
+
+    const makeTab = (id, text, extraClass = "") => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "tab-btn" + (extraClass ? " " + extraClass : "");
+      btn.dataset.tab = id;
+      btn.setAttribute("aria-pressed", String(activeTab === id));
+      btn.textContent = text;
+      btn.addEventListener("click", () => {
+        activeTab = id;
+        renderAll();
+      });
+      return btn;
+    };
+
+    wrap.appendChild(makeTab("all", "全部"));
+    for (const g of groups) {
+      const count = customSites.filter(s => s.groupId === g.id).length;
+      if (count === 0 && activeTab !== g.id) continue;
+      wrap.appendChild(makeTab(g.id, g.label));
+    }
+
+    const totalClicks = Object.values(clickStats).reduce((sum, r) => sum + (Number(r?.count) || 0), 0);
+    const rankBtn = makeTab("rank", totalClicks > 0 ? `点击排行 (${totalClicks})` : "点击排行", "tab-rank");
+    wrap.appendChild(rankBtn);
+  }
+
+  function renderFrequentSection() {
+    const section = document.getElementById("frequentSection");
+    const grid = document.getElementById("frequentGrid");
+    const emptyEl = document.getElementById("frequentEmpty");
+    const meta = document.getElementById("frequentMeta");
+    const toggleBtn = document.getElementById("toggleFreqBtn");
+
+    if (activeTab === "rank" || searchQuery.trim()) {
+      section.hidden = true;
+      return;
+    }
+
+    section.hidden = false;
+    const allRanked = getRankedSites();
+    const topFive = allRanked.slice(0, 5);
+    const totalClicks = allRanked.reduce((s, r) => s + r.count, 0);
+
+    meta.textContent = topFive.length > 0
+      ? `按点击次数降序 · 累计 ${totalClicks} 次`
+      : "按点击次数自动降序排列";
+    toggleBtn.textContent = freqCollapsed ? "展开" : "收起";
+
+    if (freqCollapsed) {
+      grid.hidden = true;
+      emptyEl.hidden = true;
+      return;
+    }
+
+    if (topFive.length === 0) {
+      grid.hidden = true;
+      emptyEl.hidden = false;
+      grid.innerHTML = "";
+      return;
+    }
+
+    emptyEl.hidden = true;
+    grid.hidden = false;
+    grid.innerHTML = "";
+    topFive.forEach((item, idx) => {
+      grid.appendChild(createSiteCard(item.site, { showClicks: true, compact: true, rank: idx + 1 }));
+    });
+  }
+
+  function renderRankPanel() {
+    const panel = document.getElementById("rankPanel");
+    const list = document.getElementById("rankList");
+    const summary = document.getElementById("rankSummary");
+
+    if (activeTab !== "rank") {
+      panel.hidden = true;
+      return;
+    }
+
+    panel.hidden = false;
+    const ranked = getRankedSites();
+    const totalClicks = ranked.reduce((s, r) => s + r.count, 0);
+    summary.textContent = ranked.length > 0
+      ? `已记录 ${ranked.length} 个常访网站，共 ${totalClicks} 次点击（仅本机统计，随时可清空）`
+      : "还没有点击记录——正常打开上面的网站后，这里会自动统计出你最常去的榜单。";
+
+    list.innerHTML = "";
+    if (ranked.length === 0) return;
+
+    const maxCount = ranked[0].count || 1;
+    ranked.forEach((item, idx) => {
+      const row = document.createElement("a");
+      row.className = "rank-row";
+      row.href = item.site.url;
+      row.target = "_blank";
+      row.rel = "noopener noreferrer";
+      row.addEventListener("click", () => recordSiteClick(item.site));
+
+      const pct = Math.max(6, Math.round((item.count / maxCount) * 100));
+      const iconSrc = resolveIconSrc(item.site);
+      row.innerHTML = `
+        <span class="rank-no">${String(idx + 1).padStart(2, "0")}</span>
+        <span class="site-icon-wrap" style="width:34px;height:34px;border-radius:8px;">
+          ${iconSrc ? `<img src="${escapeHtml(iconSrc)}" alt="" loading="lazy">` : `<span class="site-icon-fallback">${escapeHtml(item.site.label.slice(0, 1))}</span>`}
+        </span>
+        <span class="site-info">
+          <span class="site-name">${escapeHtml(item.site.label)}</span>
+          <span class="site-domain">${escapeHtml(displayDomain(item.site.url))}</span>
+        </span>
+        <span class="rank-bar-track"><span class="rank-bar-fill" style="width:${pct}%"></span></span>
+        <span class="rank-count">${item.count} 次</span>
+        <span class="rank-time">${escapeHtml(formatRelativeTime(item.lastAt))}</span>
+      `;
+      list.appendChild(row);
+    });
+  }
+
+  function renderSections() {
+    const container = document.getElementById("sectionsContainer");
+    const emptyBox = document.getElementById("emptyBox");
+    const countBadge = document.getElementById("siteCount");
+    const q = searchQuery.trim().toLowerCase();
+
+    if (activeTab === "rank") {
+      container.hidden = true;
+      emptyBox.hidden = true;
+      countBadge.textContent = `${customSites.filter(s => !String(s.groupId || "").startsWith("folder_")).length} 项网站`;
+      return;
+    }
+
+    container.hidden = false;
+    container.innerHTML = "";
+
+    let visibleTotal = 0;
+    let visibleShelfIndex = 0;
+
+    for (const g of groups) {
+      if (activeTab !== "all" && g.id !== activeTab) continue;
+      let items = orderedSitesInGroup(g.id);
+
+      if (q) {
+        const gLabel = g.label.toLowerCase();
+        items = items.filter(s =>
+          s.label.toLowerCase().includes(q) ||
+          s.url.toLowerCase().includes(q) ||
+          gLabel.includes(q)
+        );
+      }
+
+      if (items.length === 0) continue;
+      visibleShelfIndex += 1;
+      visibleTotal += items.length;
+
+      const sec = document.createElement("section");
+      sec.className = "shelf";
+      sec.dataset.groupId = g.id;
+
+      const head = document.createElement("div");
+      head.className = "shelf-head";
+      const numStr = String(visibleShelfIndex).padStart(2, "0");
+      const enSub = KNOWN_GROUP_META[g.id]?.en || "";
+
+      head.innerHTML = `
+        <h2 class="shelf-title">
+          <span class="shelf-num">${numStr}</span>
+          <span class="shelf-name">${escapeHtml(g.label)}</span>
+          ${enSub ? `<span class="shelf-en">${escapeHtml(enSub)}</span>` : ""}
+        </h2>
+        <div class="shelf-meta">
+          <span>${items.length} 项</span>
+          <button type="button" class="shelf-add-btn" data-add-group="${escapeHtml(g.id)}" title="新增网站到「${escapeHtml(g.label)}」">+ 添加</button>
+        </div>
+      `;
+
+      head.querySelector("[data-add-group]").addEventListener("click", () => openSiteModal(null, g.id));
+
+      const grid = document.createElement("div");
+      grid.className = "site-grid";
+      for (const s of items) {
+        grid.appendChild(createSiteCard(s, { showClicks: true }));
+      }
+
+      sec.append(head, grid);
+      container.appendChild(sec);
+    }
+
+    countBadge.textContent = q
+      ? `匹配 ${visibleTotal} 项`
+      : `${visibleTotal} 项网站`;
+
+    emptyBox.hidden = visibleTotal > 0;
+    if (visibleTotal === 0) {
+      document.getElementById("emptyMsg").textContent = q
+        ? `没有找到包含「${searchQuery.trim()}」的网站`
+        : "这个分类下暂时没有网站";
+    }
+  }
+
+  function renderReorgBanner() {
+    const banner = document.getElementById("reorgBanner");
+    const dismissed = readJsonStorage(REORG_DISMISSED_KEY, false) === true;
+    if (dismissed || !hasLegacyMessyGroups()) {
+      banner.hidden = true;
+      return;
+    }
+    const plan = buildReorgPlan(customSites, groups);
+    document.getElementById("reorgBannerDesc").textContent =
+      `当前有 ${groups.length} 个分组，可一键收敛为 ${plan.nextGroups.length} 个清晰大类并合并 ${plan.removedDuplicates.length} 个重复项。`;
+    banner.hidden = false;
+  }
+
+  function renderTrashButton() {
+    const activeTrash = trashEntries.filter(t => !t.purged);
+    document.getElementById("trashBtnLabel").textContent =
+      activeTrash.length > 0 ? `回收站 (${activeTrash.length})` : "回收站";
+  }
+
+  function renderAll() {
+    renderTabs();
+    renderReorgBanner();
+    renderFrequentSection();
+    renderSections();
+    renderRankPanel();
+    renderTrashButton();
+  }
+
+  /* ============================================================
+     9. 增删改、回收站与一键分类整理
+     ============================================================ */
+  function openModal(id) {
+    document.getElementById(id).hidden = false;
+  }
+
+  function closeAllModals() {
+    document.querySelectorAll(".modal-backdrop").forEach(el => { el.hidden = true; });
+  }
+
+  function openSiteModal(site = null, defaultGroupId = "") {
+    const title = document.getElementById("siteModalTitle");
+    const editKey = document.getElementById("siteEditKey");
+    const labelInput = document.getElementById("siteLabelInput");
+    const urlInput = document.getElementById("siteUrlInput");
+    const groupSelect = document.getElementById("siteGroupSelect");
+    const iconInput = document.getElementById("siteIconInput");
+    const delBtn = document.getElementById("siteDeleteBtn");
+    const errBox = document.getElementById("siteFormError");
+
+    errBox.hidden = true;
+    groupSelect.innerHTML = groups.map(g =>
+      `<option value="${escapeHtml(g.id)}">${escapeHtml(g.label)}</option>`
+    ).join("");
+
+    if (site) {
+      title.textContent = "编辑网站";
+      editKey.value = site.key;
+      labelInput.value = site.label;
+      urlInput.value = site.url;
+      groupSelect.value = site.groupId;
+      iconInput.value = iconOverrides[site.key] || site.icon || "";
+      delBtn.hidden = false;
+    } else {
+      title.textContent = "新增网站";
+      editKey.value = "";
+      labelInput.value = "";
+      urlInput.value = "";
+      groupSelect.value = defaultGroupId || (activeTab !== "all" && activeTab !== "rank" ? activeTab : groups[0]?.id || "ai");
+      iconInput.value = "";
+      delBtn.hidden = true;
+    }
+
+    openModal("siteModal");
+    setTimeout(() => labelInput.focus(), 30);
+  }
+
+  function saveSiteFromForm(e) {
+    e.preventDefault();
+    const errBox = document.getElementById("siteFormError");
+    const key = document.getElementById("siteEditKey").value.trim();
+    const label = document.getElementById("siteLabelInput").value.trim().slice(0, 50);
+    let url = document.getElementById("siteUrlInput").value.trim();
+    const groupId = document.getElementById("siteGroupSelect").value;
+    const icon = document.getElementById("siteIconInput").value.trim();
+
+    if (!label) {
+      errBox.textContent = "请填写网站名称";
+      errBox.hidden = false;
+      return;
+    }
+    if (url && !/^https?:\/\//i.test(url)) url = "https://" + url;
+    try { new URL(url); } catch {
+      errBox.textContent = "网址格式无效，请检查后重试";
+      errBox.hidden = false;
+      return;
+    }
+    if (icon && !/^https:\/\//i.test(icon) && !icon.startsWith("data:image/")) {
+      errBox.textContent = "自定义图标地址必须以 https:// 开头";
+      errBox.hidden = false;
+      return;
+    }
+
+    const nowIso = new Date().toISOString();
+    if (key) {
+      const idx = customSites.findIndex(s => s.key === key);
+      if (idx !== -1) {
+        const oldGroup = customSites[idx].groupId;
+        customSites[idx] = {
+          ...customSites[idx],
+          label,
+          url,
+          groupId,
+          icon: /^https:\/\//i.test(icon) ? icon : customSites[idx].icon,
+          updatedAt: nowIso
+        };
+        if (icon) iconOverrides[key] = icon;
+        else delete iconOverrides[key];
+        if (oldGroup !== groupId) {
+          groupOrderState = buildGroupOrderFromCurrent(nowIso);
+        }
+      }
+      showToast(`已更新「${label}」`);
+    } else {
+      const newKey = "site-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 6);
+      customSites.push({
+        key: newKey,
+        label,
+        url,
+        groupId,
+        icon: /^https:\/\//i.test(icon) ? icon : "",
+        updatedAt: nowIso
+      });
+      if (icon) iconOverrides[newKey] = icon;
+      groupOrderState = buildGroupOrderFromCurrent(nowIso);
+      showToast(`已添加「${label}」`);
+    }
+
+    persistLocal({ dirty: true });
+    closeAllModals();
+    renderAll();
+  }
+
+  function deleteSite(key) {
+    const idx = customSites.findIndex(s => s.key === key);
+    if (idx === -1) return;
+    const removed = customSites[idx];
+    const nowIso = new Date().toISOString();
+    customSites.splice(idx, 1);
+
+    trashEntries = [
+      {
+        key: removed.key,
+        label: removed.label,
+        url: removed.url,
+        groupId: removed.groupId,
+        icon: removed.icon || "",
+        deletedAt: nowIso,
+        originalGroupId: removed.groupId,
+        originalIndex: idx,
+        purged: false
+      },
+      ...trashEntries.filter(t => t.key !== removed.key)
+    ];
+
+    groupOrderState = buildGroupOrderFromCurrent(nowIso);
+    persistLocal({ dirty: true });
+    renderAll();
+    showToast(`已将「${removed.label}」移入回收站`, "撤销", () => restoreFromTrash(removed.key));
+  }
+
+  function restoreFromTrash(key) {
+    const idx = trashEntries.findIndex(t => t.key === key && !t.purged);
+    if (idx === -1) return;
+    const item = trashEntries[idx];
+    const nowIso = new Date().toISOString();
+    trashEntries.splice(idx, 1);
+
+    const targetGroup = groups.some(g => g.id === item.groupId) ? item.groupId : (groups[0]?.id || "ai");
+    customSites.push({
+      key: item.key,
+      label: item.label,
+      url: item.url,
+      groupId: targetGroup,
+      icon: item.icon || "",
+      updatedAt: nowIso
+    });
+    groupOrderState = buildGroupOrderFromCurrent(nowIso);
+    persistLocal({ dirty: true });
+    renderAll();
+    renderTrashModal();
+    showToast(`已恢复「${item.label}」`);
+  }
+
+  function purgeFromTrash(key) {
+    const idx = trashEntries.findIndex(t => t.key === key);
+    if (idx === -1) return;
+    const nowIso = new Date().toISOString();
+    trashEntries[idx] = { key, deletedAt: trashEntries[idx].deletedAt || nowIso, purged: true, purgedAt: nowIso };
+    persistLocal({ dirty: true });
+    renderTrashButton();
+    renderTrashModal();
+    showToast("已永久删除");
+  }
+
+  function openFolderModal(folderSite) {
+    document.getElementById("folderModalTitle").textContent = folderSite.label || "文件夹";
+    const grid = document.getElementById("folderGrid");
+    grid.innerHTML = "";
+    const children = customSites.filter(s => s.groupId === folderSite.key);
+    if (children.length === 0) {
+      grid.innerHTML = `<p style="color:var(--soft);font-size:13.5px;">该文件夹内暂无网站</p>`;
+    } else {
+      for (const child of children) {
+        grid.appendChild(createSiteCard(child, { showClicks: true, compact: true }));
+      }
+    }
+    openModal("folderModal");
+  }
+
+  function renderTrashModal() {
+    const list = document.getElementById("trashList");
+    const active = trashEntries.filter(t => !t.purged);
+    list.innerHTML = "";
+    if (active.length === 0) {
+      list.innerHTML = `<div class="preview-item"><span style="color:var(--soft);">回收站空空如也</span></div>`;
+      return;
+    }
+    for (const t of active) {
+      const row = document.createElement("div");
+      row.className = "preview-item";
+      row.innerHTML = `
+        <div style="min-width:0;">
+          <div style="font-weight:600;color:var(--ink);">${escapeHtml(t.label)}</div>
+          <div style="font-size:12px;color:var(--soft);">${escapeHtml(displayDomain(t.url))} · ${escapeHtml(formatRelativeTime(t.deletedAt))}</div>
+        </div>
+        <div style="display:flex;gap:6px;flex:none;">
+          <button type="button" class="btn btn-ghost" style="min-height:30px;padding:0 10px;font-size:12px;" data-restore="${escapeHtml(t.key)}">恢复</button>
+          <button type="button" class="btn btn-danger" style="min-height:30px;padding:0 10px;font-size:12px;" data-purge="${escapeHtml(t.key)}">彻底删</button>
+        </div>
+      `;
+      row.querySelector("[data-restore]").addEventListener("click", () => restoreFromTrash(t.key));
+      row.querySelector("[data-purge]").addEventListener("click", () => purgeFromTrash(t.key));
+      list.appendChild(row);
+    }
+  }
+
+  function openReorgModal() {
+    const plan = buildReorgPlan(customSites, groups);
+    const previewList = document.getElementById("reorgPreviewList");
+    previewList.innerHTML = "";
+
+    for (const g of plan.nextGroups) {
+      const cnt = plan.countsByGroup[g.id] || 0;
+      const row = document.createElement("div");
+      row.className = "preview-item";
+      row.innerHTML = `
+        <span style="font-weight:600;color:var(--ink);">${escapeHtml(g.label)}</span>
+        <span style="color:var(--soft);font-variant-numeric:tabular-nums;">${cnt} 项</span>
+      `;
+      previewList.appendChild(row);
+    }
+
+    const summaryRow = document.createElement("div");
+    summaryRow.className = "preview-item";
+    summaryRow.style.borderStyle = "dashed";
+    summaryRow.innerHTML = `
+      <span style="color:var(--gold);">预计清理重复网址</span>
+      <span style="color:var(--gold);font-weight:600;">${plan.removedDuplicates.length} 项（移入回收站）</span>
+    `;
+    previewList.appendChild(summaryRow);
+
+    renderGroupManageList();
+    openModal("reorgModal");
+  }
+
+  function renderGroupManageList() {
+    const list = document.getElementById("groupManageList");
+    list.innerHTML = "";
+    groups.forEach((g, idx) => {
+      const count = customSites.filter(s => s.groupId === g.id).length;
+      const row = document.createElement("div");
+      row.className = "group-manage-row";
+      row.innerHTML = `
+        <input type="text" value="${escapeHtml(g.label)}" maxlength="30" aria-label="分组名称">
+        <span style="font-size:12px;color:var(--soft);white-space:nowrap;">${count}项</span>
+        <button type="button" class="btn btn-ghost" style="min-height:28px;padding:0 8px;font-size:12px;" ${idx === 0 ? "disabled" : ""} data-up>↑</button>
+        <button type="button" class="btn btn-ghost" style="min-height:28px;padding:0 8px;font-size:12px;" ${idx === groups.length - 1 ? "disabled" : ""} data-down>↓</button>
+        <button type="button" class="btn btn-danger" style="min-height:28px;padding:0 8px;font-size:12px;" ${groups.length <= 1 ? "disabled" : ""} data-del>×</button>
+      `;
+
+      const inp = row.querySelector("input");
+      inp.addEventListener("change", () => {
+        const next = inp.value.trim().slice(0, 30);
+        if (next) {
+          g.label = next;
+          persistLocal({ dirty: false });
+          renderAll();
+        } else {
+          inp.value = g.label;
+        }
+      });
+
+      row.querySelector("[data-up]").addEventListener("click", () => {
+        if (idx === 0) return;
+        [groups[idx - 1], groups[idx]] = [groups[idx], groups[idx - 1]];
+        persistLocal({ dirty: false });
+        renderGroupManageList();
+        renderAll();
+      });
+
+      row.querySelector("[data-down]").addEventListener("click", () => {
+        if (idx >= groups.length - 1) return;
+        [groups[idx + 1], groups[idx]] = [groups[idx], groups[idx + 1]];
+        persistLocal({ dirty: false });
+        renderGroupManageList();
+        renderAll();
+      });
+
+      row.querySelector("[data-del]").addEventListener("click", () => {
+        if (groups.length <= 1) return;
+        const fallbackGroup = groups.find(x => x.id !== g.id);
+        if (count > 0 && !confirm(`删除「${g.label}」后，里面的 ${count} 个网站将移入「${fallbackGroup.label}」，确定继续吗？`)) {
+          return;
+        }
+        const nowIso = new Date().toISOString();
+        customSites.forEach(s => {
+          if (s.groupId === g.id) {
+            s.groupId = fallbackGroup.id;
+            s.updatedAt = nowIso;
+          }
+        });
+        groups.splice(idx, 1);
+        if (activeTab === g.id) activeTab = "all";
+        groupOrderState = buildGroupOrderFromCurrent(nowIso);
+        persistLocal({ dirty: true });
+        renderGroupManageList();
+        renderAll();
+      });
+
+      list.appendChild(row);
+    });
+  }
+
+  function applyReorgPlan() {
+    const plan = buildReorgPlan(customSites, groups);
+    const nowIso = new Date().toISOString();
+    customSites = plan.nextSites;
+    groups = plan.nextGroups;
+
+    for (const dup of plan.removedDuplicates) {
+      trashEntries.unshift({
+        key: dup.key,
+        label: dup.label,
+        url: dup.url,
+        groupId: dup.groupId,
+        icon: dup.icon || "",
+        deletedAt: nowIso,
+        originalGroupId: dup.groupId,
+        originalIndex: 0,
+        purged: false
+      });
+    }
+
+    groupOrderState = buildGroupOrderFromCurrent(nowIso);
+    activeTab = "all";
+    writeJsonStorage(REORG_DISMISSED_KEY, false);
+    persistLocal({ dirty: true });
+    closeAllModals();
+    renderAll();
+    showToast(`已整理为 ${groups.length} 大类，清理重复 ${plan.removedDuplicates.length} 项`);
+  }
+
+  function openSyncModal() {
+    const token = getSyncToken();
+    const meta = readSyncMeta();
+    const statusEl = document.getElementById("syncModalStatus");
+    const credField = document.getElementById("syncCredField");
+    const modeToggle = document.getElementById("syncModeToggle");
+    const unlinkBtn = document.getElementById("syncUnlinkBtn");
+    const nowBtn = document.getElementById("syncNowBtn");
+    const submitBtn = document.getElementById("syncPairSubmit");
+    const errBox = document.getElementById("syncFormError");
+
+    errBox.hidden = true;
+    if (token) {
+      const last = meta.lastSyncedAt ? `（上次同步：${formatRelativeTime(meta.lastSyncedAt)}）` : "";
+      statusEl.textContent = `本机已配对云端同步，自动同步已开启 ${last}`;
+      credField.hidden = true;
+      modeToggle.hidden = true;
+      submitBtn.hidden = true;
+      unlinkBtn.hidden = false;
+      nowBtn.hidden = false;
+    } else {
+      statusEl.textContent = "本机尚未配对云端同步。输入手机 Google Authenticator 六位验证码即可自动拉取你的云端书签。";
+      credField.hidden = false;
+      modeToggle.hidden = false;
+      submitBtn.hidden = false;
+      unlinkBtn.hidden = true;
+      nowBtn.hidden = true;
+      updateSyncCredMode(false);
+    }
+    openModal("syncModal");
+  }
+
+  function updateSyncCredMode(recovery) {
+    useRecoveryMode = recovery;
+    const inp = document.getElementById("syncCredInput");
+    const lbl = document.getElementById("syncCredLabel");
+    const btn = document.getElementById("syncModeToggle");
+    inp.value = "";
+    inp.inputMode = recovery ? "text" : "numeric";
+    inp.autocomplete = recovery ? "off" : "one-time-code";
+    inp.maxLength = recovery ? 256 : 6;
+    inp.placeholder = recovery ? "输入恢复口令" : "输入 6 位验证码";
+    lbl.textContent = recovery ? "恢复口令" : "Google Authenticator 六位验证码";
+    btn.textContent = recovery ? "改用六位验证码" : "改用恢复口令";
+  }
+
+  function showToast(text, actionLabel = "", onAction = null) {
+    const toast = document.getElementById("toast");
+    const textEl = document.getElementById("toastText");
+    const actBtn = document.getElementById("toastAction");
+    textEl.textContent = text;
+    toastActionHandler = onAction;
+    if (actionLabel && onAction) {
+      actBtn.textContent = actionLabel;
+      actBtn.hidden = false;
+    } else {
+      actBtn.hidden = true;
+    }
+    toast.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => {
+      toast.classList.remove("show");
+    }, actionLabel ? 5200 : 2800);
+  }
+
+  /* ============================================================
+     10. 事件绑定与启动
+     ============================================================ */
+  function bindEvents() {
+    /* 日夜切换（共享 fuyu_long_scroll_theme） */
+    document.getElementById("themeToggle").addEventListener("click", () => {
+      const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+      document.documentElement.dataset.theme = next;
+      try { localStorage.setItem(THEME_STORAGE_KEY, next); } catch {}
+    });
+
+    /* 搜索框与快捷键 `/` */
+    const searchInput = document.getElementById("searchInput");
+    const searchClear = document.getElementById("searchClear");
+    const searchKbd = document.getElementById("searchKbd");
+
+    const syncSearchUI = () => {
+      searchQuery = searchInput.value;
+      const hasVal = searchQuery.length > 0;
+      searchClear.hidden = !hasVal;
+      searchKbd.hidden = hasVal;
+      if (hasVal && activeTab === "rank") activeTab = "all";
+      renderAll();
+    };
+
+    searchInput.addEventListener("input", syncSearchUI);
+    searchClear.addEventListener("click", () => {
+      searchInput.value = "";
+      syncSearchUI();
+      searchInput.focus();
+    });
+
+    document.addEventListener("keydown", (e) => {
+      const tag = document.activeElement?.tagName;
+      const inInput = tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT";
+      if (e.key === "/" && !inInput) {
+        e.preventDefault();
+        searchInput.focus();
+      } else if (e.key === "Escape") {
+        const anyOpen = [...document.querySelectorAll(".modal-backdrop")].some(m => !m.hidden);
+        if (anyOpen) {
+          closeAllModals();
+        } else if (searchInput.value) {
+          searchInput.value = "";
+          syncSearchUI();
+        }
+      }
+    });
+
+    /* 工具栏按钮 */
+    document.getElementById("addSiteBtn").addEventListener("click", () => openSiteModal());
+    document.getElementById("reorgBtn").addEventListener("click", openReorgModal);
+    document.getElementById("reorgBannerOpen").addEventListener("click", openReorgModal);
+    document.getElementById("reorgBannerDismiss").addEventListener("click", () => {
+      writeJsonStorage(REORG_DISMISSED_KEY, true);
+      document.getElementById("reorgBanner").hidden = true;
+    });
+    document.getElementById("trashBtn").addEventListener("click", () => {
+      renderTrashModal();
+      openModal("trashModal");
+    });
+    document.getElementById("syncBtn").addEventListener("click", openSyncModal);
+
+    /* 最常去控制与排行清空 */
+    document.getElementById("toggleFreqBtn").addEventListener("click", () => {
+      freqCollapsed = !freqCollapsed;
+      writeJsonStorage(FREQ_COLLAPSED_KEY, freqCollapsed);
+      renderFrequentSection();
+    });
+    document.getElementById("openRankFromFreq").addEventListener("click", () => {
+      activeTab = "rank";
+      renderAll();
+    });
+    document.getElementById("resetClicksBtn").addEventListener("click", () => {
+      if (!confirm("确定清空本机所有网站的点击次数统计吗？（不会影响任何书签）")) return;
+      clickStats = {};
+      saveClickStats();
+      renderAll();
+      showToast("点击统计已清空");
+    });
+
+    document.getElementById("emptyResetBtn").addEventListener("click", () => {
+      searchInput.value = "";
+      searchQuery = "";
+      activeTab = "all";
+      searchClear.hidden = true;
+      searchKbd.hidden = false;
+      renderAll();
+    });
+
+    /* 弹窗关闭 */
+    document.querySelectorAll("[data-close-modal]").forEach(btn => {
+      btn.addEventListener("click", closeAllModals);
+    });
+    document.querySelectorAll(".modal-backdrop").forEach(backdrop => {
+      backdrop.addEventListener("click", (e) => {
+        if (e.target === backdrop) closeAllModals();
+      });
+    });
+
+    /* 站点表单 */
+    document.getElementById("siteForm").addEventListener("submit", saveSiteFromForm);
+    document.getElementById("siteDeleteBtn").addEventListener("click", () => {
+      const key = document.getElementById("siteEditKey").value;
+      closeAllModals();
+      if (key) deleteSite(key);
+    });
+
+    /* 分类整理与新增分组 */
+    document.getElementById("applyReorgBtn").addEventListener("click", applyReorgPlan);
+    document.getElementById("addGroupBtn").addEventListener("click", () => {
+      const name = prompt("请输入新分组名称（例如：常用文档）");
+      if (!name || !name.trim()) return;
+      const id = "grp_" + Date.now().toString(36);
+      groups.push({ id, label: name.trim().slice(0, 30) });
+      persistLocal({ dirty: false });
+      renderGroupManageList();
+      renderAll();
+    });
+
+    /* 云同步表单 */
+    document.getElementById("syncModeToggle").addEventListener("click", () => {
+      updateSyncCredMode(!useRecoveryMode);
+    });
+
+    document.getElementById("syncForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const errBox = document.getElementById("syncFormError");
+      const val = document.getElementById("syncCredInput").value.trim();
+      errBox.hidden = true;
+      try {
+        const token = useRecoveryMode ? val : await requestDeviceToken(val);
+        if (!token) throw new Error("请输入有效凭证");
+        setSyncToken(token);
+        const ok = await pullCloudSync({ notify: true });
+        if (!ok) {
+          setSyncToken("");
+          throw new Error("凭证校验失败，请重试");
+        }
+        closeAllModals();
+      } catch (err) {
+        errBox.textContent = err.message || "配对失败";
+        errBox.hidden = false;
+      }
+    });
+
+    document.getElementById("syncNowBtn").addEventListener("click", async () => {
+      const meta = readSyncMeta();
+      if (meta.dirty) await pushCloudSync({ notify: true });
+      else await pullCloudSync({ notify: true });
+      openSyncModal();
+    });
+
+    document.getElementById("syncUnlinkBtn").addEventListener("click", async () => {
+      if (!confirm("停用后本机将改为纯本地保存，不再与云端同步，确认停用吗？")) return;
+      const token = getSyncToken();
+      if (token && DEVICE_TOKEN_RE.test(token)) {
+        try {
+          await fetch(DEVICE_REVOKE_ENDPOINT, {
+            method: "DELETE",
+            headers: { Authorization: "Bearer " + token },
+            cache: "no-store"
+          });
+        } catch {}
+      }
+      setSyncToken("");
+      setSyncPill("local", "本地模式");
+      closeAllModals();
+      showToast("已停用本机云同步");
+    });
+
+    document.getElementById("toastAction").addEventListener("click", () => {
+      if (typeof toastActionHandler === "function") toastActionHandler();
+      document.getElementById("toast").classList.remove("show");
+    });
+  }
+
+  /* 暴露轻量纯函数供测试或调试 */
+  window.FuyuApps = {
+    FUYU_DEFAULT_GROUPS,
+    PRESET_SITES,
+    normaliseUrlForDedup,
+    buildReorgPlan,
+    rankSitesByClicks
+  };
+
+  loadLocalData();
+  bindEvents();
+  renderAll();
+
+  /* 自动继承已配对凭证并静默同步 */
+  if (getSyncToken()) {
+    const meta = readSyncMeta();
+    if (meta.dirty) pushCloudSync();
+    else pullCloudSync();
+  } else {
+    setSyncPill("local", "本地模式");
+  }
+})();
+</script>
+</body>
+</html>
