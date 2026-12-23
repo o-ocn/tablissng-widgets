@@ -8,12 +8,13 @@
 ## 一、项目目标（为什么做 / 终态目标）
 
 - **核心定位与痛点**：
-  - 解决个人浏览器新标签页（TablissNG fork）多设备间快捷方式配置漂移、冷启动弱网白屏、应用图标分辨率模糊不均、第三方外链失效及私密书签云端同步安全痛点；
-  - 提供轻量、高性能、高度契合 Apple 原生磨砂质感的前端组件体系；
+  - 解决个人浏览器新标签页（支持 TablissNG fork 嵌入及 Bonjourr 独立入口）多设备间快捷方式配置漂移、冷启动弱网白屏、应用图标分辨率模糊不均、第三方外链失效及私密书签云端同步安全痛点；
+  - 提供轻量、高性能、视觉统一的前端组件体系（桌面小组件延续 Apple 磨砂质感，独立全量启动台对齐 `o-ous.com` 浮屿山水/宣纸美学）；
   - 实现每台设备配对一次后的静默同步，以及实时服务器健康状态展示。
 - **长期终态目标**：
+  - **独立全量启动台 (`apps.html`)**：面向 Bonjourr 等极简新标签页的「全部应用」独立网页，对齐 `o-ous.com` 浮屿视觉体系，按 6 大清晰场景整理全部常用站点，内置实时检索与纯本机高频点击 TOP 5 排行，并与既有云同步数据无缝互通；
   - **核心嵌入组件（GitHub Pages 托管）**：
-    - **分类快捷方式 (`shortcuts.html` / `tabliss/shortcuts-widget.html`)**：桌面式应用启动台，支持平滑拖拽排序、自定义分组、软删除回收站、端到端自愈迁移与右键定制；
+    - **分类快捷方式 (`shortcuts.html` / `tabliss/shortcuts-widget.html`)**：桌面式应用启动台，支持平滑拖拽排序、自定义分组、软删除回收站、端到端自愈迁移与右键定制；保留 TablissNG 嵌入原貌并兼容独立深色视图；
     - **Apple 风格搜索框 (`search.html` / `tabliss/search-widget.html`)**：横向平滑切换多搜索引擎，iframe 紧凑防穿透；
     - **VPS 监控器 (`index.html` / `tabliss/vps-widget.html`)**：跨域展示服务器负载、内存、网络吞吐与健康状态，支持双端高可用熔断备用。
   - **跨端加密同步系统 (`sync-model.js` & `worker/`)**：基于 Cloudflare Worker + GitHub App 架构，书签数据由 Worker 使用 AES-256-GCM 加密后存入 `data/sync.enc.json`，依托 SHA 乐观锁实现冲突预防。
@@ -23,19 +24,18 @@
 
 ## 二、当前状态（做到哪里 / 运行事实）
 
-- **当前阶段**：长期维护阶段
-- **发布分支**：`main`，组件版本以 `tabliss/` 中的嵌入文件为准。
-- **核心组件运行事实**：
-  - `shortcuts.html` 嵌入地址版本号由 [`tabliss/shortcuts-widget.html`](tabliss/shortcuts-widget.html) 单源维护（当前 `?v=40`，2026-12-23 新增独立网页打开深色卡片模式 `:root.is-standalone`，解决配合 Bonjourr 独立打开时白底白字问题，同时保持 TablissNG 嵌入零滤镜不变）；
-  - `vps-widget` 嵌入地址版本号由 [`tabliss/vps-widget.html`](tabliss/vps-widget.html) 单源维护（当前 `?v=11`）；
-  - 搜索框嵌入地址版本由 [`tabliss/search-widget.html`](tabliss/search-widget.html) 维护（当前 `?v=17`，仅保留 Google / 百度 / Bing，恢复紧凑菜单宽度，已移除 DeepSeek、Gemini 与本机搜索联想）；
-  - VPS 监控组件已全量对齐全新 `US-VMISS-TRI`（`68.68.250.223`）节点，配置主备双端高可用拉取；
-  - 新设备在标签页直接输入六位验证码配对一次后自动同步。全局连续错 5 次时锁住新设备配对，由 Windows 工具解锁；旧有私密同步口令作为恢复方式；
-  - 线上全部 68 款预设快捷方式已 100% 完成 512×512 Apple 连续平滑圆角高清 PNG 覆盖并全部自托管于 `o-ocn/icons`（零外链、零 `.ico`、零通用占位图）；
-  - 单元测试套件持续守护：全套 93 项自动化测试 100% pass（含 `tests/apps-page.test.mjs` 4 项浮屿页与 TOP 5 降序校验）。
+- **当前阶段**：长期维护阶段（2026-12-23 完成 Bonjourr 单排切换配套与浮屿独立全量启动台 `apps.html` 上线，实机体验核对留待下一阶段）
+- **发布分支**：`main`，嵌入组件版本以 `tabliss/` 中的嵌入文件为准，独立页入口为 `https://o-ocn.github.io/tablissng-widgets/apps.html`。
+- **核心组件与页面运行事实**：
+  - **浮屿美学独立全量启动台 (`apps.html`，`20261223-apps-v1`)**：2026-12-23 正式上线 GitHub Pages（`https://o-ocn.github.io/tablissng-widgets/apps.html`），严格对齐 `o-ous.com` 浮屿设计规范（复用官方 `https://monitor.o-ous.com/fuyu/20261218/` 素材、`#f8ecd9` 宣纸日间 / `#102421` 深黛夜间双令牌及共享 `fuyu_long_scroll_theme` 主题记忆）；将旧版 12 组收口为 6 大去重场景（AI 智能 / 效率与网盘 / 影音社交 / 游戏社区 / 购物生活 / 直播与趣味，68 款 512×512 自托管 PNG），内置实时搜索（`/` 快捷键）、横向轻卡片、页面最顶部固定 5 列「最常访问 · TOP 5」按点击次数降序栏与完整「点击排行」（纯本机 `fuyu-apps-click-stats-v1` 存储不污染云端），并 100% 共享既有 `sync-model.js` v3 乐观锁、同域 `localStorage` 设备令牌、TOTP 六位码配对与可预览「一键整理为 6 大类并去重」助手；
+  - **快捷方式小组件 (`shortcuts.html`)**：嵌入地址版本号由 [`tabliss/shortcuts-widget.html`](tabliss/shortcuts-widget.html) 单源维护（当前 `?v=40`，2026-12-23 新增顶层独立打开深色卡片模式 `:root.is-standalone`，零滤镜兼容 TablissNG 嵌入原貌，现作兼容/备用入口保留）；
+  - **VPS 监控 (`index.html`) 与搜索框 (`search.html`)**：版本号分别由 [`tabliss/vps-widget.html`](tabliss/vps-widget.html)（`?v=11`，对齐 `US-VMISS-TRI` `68.68.250.223` 主备双端高可用拉取）与 [`tabliss/search-widget.html`](tabliss/search-widget.html)（`?v=17`，仅保留 Google / 百度 / Bing，紧凑宽度）单源维护；
+  - **配套 Bonjourr v22.3.0 单排配置与透标资产**：主力 Edge 新标签页已于 2026-12-23 切换为 Bonjourr（原 2026-11-30 TablissNG 嵌入核实转入历史）；已生成单排 6 项风格 A 透明悬空导入配置 `E:\Document\AI-Workspace\tablissng-widgets\bonjourr-config\bonjourr-22.3.0-oocn-2026-12-23.json`（我的主页 / ChatGPT / Gemini / 哔哩哔哩 / VPS 监控 / 全部应用 → `apps.html`），并由配套图库 [`o-ocn/icons`](https://github.com/o-ocn/icons)（提交 `fa58a26`）新增 `icons/bonjourr/` 4 枚 512×512 透标（`fuyu-home.png`、`chatgpt.png`、`vps.png`、`apps.png`）；用户原始导出备份 `e:\Download\IDM\bonjourr-22.3.0 2026-12-23 15_55_19.json` 完整保留未改动；
+  - **云端同步与图库底座**：新设备在标签页直接输入六位验证码配对一次后自动同步，全局连续错 5 次锁定新设备配对并由 Windows 工具解锁（旧私密恢复口令仅作恢复用途）；线上全部 68 款预设站点已 100% 完成 512×512 Apple 连续平滑圆角高清 PNG 自托管于 `o-ocn/icons`（零外链、零 `.ico`、零通用占位图）；
+  - **自动化守护**：全套 `npm test` 93 项单元测试 100% 通过（含 `tests/apps-page.test.mjs` 4 项浮屿页与 TOP 5 降序校验）。
 - **当前采用方案与架构**：
-  - 前端静态页面托管于 GitHub Pages，图标资产由独立图库 [`o-ocn/icons`](https://github.com/o-ocn/icons) 提供 CORS-free 高清直链；
-  - 数据模型严格区分预设站点（`ORIGINAL_PRESET_ICONS`）与自定义覆盖（`iconOverrides` / `customSites`），启动时触发无感自愈迁移。
+  - 前端静态页面托管于 GitHub Pages，图标资产由独立图库 [`o-ocn/icons`](https://github.com/o-ocn/icons) 提供 `icons.o-ous.com` CORS-free 高清直链；
+  - 数据模型严格区分预设站点（`ORIGINAL_PRESET_ICONS`）与自定义覆盖（`iconOverrides` / `customSites`），启动时触发无感自愈迁移；`apps.html` 点击排行独立存放于本机 `localStorage`，不改动 `data/sync.enc.json` 协议。
 
 ---
 
@@ -75,14 +75,13 @@
     - 隔离 Edge 真实生产验证全新设备打开 `shortcuts.html?v=39`：右键「云端同步」输入实时六位 TOTP 验证码 → `POST /pair` 201 签发设备令牌 → `GET /sync` 200 自动恢复云端 91 条书签与 14 个分组 → 9 枚新图标全部 512×512 渲染正常 → 同配置重开新标签页 SW 命中秒开且显示「本机已配对，自动同步已开启」→ 点击「停用本机同步」自动调用 `DELETE /pair/device` 撤销测试设备，旧令牌再请求 `/sync` 返回 401，全局配对仍未锁定；
     - 主力 Edge（`Default` 配置文件，TablissNG 扩展）只读核验确认三组件已全部对齐最新嵌入版本（`search.html?v=17`、`shortcuts.html?v=39`、`/?v=11`）。
 
-- [x] **2026-12-23 配合 Bonjourr 切换：新增 `shortcuts.html` 独立深色卡片模式 (v40)、浮屿美学独立页 `apps.html` 与定制导入配置**：
-  - **启动台独立视图 (`v39→v40`)**：为 `shortcuts.html` 新增首帧顶层窗口检测（`window.self === window.top` 添加 `:root.is-standalone`）与纯 CSS 深色渐变居中卡片样式（零 `backdrop-filter` / `filter:`，兼容既有 OOPIF 零滤镜红线），同时保留 TablissNG 嵌入原貌；`tabliss/shortcuts-widget.html` 版本号同步递增至 `?v=40`。
-  - **浮屿美学独立应用页 (`apps.html`)**：严格对齐 `o-ous.com` 浮屿视觉规范（复用官方 `proof-paper.png`、`peaks-1920.webp`、`lake-1600.webp` 及日夜宣纸/深黛双令牌，共享 `fuyu_long_scroll_theme` 记忆），将旧版 12 分组重构为 6 大清晰场景（AI 智能 / 效率与网盘 / 影音社交 / 游戏社区 / 购物生活 / 直播与趣味，68 款去重自托管 PNG），内置实时搜索（`/` 快捷键）、横向轻卡片、最上方「最常访问 · TOP 5」按点击次数降序栏与完整「点击排行」（纯本机存储不污染云同步），并 100% 共享既有 `sync-model.js` v3 乐观锁、TOTP 六位码配对凭证与一键预览整理/去重助手（不改动旧 `shortcuts.html` 与 `data/sync.enc.json`；回退基线提交 `42aeeff`）。
-  - **Bonjourr 22.3.0 定制配置**：在 `E:\Document\AI-Workspace\tablissng-widgets\bonjourr-config\bonjourr-22.3.0-oocn-2026-12-23.json` 生成单排 6 项透明悬空（风格 A）可一键导入配置，其中「全部应用」指向 `https://o-ocn.github.io/tablissng-widgets/apps.html`。
+- [x] **2026-12-23 配合 Bonjourr 切换：新增 `shortcuts.html` 独立深色卡片模式 (v40)、浮屿美学独立页 `apps.html` 与定制导入配置（提交 `42aeeff`、`16ae7b7`；配套 `icons` 提交 `b458f15`、`fa58a26`）**：
+  - **启动台独立视图 (`v39→v40`，`42aeeff`)**：为 `shortcuts.html` 新增首帧顶层窗口检测（`window.self === window.top` 添加 `:root.is-standalone`）与纯 CSS 深色渐变居中卡片样式（零 `backdrop-filter` / `filter:`，兼容既有 OOPIF 零滤镜红线），同时保留 TablissNG 嵌入原貌；`tabliss/shortcuts-widget.html` 版本号同步递增至 `?v=40`。
+  - **浮屿美学独立应用页 (`apps.html`，`16ae7b7`)**：严格对齐 `o-ous.com` 浮屿视觉规范（复用官方 `proof-paper.png`、`peaks-1920.webp`、`lake-1600.webp` 及日夜宣纸/深黛双令牌，共享 `fuyu_long_scroll_theme` 记忆），将旧版 12 分组重构为 6 大清晰场景（AI 智能 / 效率与网盘 / 影音社交 / 游戏社区 / 购物生活 / 直播与趣味，68 款去重自托管 PNG），内置实时搜索（`/` 快捷键）、横向轻卡片、最上方「最常访问 · TOP 5」按点击次数降序栏与完整「点击排行」（纯本机存储不污染云同步），并 100% 共享既有 `sync-model.js` v3 乐观锁、TOTP 六位码配对凭证与一键预览整理/去重助手（不改动旧 `shortcuts.html` 与 `data/sync.enc.json`）。
+  - **Bonjourr 22.3.0 定制配置与透标**：在 `E:\Document\AI-Workspace\tablissng-widgets\bonjourr-config\bonjourr-22.3.0-oocn-2026-12-23.json` 生成单排 6 项透明悬空（风格 A）可一键导入配置，其中「全部应用」指向 `https://o-ocn.github.io/tablissng-widgets/apps.html`（`apps.png?v=2`）；原用户备份 `e:\Download\IDM\bonjourr-22.3.0 2026-12-23 15_55_19.json` 未做改动。
 
 ### 实测验证记录
-- **测试命令**：`npm test`
-- **实测证据**：**93/93 单元测试全部通过（0 fail, 0 skipped）**：
+- **单元测试（`npm test`）**：**93/93 全部通过（0 fail, 0 skipped）**：
   - `tests/apps-page.test.mjs`：测试浮屿视觉令牌、云同步键互通、6 大类 68 项去重自托管预设、旧 12 分组一键安全整理与 TOP 5 点击降序算法（4 项子测试 pass）；
   - `tests/pairing.test.mjs`：验证器时间步、配对门禁、原子重放防护、限次、撤销和服务失败回报（8 项子测试 pass）；
   - `tests/shortcuts-features.test.mjs`：测试 Apple 磨砂样式、高清图标解析管道、Google S2 16x16 假兜底过滤、多页滑动、分组拖拽算法、全部预设图标 100% 自托管 PNG 断言、搜索框精简断言与独立深色卡片模式断言（17 项子测试 pass）；
@@ -90,6 +89,10 @@
   - `tests/worker.test.mjs`：测试 Cloudflare Worker 鉴权、409 冲突拦截、合法性校验、只读与写入隔离（10 项子测试 pass）；
   - `tests/sw-shell.test.mjs`：Service Worker 外壳缓存版本淘汰策略与时效性验证（17 项子测试 pass）；
   - 静态安全断言：响应与异常显式不回显口令、密钥或私钥内容。
+- **2026-12-23 渲染、线上页面与流水线验证证据**：
+  - **无头 Chrome 1440×1080 双主题实拍**：验证 `apps.html` 日间宣纸与夜间深黛模式、工具栏无裁切、模拟点击计数及「最常访问 · TOP 5」按点击降序展示（证据留存于会话产物目录 `C:\Users\oocn\.gemini\antigravity\brain\f0f7287b-4961-48a8-a16f-704ba2171570\fuyu_apps_preview.md`、`apps-preview-light.png`、`apps-preview-dark.png`；Bonjourr 图标对比留存于 `bonjourr_icons_preview.md`、`bonjourr-final-preview.png`）；
+  - **线上可访问性与云端流水线**：`https://o-ocn.github.io/tablissng-widgets/apps.html` 实测 `HTTP 200`（104,801 字符，含 `20261223-apps-v1` 与 `TOP 5`）；GitHub Actions `pages build and deployment` 跑绿（Run `51325975906` / `51326867871`），仓库无草稿或残缺 Releases；
+  - **配套透标线上验活 (`o-ocn/icons` `fa58a26`)**：`fuyu-home.png`（117,557 B）、`chatgpt.png`（51,564 B）、`vps.png`（47,339 B）、`apps.png?v=2`（68,138 B）在 `https://icons.o-ous.com/icons/bonjourr/` 全部实测 `HTTP 200 image/png` 且 PNG 魔数合法，Cloudflare Pages（Run `51293292286`）与 GitHub Pages（Run `51293291128`）双工作流均跑绿。
 
 ---
 
@@ -108,6 +111,14 @@
   -> **原因**：v35 为免输口令将默认凭据放在公开页面，无法保密。v36 改为在每台设备上配对一次，口令由浏览器就地保存。
 - **决定 6：VPS 监控双端高可用冗余 (v10)**  
   -> **原因**：优先通过自定义域名 `vps.monitor.o-ous.com` 加速并隐藏源站 IP，备选直连 `sslip.io:8444`，两道防线确保监控永不掉线。
+- **决定 7：新建浮屿独立全量启动台 `apps.html`，而非直接改写旧 `shortcuts.html` (2026-12-23)**  
+  -> **原因**：彻底保留 `shortcuts.html`（`?v=40`）在 TablissNG iframe 下的零滤镜兼容与原有交互习惯，同时让从 Bonjourr 点开的「全部应用」全屏页与 `o-ous.com` 浮屿系列视觉同源、阅读更舒展，互不互相牵制。
+- **决定 8：新页预设收口为 6 大去重场景，对已同步用户的旧分组仅提供「可预览一键整理」而非静默覆写 (2026-12-23)**  
+  -> **原因**：原有 12/14 分组过碎且存在重复站点不易定位；但保护已有云端真实书签是底线，不擅自覆盖用户数据，由用户预览前后变化后自行决定是否应用并回写云端。
+- **决定 9：「最常访问 · TOP 5」与点击统计纯本机隔离存储 (`fuyu-apps-click-stats-v1`) (2026-12-23)**  
+  -> **原因**：每次点击都触发云端写入会产生高频 GitHub 提交与 Worker 乐观锁 409 冲突；纯本机计数零延迟、不影响现有 v3 同步协议。
+- **决定 10：Bonjourr 首页精简为单排 6 项 + 风格 A 透明悬空 512×512 PNG (`icons/bonjourr/`) (2026-12-23)**  
+  -> **原因**：默认网站圆形/白底 favicon 在 Bonjourr 模糊壁纸上杂乱割裂；去掉分组仅留最高频 5 项 +「全部应用」入口，统一透标画风更耐看。
 
 ### 2. 已尝试但已放弃的方案（★ 严禁后续 AI 重复踩坑）
 
@@ -118,21 +129,38 @@
 - **放弃方案 2：依赖第三方 Favicon 代理抓取（如 Google S2 或外部 CDN）**  
   - *尝试背景*：早期通过第三方 API 动态获取域名默认 favicon。
   - *失败/放弃原因*：国内访问极易被墙或超时，且 Google S2 对无图标网站会返回不可靠的 16×16 浅灰假球兜底图；现已全面放弃并收拢至 GitHub Pages 自建 `icons` 仓库集中托管。
+- **放弃方案 3：直接将旧 `shortcuts.html` 作为 Bonjourr「全部应用」长期独立页 (2026-12-23)**  
+  - *尝试背景*：先为 `shortcuts.html` 补齐了 `?v=40` 深色卡片独立模式，解决了顶层打开白底白字问题。
+  - *替代原因*：旧页多页横滑网格与 12+ 细碎分组在大屏独立网页里仍偏拥挤难找；改由全新浮屿页 `apps.html` 承接独立全量入口，`shortcuts.html?v=40` 保留作为 TablissNG 兼容及备用页。
 
 ---
 
-## 五、未完成事项（Bug / 风险 / 待确认）
+## 五、未完成事项（Bug / 风险 / 待核实 / 恢复办法）
 
 ### 1. 已知缺陷与技术债 (Known Issues)
-- 暂无阻塞性 Bug 或遗留技术债。全部 68 款预设快捷方式图标均已自托管为 512×512 PNG。
+- 暂无阻塞性 Bug。全部 68 款预设快捷方式图标均已自托管为 512×512 PNG；`apps.html` 工具栏 1440px 裁切与单测 CRLF 兼容问题均已在上线前修复并通过 `93/93` 测试。
 
-### 2. 待确认与排查事项 (Open Questions)
-- 暂无待确认事项。主力 Edge（`Default` 配置文件，TablissNG 扩展）已核实对齐最新嵌入版本（`search.html?v=17`、`shortcuts.html?v=39`、`/?v=11`）。
+### 2. 待核实与下一阶段事项 (Open Questions / Unverified)
+> 注：2026-11-30 记录的「主力 Edge TablissNG 三组件对齐」属于历史核验结果；主力 Edge 新标签页已于 2026-12-23 切换为 **Bonjourr v22.3.0**。以下实机环节本阶段尚未端到端验证，统一标为**待核实**：
+
+- [ ] **[待核实] 主力 Edge Bonjourr 配置导入与实机显示**：确认用户是否已导入最新版 `E:\Document\AI-Workspace\tablissng-widgets\bonjourr-config\bonjourr-22.3.0-oocn-2026-12-23.json`（或已手动将「全部应用」改为 `https://o-ocn.github.io/tablissng-widgets/apps.html`、`apps.png?v=2`），以及单排 6 枚透明图标在真实 Edge 壁纸上的视觉观感。
+- [ ] **[待核实] 主力 Edge 实机打开 `apps.html` 的云同步与一键整理闭环**：确认同域自动继承原 `shortcuts.html` 设备令牌并无感拉取云端书签（远端最新 Worker 同步提交 `baf2fba`）、真实点击后「最常访问 · TOP 5」按降序置顶更新，以及点击「整理分类」预览并确认回写云端无 409 冲突。本轮仅完成单测、无头 Chrome 1440px 模拟验证与 GitHub Pages 线上 HTTP 200 验活，未直接操作用户主力 Edge。
+- [ ] **[待按需评估] 移动端窄屏实测与点击排行是否跨设备同步**：当前 TOP 5 仅存单机浏览器 `localStorage`，尚未在手机真机实测窄屏排版，后续按实际使用反馈决定是否微调布局或扩展。
 
 ### 3. 边界约束与潜在风险
-- **绝对禁止手动篡改同步密文**：`data/sync.enc.json` 存储 Worker 加密后的真实书签数据，严禁手工编辑、格式化或清空该文件，所有变更由 Worker 同步流程生成；
-- **Public 仓库安全红线**：严禁提交任何个人 API Key、私钥正文或未脱敏配置；
-- **Git 历史铁律**：严禁 `git reset --hard`、严禁强推（force push）。遇到远端 Worker 同步提交时，使用 `git fetch` + `git rebase origin/main` 保持线性历史。
+- **绝对禁止手动篡改同步密文**：`data/sync.enc.json` 存储 Worker 加密后的真实书签数据（Worker 会自动向 `main` 推送 `Sync TablissNG shortcuts` 提交，如 `cd74977`、`baf2fba`），严禁手工编辑、格式化、清空或用旧副本覆盖该文件；
+- **Public 仓库安全红线**：严禁提交任何个人 API Key、私钥正文、TOTP 密钥或未脱敏配置；
+- **Git 历史铁律**：严禁 `git reset --hard`、严禁强推（force push）。推送前务必先 `git fetch origin main` 并 `git rebase origin/main`（或快进拉取）以保留远端 Worker 的同步提交。
+
+### 4. 恢复起点与具体回退办法
+- **仅撤回浮屿独立页 `apps.html`（保留 `shortcuts.html?v=40` 与云端最新书签密文）**：
+  - 执行 `git revert 16ae7b7` 并推送 `main`（严禁覆盖 `data/sync.enc.json`）。
+- **连同 `shortcuts.html?v=40` 独立深色模式一并撤回**：
+  - 执行 `git revert 16ae7b7 42aeeff` 并推送 `main`（恢复至 `v39` 行为，同时保留期间 Worker 对 `data/sync.enc.json` 的所有提交）。
+- **撤回配套 Bonjourr 4 枚透标 (`repo:icons`)**：
+  - `repo:icons` 本次改动前基线提交为 `b617fe6`；如需撤回，在 `E:\Document\AI-Workspace\ChatGPT\icons` 执行 `git revert fa58a26 b458f15` 并推送 `main`，不影响既有 107 枚 Web 图标与 2,782 枚 Loon 图标。
+- **恢复 Bonjourr 原始配置**：
+  - 原始导出备份完整保存在 `e:\Download\IDM\bonjourr-22.3.0 2026-12-23 15_55_19.json`（从未修改），在 Bonjourr 设置 → 导入/导出中直接重新导入即可完全复原。
 
 ---
 
@@ -140,12 +168,15 @@
 
 1. **后续 AI 接手快速启动**：
    ```bash
+   git fetch origin main
    git status
    npm test
    ```
-   确认本节所列全套测试通过后展开工作。
-2. **日常维护与新图标收录规范**：
-   若后续在 `shortcuts.html` 新增预设快捷方式，优先通过 iTunes Search API 查询官方 512×512 原画（无官方 App 时矢量绘制 512×512 Apple 连续平滑圆角透明 PNG），入库至 [`icons`](https://github.com/o-ocn/icons)，同步更新 `shortcuts.html` 字典并递增小组件版本号。
+   先对齐远端 Worker 可能新增的 `data/sync.enc.json` 提交，确认 93 项测试全部通过后再展开改动。
+2. **优先完成本阶段 2 项实机待核实闭环**：
+   引导或在用户授权下核对主力 Edge 的 Bonjourr 单排导入结果与 `apps.html` 实机云同步/TOP 5/一键整理体验；若有视觉、分类或交互不顺手处，基于真实反馈微调 `apps.html` 并补单测。
+3. **日常维护与新图标收录规范**：
+   若后续在 `apps.html` / `shortcuts.html` 新增预设快捷方式，优先通过 iTunes Search API 查询官方 512×512 原画（无官方 App 时矢量绘制 512×512 Apple 连续平滑圆角透明 PNG），入库至 [`o-ocn/icons`](https://github.com/o-ocn/icons)，再同步更新前端预设字典与单测（修改 `shortcuts.html` 时同步递增 `tabliss/shortcuts-widget.html` 版本号）。
 
 ---
 
@@ -154,14 +185,17 @@
 ### 1. 关键文件与配置清单
 | 路径 | 宿主 / 仓库 | 用途说明 |
 | :--- | :---: | :--- |
-| `index.html` | 本地 / GitHub Pages | VPS 监控器主页面，双端高可用直连，展示 CPU/内存/吞吐 |
-| `tabliss/vps-widget.html` | 本地 / GitHub Pages | 宿主 Tabliss 嵌入代码（单源维护版本号参数，详见该文件） |
-| `shortcuts.html` | 本地 / GitHub Pages | 快捷方式主页面，内含预设字典、拖拽、回收站与自愈逻辑 |
-| `tabliss/shortcuts-widget.html` | 本地 / GitHub Pages | 宿主 Tabliss 嵌入代码（单源维护版本号参数，详见该文件） |
-| `sync-model.js` | 本地 / GitHub Pages | 书签数据模型与墓碑合并逻辑 |
-| `worker/worker.js` | 本地 / Cloudflare Worker | 跨设备同步后端网关，负责鉴权与 SHA 乐观锁控制 |
-| `data/sync.enc.json` | 本地 / GitHub | AES-256-GCM 书签存储密文（严禁人工篡改） |
+| `apps.html` | 本地 / GitHub Pages | 浮屿美学独立全量应用启动台（6 大类去重、实时搜索、本机 TOP 5 点击降序、云同步互通） |
+| `tests/apps-page.test.mjs` | 本地 / GitHub | 浮屿页视觉令牌、同步键互通、6 大类 68 项与 TOP 5 降序自动化测试 |
+| `shortcuts.html` | 本地 / GitHub Pages | TablissNG 快捷方式小组件与独立深色兼容页（`?v=40`） |
+| `tabliss/shortcuts-widget.html` | 本地 / GitHub Pages | 宿主 Tabliss 嵌入代码（单源维护 `?v=40`） |
+| `search.html` / `tabliss/search-widget.html` | 本地 / GitHub Pages | Apple 风格紧凑搜索框小组件及宿主嵌入代码（`?v=17`） |
+| `index.html` / `tabliss/vps-widget.html` | 本地 / GitHub Pages | VPS 监控器主页面及宿主嵌入代码（`?v=11`，双端高可用直连） |
+| `sync-model.js` | 本地 / GitHub Pages | 书签数据模型与墓碑合并逻辑（`shortcuts.html` 与 `apps.html` 共用） |
+| `worker/worker.js` | 本地 / Cloudflare Worker | 跨设备同步后端网关，负责鉴权、TOTP 配对与 SHA 乐观锁控制 |
+| `data/sync.enc.json` | 本地 / GitHub | AES-256-GCM 书签存储密文（Worker 自动提交，严禁人工篡改） |
 | `AI_HUB_SYNC.md` | 本地工程根目录 | AI-Project-Hub 标准同步申请入口文件 |
+| `E:\Document\AI-Workspace\tablissng-widgets\bonjourr-config\bonjourr-22.3.0-oocn-2026-12-23.json` | 本机工作区（非 Git） | Bonjourr v22.3.0 单排 6 项风格 A 导入配置（原始备份保留于 `e:\Download\IDM\bonjourr-22.3.0 2026-12-23 15_55_19.json`） |
 
 ### 2. 安全与凭据管理
 - 凭据存储位置：Cloudflare Worker 环境变量与 GitHub App Secrets；
