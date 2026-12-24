@@ -1,0 +1,649 @@
+/**
+ * fuyu-nav (nav.o-ous.com) 私密书签导航门禁与托管同步 Worker
+ *
+ * - 未登录：仅开放锁屏登录页与登录接口；静态导航页与 /api/sync 全部拦截（外人完全进不来）
+ * - 已登录：签发 90 天 HttpOnly + Secure + SameSite=Lax 签名会话（支持滑动续期）
+ * - 支持通行密钥（WebAuthn：1Password / Windows Hello / Apple 密码）优先 + 管理密码兜底
+ * - 代理 /api/sync 直连 tablissng-sync Service Binding，前端彻底免 2FA、零令牌暴露
+ */
+
+import { NavAuthStore } from "./nav-auth-do.js";
+import { renderNavLoginHtml } from "./nav-login-html.js";
+import {
+  base64UrlToBytes,
+  bytesEqual,
+  bytesToBase64Url,
+  randomBase64Url,
+  sha256Bytes,
+  verifyAuthenticationResponse,
+  verifyRegistrationResponse
+} from "./passkey-crypto.js";
+
+export { NavAuthStore };
+
+const SESSION_COOKIE = "fuyu_nav_session";
+const SESSION_TTL_SEC = 90 * 24 * 60 * 60; // 90 天
+const SESSION_RENEW_THRESHOLD_SEC = 60 * 24 * 60 * 60; // 剩余不足 60 天自动续期
+const encoder = new TextEncoder();
+const decoder = new TextDecoder();
+
+export default {
+  async fetch(request, env) {
+    const url = new URL(request.url);
+    const path = url.pathname;
+    const method = request.method;
+    const isHttps = url.protocol === "https:";
+
+    try {
+      // 1. 基础健康检查（不含任何私人信息）
+      if (path === "/health" && method === "GET") {
+        return json({ ok: true, service: "fuyu-nav" }, 200);
+      }
+
+      // 2. 校验同源 CSRF 防护（所有状态变更请求）
+      if (["POST", "PUT", "PATCH", "DELETE"].includes(method)) {
+        if (!isSameOriginRequest(request, url)) {
+          return json({ error: "非法跨站请求已拦截" }, 403);
+        }
+      }
+
+      const session = await verifySessionCookie(request, env);
+
+      // 3. 认证与通行密钥公开接口
+      if (path === "/api/auth/status" && method === "GET") {
+        const count = await getPasskeyCount(env);
+        return json({
+          authenticated: Boolean(session),
+          passkeyEnabled: count > 0,
+          passkeyCount: count,
+          rpId: url.hostname
+        }, 200);
+      }
+
+      if (path === "/api/auth/login" && method === "POST") {
+        return handlePasswordLogin(request, env, isHttps);
+      }
+
+      if (path === "/api/auth/logout" && method === "POST") {
+        return json({ ok: true }, 200, {
+          "Set-Cookie": buildClearCookie(isHttps)
+        });
+      }
+
+      if (path === "/api/auth/passkeys/login/options" && method === "POST") {
+        return handlePasskeyLoginOptions(url, env);
+      }
+
+      if (path === "/api/auth/passkeys/login/verify" && method === "POST") {
+        return handlePasskeyLoginVerify(request, url, env, isHttps);
+      }
+
+      // 4. 以下所有路径必须已登录
+      if (!session) {
+        if (path.startsWith("/api/")) {
+          return json({ error: "请先登录验证" }, 401);
+        }
+        if (path === "/" || path === "/login" || path === "/index.html" || path === "/apps.html") {
+          const count = await getPasskeyCount(env);
+          return html(renderNavLoginHtml({ passkeyCount: count }), 200);
+        }
+        return new Response(null, {
+          status: 302,
+          headers: {
+            Location: "/",
+            "Cache-Control": "private, no-store",
+            ...securityHeaders()
+          }
+        });
+      }
+
+      // 若已登录访问 /login，直接回主页
+      if (path === "/login" && method === "GET") {
+        return new Response(null, {
+          status: 302,
+          headers: {
+            Location: "/",
+            "Cache-Control": "private, no-store",
+            ...securityHeaders()
+          }
+        });
+      }
+
+      const extraHeaders = {};
+      if (session.shouldRenew) {
+        const renewed = await createSessionCookie(env, isHttps);
+        extraHeaders["Set-Cookie"] = renewed;
+      }
+
+      // 5. 已登录通行密钥管理接口
+      if (path === "/api/auth/passkeys" && method === "GET") {
+        const list = await getPasskeys(env);
+        return json({
+          passkeys: list.map(p => ({
+            id: p.id,
+            label: p.label,
+            provider: p.provider,
+            createdAt: p.createdAt,
+            lastUsedAt: p.lastUsedAt
+          }))
+        }, 200, extraHeaders);
+      }
+
+      if (path === "/api/auth/passkeys/register/options" && method === "POST") {
+        return handlePasskeyRegisterOptions(url, env, extraHeaders);
+      }
+
+      if (path === "/api/auth/passkeys/register/verify" && method === "POST") {
+        return handlePasskeyRegisterVerify(request, url, env, extraHeaders);
+      }
+
+      if (path.startsWith("/api/auth/passkeys/") && (method === "PATCH" || method === "DELETE")) {
+        const id = decodeURIComponent(path.slice("/api/auth/passkeys/".length)).trim();
+        if (!id) return json({ error: "无效通行密钥 ID" }, 400, extraHeaders);
+        const store = authStore(env);
+        if (method === "PATCH") {
+          const body = await request.json().catch(() => ({}));
+          const res = await store.fetch(`https://auth-store/passkeys/${encodeURIComponent(id)}`, {
+            method: "PATCH",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ label: body.label })
+          });
+          const data = await res.json().catch(() => ({}));
+          return json(data, res.status, extraHeaders);
+        }
+        const res = await store.fetch(`https://auth-store/passkeys/${encodeURIComponent(id)}`, {
+          method: "DELETE"
+        });
+        const data = await res.json().catch(() => ({}));
+        return json(data, res.status, extraHeaders);
+      }
+
+      // 6. 已登录云端书签读写代理（零前端令牌、直连 tablissng-sync）
+      if (path === "/api/sync" && (method === "GET" || method === "PUT")) {
+        return proxySyncRequest(request, url, env, extraHeaders);
+      }
+
+      if (path.startsWith("/api/")) {
+        return json({ error: "接口不存在" }, 404, extraHeaders);
+      }
+
+      // 7. 已登录放行静态页面与脚本（私有不缓存，退出登录即失效）
+      if (!env.ASSETS) {
+        return json({ error: "静态资产未绑定" }, 500, extraHeaders);
+      }
+      const assetRes = await env.ASSETS.fetch(request);
+      const outHeaders = new Headers(assetRes.headers);
+      outHeaders.set("Cache-Control", "private, no-store");
+      for (const [k, v] of Object.entries(securityHeaders())) {
+        outHeaders.set(k, v);
+      }
+      for (const [k, v] of Object.entries(extraHeaders)) {
+        outHeaders.set(k, v);
+      }
+      return new Response(assetRes.body, {
+        status: assetRes.status,
+        statusText: assetRes.statusText,
+        headers: outHeaders
+      });
+    } catch (err) {
+      console.error("fuyu-nav error:", err);
+      return json({ error: "服务暂时不可用，请稍后重试" }, 500);
+    }
+  }
+};
+
+function authStore(env) {
+  return env.NAV_AUTH_STORE.getByName("owner");
+}
+
+function securityHeaders() {
+  return {
+    "X-Content-Type-Options": "nosniff",
+    "Referrer-Policy": "same-origin",
+    "X-Frame-Options": "DENY"
+  };
+}
+
+function json(body, status = 200, extraHeaders = {}) {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: {
+      "Content-Type": "application/json; charset=utf-8",
+      "Cache-Control": "private, no-store",
+      ...securityHeaders(),
+      ...extraHeaders
+    }
+  });
+}
+
+function html(content, status = 200, extraHeaders = {}) {
+  return new Response(content, {
+    status,
+    headers: {
+      "Content-Type": "text/html; charset=utf-8",
+      "Cache-Control": "private, no-store",
+      ...securityHeaders(),
+      ...extraHeaders
+    }
+  });
+}
+
+function isSameOriginRequest(request, url) {
+  const origin = request.headers.get("Origin");
+  if (origin) {
+    return origin.replace(/\/$/, "") === url.origin;
+  }
+  const fetchSite = request.headers.get("Sec-Fetch-Site");
+  if (fetchSite && !["same-origin", "none"].includes(fetchSite)) {
+    return false;
+  }
+  return true;
+}
+
+async function getPasskeyCount(env) {
+  const res = await authStore(env).fetch("https://auth-store/passkeys/count");
+  const data = await res.json().catch(() => ({ count: 0 }));
+  return Number(data.count || 0);
+}
+
+async function getPasskeys(env) {
+  const res = await authStore(env).fetch("https://auth-store/passkeys");
+  const data = await res.json().catch(() => ({ passkeys: [] }));
+  return Array.isArray(data.passkeys) ? data.passkeys : [];
+}
+
+/**
+ * PBKDF2-SHA256 密码哈希校验：格式 pbkdf2$sha256$<iterations>$<salt_b64u>$<hash_b64u>
+ */
+export async function verifyPasswordHash(password, storedHash) {
+  if (!password || !storedHash) return false;
+  const parts = String(storedHash).trim().split("$");
+  if (parts.length !== 5 || parts[0] !== "pbkdf2" || parts[1] !== "sha256") {
+    return false;
+  }
+  const iterations = Number(parts[2]);
+  if (!Number.isInteger(iterations) || iterations < 10000 || iterations > 100000) {
+    return false;
+  }
+  const salt = base64UrlToBytes(parts[3]);
+  const expected = base64UrlToBytes(parts[4]);
+  const baseKey = await crypto.subtle.importKey(
+    "raw",
+    encoder.encode(String(password)),
+    "PBKDF2",
+    false,
+    ["deriveBits"]
+  );
+  const derived = new Uint8Array(await crypto.subtle.deriveBits(
+    { name: "PBKDF2", hash: "SHA-256", salt, iterations },
+    baseKey,
+    expected.length * 8
+  ));
+  return bytesEqual(derived, expected);
+}
+
+export async function hashPasswordPbkdf2(password, iterations = 100000) {
+  const salt = new Uint8Array(16);
+  crypto.getRandomValues(salt);
+  const baseKey = await crypto.subtle.importKey(
+    "raw",
+    encoder.encode(String(password)),
+    "PBKDF2",
+    false,
+    ["deriveBits"]
+  );
+  const derived = new Uint8Array(await crypto.subtle.deriveBits(
+    { name: "PBKDF2", hash: "SHA-256", salt, iterations },
+    baseKey,
+    256
+  ));
+  return `pbkdf2$sha256$${iterations}$${bytesToBase64Url(salt)}$${bytesToBase64Url(derived)}`;
+}
+
+async function passwordVersionTag(env) {
+  if (!env.ADMIN_PASSWORD_HASH) return "";
+  const digest = await sha256Bytes(encoder.encode("pwv:" + env.ADMIN_PASSWORD_HASH));
+  return bytesToBase64Url(digest).slice(0, 12);
+}
+
+async function signHmac(message, secret) {
+  const key = await crypto.subtle.importKey(
+    "raw",
+    encoder.encode(String(secret)),
+    { name: "HMAC", hash: "SHA-256" },
+    false,
+    ["sign"]
+  );
+  const sig = await crypto.subtle.sign("HMAC", key, encoder.encode(message));
+  return bytesToBase64Url(sig);
+}
+
+async function createSessionCookie(env, isHttps) {
+  const nowSec = Math.floor(Date.now() / 1000);
+  const payload = {
+    sub: "owner",
+    pwv: await passwordVersionTag(env),
+    iat: nowSec,
+    exp: nowSec + SESSION_TTL_SEC
+  };
+  const payloadPart = bytesToBase64Url(encoder.encode(JSON.stringify(payload)));
+  const sigPart = await signHmac(payloadPart, env.SESSION_SECRET);
+  const token = `${payloadPart}.${sigPart}`;
+  const attrs = [
+    `${SESSION_COOKIE}=${token}`,
+    "Path=/",
+    "HttpOnly",
+    "SameSite=Lax",
+    `Max-Age=${SESSION_TTL_SEC}`
+  ];
+  if (isHttps) attrs.push("Secure");
+  return attrs.join("; ");
+}
+
+function buildClearCookie(isHttps) {
+  const attrs = [
+    `${SESSION_COOKIE}=`,
+    "Path=/",
+    "HttpOnly",
+    "SameSite=Lax",
+    "Max-Age=0"
+  ];
+  if (isHttps) attrs.push("Secure");
+  return attrs.join("; ");
+}
+
+function readCookie(request, name) {
+  const header = request.headers.get("Cookie") || "";
+  for (const part of header.split(";")) {
+    const idx = part.indexOf("=");
+    if (idx <= 0) continue;
+    const k = part.slice(0, idx).trim();
+    if (k === name) return part.slice(idx + 1).trim();
+  }
+  return "";
+}
+
+async function verifySessionCookie(request, env) {
+  if (!env.SESSION_SECRET) return null;
+  const raw = readCookie(request, SESSION_COOKIE);
+  if (!raw) return null;
+  const dot = raw.indexOf(".");
+  if (dot <= 0) return null;
+  const payloadPart = raw.slice(0, dot);
+  const sigPart = raw.slice(dot + 1);
+  if (!payloadPart || !sigPart) return null;
+
+  const expectedSig = await signHmac(payloadPart, env.SESSION_SECRET);
+  if (!bytesEqual(encoder.encode(sigPart), encoder.encode(expectedSig))) {
+    return null;
+  }
+
+  let payload;
+  try {
+    payload = JSON.parse(decoder.decode(base64UrlToBytes(payloadPart)));
+  } catch {
+    return null;
+  }
+
+  const nowSec = Math.floor(Date.now() / 1000);
+  if (!payload || payload.sub !== "owner" || Number(payload.exp) <= nowSec) {
+    return null;
+  }
+
+  const expectedPwv = await passwordVersionTag(env);
+  if (expectedPwv && payload.pwv !== expectedPwv) {
+    return null;
+  }
+
+  return {
+    sub: payload.sub,
+    exp: Number(payload.exp),
+    shouldRenew: Number(payload.exp) - nowSec < SESSION_RENEW_THRESHOLD_SEC
+  };
+}
+
+async function handlePasswordLogin(request, env, isHttps) {
+  if (!env.ADMIN_PASSWORD_HASH || !env.SESSION_SECRET) {
+    return json({ error: "登录服务尚未完成初始化" }, 503);
+  }
+  const ip = request.headers.get("CF-Connecting-IP") || "unknown";
+  const store = authStore(env);
+
+  const checkRes = await store.fetch("https://auth-store/login-attempts/check", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ ip })
+  });
+  const check = await checkRes.json().catch(() => ({ locked: false }));
+  if (check.locked) {
+    return json({ error: `尝试次数过多，请 ${check.retryAfter || 300} 秒后再试` }, 429);
+  }
+
+  const body = await request.json().catch(() => ({}));
+  const password = typeof body.password === "string" ? body.password : "";
+  const ok = await verifyPasswordHash(password, env.ADMIN_PASSWORD_HASH);
+  if (!ok) {
+    const failRes = await store.fetch("https://auth-store/login-attempts/fail", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ ip })
+    });
+    const fail = await failRes.json().catch(() => ({}));
+    if (fail.locked) {
+      return json({ error: "连续输错多次，已暂时锁定 5 分钟" }, 429);
+    }
+    return json({ error: "管理员密码不正确" }, 401);
+  }
+
+  await store.fetch("https://auth-store/login-attempts/clear", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ ip })
+  });
+
+  const cookie = await createSessionCookie(env, isHttps);
+  return json({ ok: true }, 200, { "Set-Cookie": cookie });
+}
+
+async function handlePasskeyLoginOptions(url, env) {
+  const passkeys = await getPasskeys(env);
+  if (passkeys.length === 0) {
+    return json({ error: "尚未绑定任何通行密钥，请先用管理密码登录" }, 400);
+  }
+  const challenge = randomBase64Url(32);
+  await authStore(env).fetch("https://auth-store/challenges", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ challenge, kind: "login" })
+  });
+  return json({
+    challenge,
+    rpId: url.hostname,
+    timeout: 60000,
+    userVerification: "preferred",
+    allowCredentials: passkeys.map(p => ({ id: p.id, type: "public-key" }))
+  }, 200);
+}
+
+async function handlePasskeyLoginVerify(request, url, env, isHttps) {
+  if (!env.SESSION_SECRET) {
+    return json({ error: "登录服务未就绪" }, 503);
+  }
+  const body = await request.json().catch(() => ({}));
+  const credId = String(body.rawId || body.id || "").trim();
+  const resp = body.response || {};
+  if (!credId || !resp.clientDataJSON || !resp.authenticatorData || !resp.signature) {
+    return json({ error: "通行密钥登录参数不完整" }, 400);
+  }
+
+  let challenge = "";
+  try {
+    const clientData = JSON.parse(decoder.decode(base64UrlToBytes(resp.clientDataJSON)));
+    challenge = String(clientData.challenge || "");
+  } catch {
+    return json({ error: "无效的 clientDataJSON" }, 400);
+  }
+
+  const store = authStore(env);
+  const consumeRes = await store.fetch("https://auth-store/challenges/consume", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ challenge, kind: "login" })
+  });
+  const consumed = await consumeRes.json().catch(() => ({ valid: false }));
+  if (!consumed.valid) {
+    return json({ error: "登录请求已过期或重复提交，请重试" }, 400);
+  }
+
+  const pkRes = await store.fetch(`https://auth-store/passkeys/${encodeURIComponent(credId)}`);
+  if (!pkRes.ok) {
+    return json({ error: "未识别的通行密钥" }, 401);
+  }
+  const { passkey } = await pkRes.json();
+
+  try {
+    const verified = await verifyAuthenticationResponse({
+      clientDataJSON: resp.clientDataJSON,
+      authenticatorData: resp.authenticatorData,
+      signature: resp.signature,
+      expectedChallenge: challenge,
+      expectedOrigin: url.origin,
+      expectedRpId: url.hostname,
+      storedCredential: passkey
+    });
+
+    await store.fetch(`https://auth-store/passkeys/${encodeURIComponent(credId)}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ signCount: verified.newSignCount })
+    });
+  } catch (err) {
+    return json({ error: err?.message || "通行密钥校验失败" }, 401);
+  }
+
+  const cookie = await createSessionCookie(env, isHttps);
+  return json({ ok: true }, 200, { "Set-Cookie": cookie });
+}
+
+async function handlePasskeyRegisterOptions(url, env, extraHeaders) {
+  const passkeys = await getPasskeys(env);
+  const challenge = randomBase64Url(32);
+  await authStore(env).fetch("https://auth-store/challenges", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ challenge, kind: "register" })
+  });
+  return json({
+    challenge,
+    rp: { name: "浮屿书签导航", id: url.hostname },
+    user: {
+      id: bytesToBase64Url(encoder.encode("fuyu-nav-owner")),
+      name: "o-ous@nav",
+      displayName: "浮屿导航"
+    },
+    pubKeyCredParams: [
+      { type: "public-key", alg: -7 },
+      { type: "public-key", alg: -257 }
+    ],
+    timeout: 60000,
+    attestation: "none",
+    authenticatorSelection: {
+      residentKey: "preferred",
+      userVerification: "preferred"
+    },
+    excludeCredentials: passkeys.map(p => ({ id: p.id, type: "public-key" }))
+  }, 200, extraHeaders);
+}
+
+async function handlePasskeyRegisterVerify(request, url, env, extraHeaders) {
+  const body = await request.json().catch(() => ({}));
+  const resp = body.response || {};
+  if (!resp.clientDataJSON || !resp.attestationObject) {
+    return json({ error: "通行密钥注册参数不完整" }, 400, extraHeaders);
+  }
+
+  let challenge = "";
+  try {
+    const clientData = JSON.parse(decoder.decode(base64UrlToBytes(resp.clientDataJSON)));
+    challenge = String(clientData.challenge || "");
+  } catch {
+    return json({ error: "无效的 clientDataJSON" }, 400, extraHeaders);
+  }
+
+  const store = authStore(env);
+  const consumeRes = await store.fetch("https://auth-store/challenges/consume", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ challenge, kind: "register" })
+  });
+  const consumed = await consumeRes.json().catch(() => ({ valid: false }));
+  if (!consumed.valid) {
+    return json({ error: "绑定请求已过期，请重新点击绑定" }, 400, extraHeaders);
+  }
+
+  let verified;
+  try {
+    verified = await verifyRegistrationResponse({
+      clientDataJSON: resp.clientDataJSON,
+      attestationObject: resp.attestationObject,
+      expectedChallenge: challenge,
+      expectedOrigin: url.origin,
+      expectedRpId: url.hostname
+    });
+  } catch (err) {
+    return json({ error: err?.message || "通行密钥注册校验失败" }, 400, extraHeaders);
+  }
+
+  const customLabel = typeof body.label === "string" ? body.label.trim().slice(0, 48) : "";
+  const saveRes = await store.fetch("https://auth-store/passkeys", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      id: verified.credentialId,
+      alg: verified.alg,
+      publicKeyJwk: verified.publicKeyJwk,
+      signCount: verified.signCount,
+      aaguid: verified.aaguid,
+      provider: verified.provider,
+      label: customLabel || verified.provider || "通行密钥"
+    })
+  });
+  const saved = await saveRes.json().catch(() => ({}));
+  return json(saved, saveRes.status, extraHeaders);
+}
+
+async function proxySyncRequest(request, url, env, extraHeaders) {
+  if (!env.SYNC_SECRET) {
+    return json({ error: "云端同步凭据未配置" }, 503, extraHeaders);
+  }
+  const headers = new Headers({
+    Authorization: `Bearer ${env.SYNC_SECRET}`,
+    Origin: url.origin
+  });
+  let bodyText;
+  if (request.method === "PUT") {
+    headers.set("Content-Type", "application/json");
+    bodyText = await request.text();
+  }
+
+  const targetReq = new Request("https://tablissng-sync.o-ous.workers.dev/sync", {
+    method: request.method,
+    headers,
+    body: bodyText
+  });
+
+  const upstream = env.SYNC_SERVICE
+    ? await env.SYNC_SERVICE.fetch(targetReq)
+    : await fetch(targetReq);
+
+  const text = await upstream.text();
+  return new Response(text, {
+    status: upstream.status,
+    headers: {
+      "Content-Type": "application/json; charset=utf-8",
+      "Cache-Control": "private, no-store",
+      ...securityHeaders(),
+      ...extraHeaders
+    }
+  });
+}

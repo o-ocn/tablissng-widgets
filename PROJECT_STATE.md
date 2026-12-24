@@ -24,15 +24,15 @@
 
 ## 二、当前状态（做到哪里 / 运行事实）
 
-- **当前阶段**：长期维护阶段（2026-12-23 上线浮屿独立全量启动台 `apps.html`，2026-12-24 迭代 `apps.html v4` 升级为「浮屿导航」、支持长按拖拽排序与新版分组管理，并上线独立子域名 `https://nav.o-ous.com/`）
-- **发布分支**：`main`，嵌入组件版本以 `tabliss/` 中的嵌入文件为准；书签导航页主入口为 `https://nav.o-ous.com/`（Cloudflare Workers Static Assets `fuyu-nav`），GitHub Pages 备用入口 `https://o-ocn.github.io/tablissng-widgets/apps.html` 继续并行可用。
+- **当前阶段**：长期维护阶段（2026-12-23 上线浮屿独立全量启动台 `apps.html`，2026-12-24 迭代至 `v5`：上线独立私密子域名 `https://nav.o-ous.com/`、Passkey 通行密钥/密码门禁、免 2FA 自动云同步及分组中文名/顺序上云）
+- **发布分支**：`main`，嵌入组件版本以 `tabliss/` 中的嵌入文件为准；书签导航页主入口为 `https://nav.o-ous.com/`（Cloudflare Worker + SQLite Durable Object 私人门禁 `fuyu-nav`），GitHub Pages 备用入口 `https://o-ocn.github.io/tablissng-widgets/apps.html` 继续并行兼容。
 - **核心组件与页面运行事实**：
-  - **浮屿导航独立书签页 (`apps.html`，`20261224-apps-v4`)**：2026-12-24 正式上线独立自有域名 `https://nav.o-ous.com/`（由 `worker/nav-wrangler.toml` + `scripts/prepare-nav-dist.mjs` 托管于 Cloudflare Workers Static Assets `fuyu-nav`，HTML 配置 `Cache-Control: public, max-age=0, must-revalidate` 防旧版缓存残留），并同步保留 GitHub Pages 备用页；严格对齐 `o-ous.com` 浮屿设计规范（宣纸日间 / 深黛夜间双令牌及共享 `fuyu_long_scroll_theme` 记忆）；原生支持「本地服务」(`local`) 分组与端口感知去重/副标题展示（不对回环/内网地址外发第三方图标探测）；`v4` 新增 **Pointer Events 长按拖拽排序**（长按网站卡片 ~240ms 可组内/跨组拖动排序，短按正常跳转，支持边缘自动滚屏与 `Esc` 取消；长按分组标题左侧六点手柄/序号 ~220ms 可上下调整分组顺序，并自动写回 `groupOrderState` 与云同步），并将旧弹窗重构为**单滚动条「管理分组」**（行内新建分组表单、六点手柄拖拽排序、↑/↓/删除、空分组红标与一键「清理空分组」，低频去重与旧版 6 大类整理折叠收入底部「高级整理工具」）；同期将 `tablissng-sync` Worker `ALLOWED_ORIGIN` 扩展为逗号分隔双来源白名单（`https://o-ocn.github.io,https://nav.o-ous.com`），严格拦截未授权来源（HTTP 403），原有同域同步与旧页零破坏；
+  - **浮屿导航私密书签站 (`apps.html`，`20261224-apps-v5`)**：2026-12-24 正式上线独立自有域名 `https://nav.o-ous.com/`（由 `worker/nav-worker.js` + `worker/nav-auth-do.js` + `worker/passkey-crypto.js` + `worker/nav-wrangler.toml` 托管于 Cloudflare Workers Static Assets `fuyu-nav`）；**整站开启私人门禁**——未登录访问仅展示浮屿双主题锁屏登录页，静态导航页与 `/api/sync` 全部拦截（401 / 302）；支持 **Passkey 通行密钥（1Password / Windows Hello / Apple 密码，ES256/RS256，强绑定 `nav.o-ous.com`）优先 + 管理密码（PBKDF2-SHA256 100k 次迭代 + 5 次错锁防爆破）兜底**，登录一次签发 90 天 `HttpOnly; Secure; SameSite=Lax` 自动续期会话；登录后通过 Service Binding 同源代理 `/api/sync` 直连 `tablissng-sync`，**彻底免 2FA、前端零令牌暴露、所有修改自动实时上传云端**；同步升级 `sync-model.js` 与 `worker/worker.js` 将「分组中文名与分组顺序」（`groups` / `groupsUpdatedAt`）一并纳入加密云同步（老客户端未传 `groups` 时云端自动保留原分组名防覆盖）；延续 `v4` 的卡片组内/跨组长按拖拽、分组标题左侧长按拖拽、单滚动条「管理分组」、本地服务端口隔离与图标隐私拦截；
   - **快捷方式小组件 (`shortcuts.html`)**：嵌入地址版本号由 [`tabliss/shortcuts-widget.html`](tabliss/shortcuts-widget.html) 单源维护（当前 `?v=40`，2026-12-23 新增顶层独立打开深色卡片模式 `:root.is-standalone`，零滤镜兼容 TablissNG 嵌入原貌，现作兼容/备用入口保留）；
   - **VPS 监控 (`index.html`) 与搜索框 (`search.html`)**：版本号分别由 [`tabliss/vps-widget.html`](tabliss/vps-widget.html)（`?v=11`，对齐 `US-VMISS-TRI` `68.68.250.223` 主备双端高可用拉取）与 [`tabliss/search-widget.html`](tabliss/search-widget.html)（`?v=17`，仅保留 Google / 百度 / Bing，紧凑宽度）单源维护；
   - **配套 Bonjourr v22.3.0 单排配置与透标资产**：主力 Edge 新标签页已于 2026-12-23 切换为 Bonjourr（原 2026-11-30 TablissNG 嵌入核实转入历史）；已生成单排 6 项风格 A 透明悬空导入配置 `E:\Document\AI-Workspace\tablissng-widgets\bonjourr-config\bonjourr-22.3.0-oocn-2026-12-23.json`（我的主页 / ChatGPT / Gemini / 哔哩哔哩 / VPS 监控 / 全部应用 → `apps.html`），并由配套图库 [`o-ocn/icons`](https://github.com/o-ocn/icons)（提交 `fa58a26`）新增 `icons/bonjourr/` 4 枚 512×512 透标（`fuyu-home.png`、`chatgpt.png`、`vps.png`、`apps.png`）；用户原始导出备份 `e:\Download\IDM\bonjourr-22.3.0 2026-12-23 15_55_19.json` 完整保留未改动；
   - **云端同步与图库底座**：新设备在标签页直接输入六位验证码配对一次后自动同步，全局连续错 5 次锁定新设备配对并由 Windows 工具解锁（旧私密恢复口令仅作恢复用途）；线上全部 68 款预设站点已 100% 完成 512×512 Apple 连续平滑圆角高清 PNG 自托管于 `o-ocn/icons`（零外链、零 `.ico`、零通用占位图）；
-  - **自动化守护**：全套 `npm test` 97 项单元测试 100% 通过（含 `tests/apps-page.test.mjs` 7 项含拖拽排序与空分组清理、`tests/worker.test.mjs` 11 项含多来源 CORS 白名单校验）。
+  - **自动化守护**：全套 `npm test` 102 项单元测试 100% 通过（新增 `tests/nav-auth.test.mjs` 5 项全覆盖门禁拦截、PBKDF2 密码与防爆破、WebAuthn ES256 注册/1Password 识别/登录/防重放/改名解绑、托管 `/api/sync` 代理及分组云同步合并）。
 - **当前采用方案与架构**：
   - 前端静态页面托管于 GitHub Pages，图标资产由独立图库 [`o-ocn/icons`](https://github.com/o-ocn/icons) 提供 `icons.o-ous.com` CORS-free 高清直链；
   - 数据模型严格区分预设站点（`ORIGINAL_PRESET_ICONS`）与自定义覆盖（`iconOverrides` / `customSites`），启动时触发无感自愈迁移；`apps.html` 点击排行独立存放于本机 `localStorage`，不改动 `data/sync.enc.json` 协议。
@@ -93,8 +93,17 @@
     - `https://tablissng-sync.o-ous.workers.dev/sync` 实测双来源 CORS：`OPTIONS` 对 `https://nav.o-ous.com` 与 `https://o-ocn.github.io` 均返回 `204` 并精确回显来源，恶意来源 `https://evil.example.com` 严格返回 `403`；持本机合法只读凭据带 `Origin: https://nav.o-ous.com` 请求 `GET /sync` 返回 `200`（87 项书签）；
     - 无头 Edge 实测访问 `https://nav.o-ous.com/`：控制台 0 报错、6 组拖拽手柄与 68 张卡片渲染正常、图片原生拖拽已禁、「管理分组」弹窗单滚动条与高级折叠生效、行内新建分组与一键「清理空分组」交互通过。
 
+- [x] **2026-12-24 浮屿导航 `apps.html v5` (`20261224-apps-v5`) 整站私人门禁、Passkey 通行密钥、免 2FA 自动读写云端与分组中文名/顺序上云**：
+  - **边缘私密门禁与 Passkey 体系 (`fuyu-nav` Version `1d75b4f7`)**：新增 `worker/nav-worker.js`、`worker/nav-auth-do.js`（SQLite Durable Object `NavAuthStore`）、`worker/passkey-crypto.js`（零依赖 WebAuthn ES256/RS256 + CBOR + AAGUID 识别）与 `worker/nav-login-html.js`；配置 `run_worker_first = true` 与 Service Binding `SYNC_SERVICE -> tablissng-sync`；未登录请求彻底拦在锁屏页，登录后签发 90 天 `HttpOnly; Secure; SameSite=Lax` 自动续期会话，所有前端同步直连同源 `/api/sync`，彻底免 2FA 且前端零令牌暴露；初始管理密码（保存于本机 Windows 凭据管理器 `TablissNG Widgets / nav-admin-password`）、`SESSION_SECRET` 与 `SYNC_SECRET` 均经 `wrangler secret put` 加密注入，公开仓库零明文；
+  - **分组中文名与顺序云端同步 (`tablissng-sync` Version `e85f397c`)**：升级 `sync-model.js` 与 `worker/worker.js` 支持可选 `groups` / `groupsUpdatedAt` 字段合并与校验，旧版未传 `groups` 的客户端写入时自动保留云端分组名防覆盖；已为云端 87 个书签写入 8 组规范中文分组名（含「网络代理」「本地服务」）；
+  - **线上与无头浏览器实测证据**：
+    - `npm test` **102/102** 全部通过；
+    - 线上 10 项端到端验证通过：未登录 `GET /` 返回锁屏门禁页（不泄露应用）、`GET /api/sync` 返回 `401`、`GET /sync-model.js` 返回 `302`、跨站 POST 返回 `403`；密码登录签发 `HttpOnly; Secure` Cookie；登录后 `GET /api/sync` 免 2FA 直接拉回 87 项书签、`PUT /api/sync` 写回 8 个中文分组并读回核验一致；`POST /api/auth/passkeys/register/options` 返回 `200`（`rpId: nav.o-ous.com`）；退登清空 Cookie；
+    - 无头 Edge 实机登录 `https://nav.o-ous.com/`：未登录展示门禁页，密码登录后自动跳回导航页并免 2FA 拉回 87 张卡片与 8 个中文分组（「网络代理」「本地服务」全部正确），顶栏提示「已同步 · 绑指纹」，弹窗正常显示通行密钥绑定与退登入口，控制台 0 报错。
+
 ### 实测验证记录
-- **单元测试（`npm test`）**：**97/97 全部通过（0 fail, 0 skipped）**：
+- **单元测试（`npm test`）**：**102/102 全部通过（0 fail, 0 skipped）**：
+  - `tests/nav-auth.test.mjs`：测试 PBKDF2 密码哈希、未登录全站拦截与 CSRF 403、连续 5 次输错 429 锁定、WebAuthn ES256 注册/1Password AAGUID 识别/签名登录/防重放/改名解绑、托管 `/api/sync` 读写代理与 `TablissSyncModel` 分组中文名/顺序合并（5 项子测试 pass）；
   - `tests/apps-page.test.mjs`：测试浮屿视觉令牌、云同步键互通、6 大类 68 项去重自托管预设、旧 12 分组一键安全整理、TOP 5 点击降序算法、子域名高清匹配、多级图标候选链、分组中文名回退、本地/局域网端口隔离与隐私拦截，以及组内/跨组拖拽重排、分组拖拽重排与一键清理空分组算法（7 项子测试 pass）；
   - `tests/pairing.test.mjs`：验证器时间步、配对门禁、原子重放防护、限次、撤销和服务失败回报（8 项子测试 pass）；
   - `tests/shortcuts-features.test.mjs`：测试 Apple 磨砂样式、高清图标解析管道、Google S2 16x16 假兜底过滤、多页滑动、分组拖拽算法、全部预设图标 100% 自托管 PNG 断言、搜索框精简断言与独立深色卡片模式断言（17 项子测试 pass）；
@@ -161,7 +170,7 @@
 ### 2. 待核实与下一阶段事项 (Open Questions / Unverified)
 > 注：2026-11-30 记录的「主力 Edge TablissNG 三组件对齐」属于历史核验结果；主力 Edge 新标签页已于 2026-12-23 切换为 **Bonjourr v22.3.0**。用户实机截图已证实主力 Edge 打开 `apps.html` 能自动继承同域云同步（81 项网站 / 15 分组 / 回收站 11），但以下环节尚未完成最终实机核验，统一标为**待核实**：
 
-- [ ] **[待核实] 主力 Edge 首次访问 `https://nav.o-ous.com/` 的 TOTP 六位码配对与长按拖拽手感验收**：因切换至新独立域 `nav.o-ous.com`（与原 `o-ocn.github.io` 隔离存储），首次打开需点右上角同步按钮输入一次 Google Authenticator 六位验证码即可自动拉下全部 87 项书签（含「本地服务」7 项）；同时确认实机鼠标长按卡片/分组标题左侧拖拽的手感与新版「管理分组」一键清理空分组体验。
+- [ ] **[待核实] 主力 Edge 首次访问 `https://nav.o-ous.com/` 用管理密码解锁并绑定 1Password / Windows Hello 通行密钥**：首次在 `nav.o-ous.com` 用管理密码登录（登录即自动拉下全部 87 个书签与 8 个中文分组，免 2FA），然后点右上角「已同步 · 绑指纹」绑定 1Password 与 Windows Hello 通行密钥；同时确认实机鼠标长按卡片/分组标题左侧拖拽手感。
 - [ ] **[待核实] 主力 Edge Bonjourr 链接更新**：在 Bonjourr 中将「全部应用」链接更新为 `https://nav.o-ous.com/`（或导入已同步的 `bonjourr-22.3.0-oocn-2026-12-23.json`）。
 - [ ] **[待按需评估] 移动端窄屏实测与点击排行是否跨设备同步**：当前 TOP 5 仅存单机浏览器 `localStorage`，尚未在手机真机实测窄屏排版，后续按实际使用反馈决定是否微调布局或扩展。
 
@@ -171,6 +180,8 @@
 - **Git 历史铁律**：严禁 `git reset --hard`、严禁强推（force push）。推送前务必先 `git fetch origin main` 并 `git rebase origin/main`（或快进拉取）以保留远端 Worker 的同步提交。
 
 ### 4. 恢复起点与具体回退办法
+- **仅撤回 `apps.html v5` 私人门禁与 Passkey 认证（退回 `v4` `144aff7`）**：
+  - 执行 `git revert <v5提交>` 并推送 `main`，再分别运行 `npm run worker:deploy` 与 `npm run nav:deploy`；旧地址 `https://o-ocn.github.io/tablissng-widgets/apps.html` 与云端加密书签始终不受影响。
 - **仅撤回 `apps.html v4` 长按拖拽与新版分组弹窗（退回 `v3` `feb114e`）**：
   - 执行 `git revert <v4提交>` 并推送 `main`；如需同步回退 `nav.o-ous.com` 线上页面再运行 `npm run nav:deploy`；如需下线 `nav.o-ous.com` 在 Cloudflare 删除 `fuyu-nav` Worker 即可，不影响 `https://o-ocn.github.io/tablissng-widgets/apps.html`。
 - **仅撤回 `apps.html v3` 本地服务端口与分组优化（退回 `v2`）**：

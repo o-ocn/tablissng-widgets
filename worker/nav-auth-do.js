@@ -1,0 +1,272 @@
+/**
+ * NavAuthStore (SQLite Durable Object)
+ *
+ * 为 nav.o-ous.com 提供强一致性的：
+ * - 通行密钥（Passkey）公钥与元数据存储
+ * - 一次性 WebAuthn Challenge（5 分钟过期，验证消费即删，彻底防重放）
+ * - 登录密码防爆破限流（同一来源 5 分钟内连续错 5 次锁定 5 分钟）
+ */
+
+const CHALLENGE_TTL_MS = 5 * 60 * 1000;
+const MAX_PASSKEYS = 20;
+const MAX_LOGIN_FAILS = 5;
+const LOGIN_WINDOW_MS = 5 * 60 * 1000;
+const LOGIN_LOCK_MS = 5 * 60 * 1000;
+
+export class NavAuthStore {
+  constructor(state) {
+    this.sql = state.storage.sql;
+    this.sql.exec(`
+      CREATE TABLE IF NOT EXISTS passkeys (
+        id TEXT PRIMARY KEY,
+        alg INTEGER NOT NULL,
+        public_key_jwk TEXT NOT NULL,
+        sign_count INTEGER NOT NULL DEFAULT 0,
+        aaguid TEXT NOT NULL DEFAULT '',
+        provider TEXT NOT NULL DEFAULT '',
+        label TEXT NOT NULL DEFAULT '',
+        created_at TEXT NOT NULL,
+        last_used_at TEXT NOT NULL DEFAULT ''
+      );
+      CREATE TABLE IF NOT EXISTS challenges (
+        challenge TEXT PRIMARY KEY,
+        kind TEXT NOT NULL,
+        expires_at INTEGER NOT NULL
+      );
+      CREATE TABLE IF NOT EXISTS login_attempts (
+        ip TEXT PRIMARY KEY,
+        fail_count INTEGER NOT NULL DEFAULT 0,
+        locked_until INTEGER NOT NULL DEFAULT 0,
+        updated_at INTEGER NOT NULL DEFAULT 0
+      );
+    `);
+  }
+
+  async fetch(request) {
+    const url = new URL(request.url);
+    const path = url.pathname;
+    const method = request.method;
+    const now = Date.now();
+
+    try {
+      // 1. 通行密钥数量（公开状态接口只查数量）
+      if (path === "/passkeys/count" && method === "GET") {
+        const row = this.sql.exec("SELECT COUNT(*) AS cnt FROM passkeys").one();
+        return json({ count: Number(row?.cnt || 0) });
+      }
+
+      // 2. 通行密钥列表
+      if (path === "/passkeys" && method === "GET") {
+        const rows = this.sql.exec(
+          "SELECT id, alg, public_key_jwk, sign_count, aaguid, provider, label, created_at, last_used_at FROM passkeys ORDER BY created_at ASC"
+        ).toArray();
+        return json({
+          passkeys: rows.map(r => ({
+            id: r.id,
+            alg: Number(r.alg),
+            publicKeyJwk: JSON.parse(r.public_key_jwk),
+            signCount: Number(r.sign_count || 0),
+            aaguid: r.aaguid || "",
+            provider: r.provider || "",
+            label: r.label || "",
+            createdAt: r.created_at,
+            lastUsedAt: r.last_used_at || ""
+          }))
+        });
+      }
+
+      // 3. 保存新通行密钥
+      if (path === "/passkeys" && method === "POST") {
+        const body = await request.json();
+        const cntRow = this.sql.exec("SELECT COUNT(*) AS cnt FROM passkeys").one();
+        if (Number(cntRow?.cnt || 0) >= MAX_PASSKEYS) {
+          return json({ error: "最多支持绑定 20 枚通行密钥" }, 400);
+        }
+        const id = String(body.id || "").trim();
+        if (!id) return json({ error: "缺少通行密钥 ID" }, 400);
+        const nowIso = new Date(now).toISOString();
+        const label = String(body.label || body.provider || "通行密钥").trim().slice(0, 48);
+        this.sql.exec(
+          `INSERT OR REPLACE INTO passkeys
+            (id, alg, public_key_jwk, sign_count, aaguid, provider, label, created_at, last_used_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          id,
+          Number(body.alg),
+          JSON.stringify(body.publicKeyJwk),
+          Number(body.signCount || 0),
+          String(body.aaguid || ""),
+          String(body.provider || ""),
+          label,
+          nowIso,
+          ""
+        );
+        return json({
+          ok: true,
+          passkey: {
+            id,
+            provider: String(body.provider || ""),
+            label,
+            createdAt: nowIso,
+            lastUsedAt: ""
+          }
+        }, 201);
+      }
+
+      // 4. 查询/更新/删除单枚通行密钥
+      if (path.startsWith("/passkeys/")) {
+        const id = decodeURIComponent(path.slice("/passkeys/".length)).trim();
+        if (!id) return json({ error: "无效 ID" }, 400);
+
+        if (method === "GET") {
+          const rows = this.sql.exec(
+            "SELECT id, alg, public_key_jwk, sign_count, aaguid, provider, label, created_at, last_used_at FROM passkeys WHERE id = ?",
+            id
+          ).toArray();
+          if (rows.length === 0) return json({ error: "未找到该通行密钥" }, 404);
+          const r = rows[0];
+          return json({
+            passkey: {
+              id: r.id,
+              alg: Number(r.alg),
+              publicKeyJwk: JSON.parse(r.public_key_jwk),
+              signCount: Number(r.sign_count || 0),
+              aaguid: r.aaguid || "",
+              provider: r.provider || "",
+              label: r.label || "",
+              createdAt: r.created_at,
+              lastUsedAt: r.last_used_at || ""
+            }
+          });
+        }
+
+        if (method === "PATCH") {
+          const body = await request.json();
+          const exists = this.sql.exec("SELECT id FROM passkeys WHERE id = ?", id).toArray();
+          if (exists.length === 0) return json({ error: "未找到该通行密钥" }, 404);
+
+          if (typeof body.label === "string") {
+            const label = body.label.trim().slice(0, 48);
+            if (!label) return json({ error: "备注名称不能为空" }, 400);
+            this.sql.exec("UPDATE passkeys SET label = ? WHERE id = ?", label, id);
+          }
+          if (Number.isFinite(Number(body.signCount))) {
+            this.sql.exec(
+              "UPDATE passkeys SET sign_count = ?, last_used_at = ? WHERE id = ?",
+              Number(body.signCount),
+              new Date(now).toISOString(),
+              id
+            );
+          }
+          return json({ ok: true });
+        }
+
+        if (method === "DELETE") {
+          const exists = this.sql.exec("SELECT id FROM passkeys WHERE id = ?", id).toArray();
+          if (exists.length === 0) return json({ error: "未找到该通行密钥" }, 404);
+          this.sql.exec("DELETE FROM passkeys WHERE id = ?", id);
+          return json({ ok: true });
+        }
+      }
+
+      // 5. 创建一次性 challenge
+      if (path === "/challenges" && method === "POST") {
+        this.sql.exec("DELETE FROM challenges WHERE expires_at <= ?", now);
+        const body = await request.json();
+        const challenge = String(body.challenge || "").trim();
+        const kind = body.kind === "register" ? "register" : "login";
+        if (!challenge) return json({ error: "缺少 challenge" }, 400);
+        this.sql.exec(
+          "INSERT OR REPLACE INTO challenges (challenge, kind, expires_at) VALUES (?, ?, ?)",
+          challenge,
+          kind,
+          now + CHALLENGE_TTL_MS
+        );
+        return json({ ok: true }, 201);
+      }
+
+      // 6. 原子消费 challenge（验证即删）
+      if (path === "/challenges/consume" && method === "POST") {
+        this.sql.exec("DELETE FROM challenges WHERE expires_at <= ?", now);
+        const body = await request.json();
+        const challenge = String(body.challenge || "").trim();
+        const kind = body.kind === "register" ? "register" : "login";
+        const rows = this.sql.exec(
+          "SELECT challenge FROM challenges WHERE challenge = ? AND kind = ? AND expires_at > ?",
+          challenge,
+          kind,
+          now
+        ).toArray();
+        if (rows.length === 0) {
+          return json({ valid: false }, 200);
+        }
+        this.sql.exec("DELETE FROM challenges WHERE challenge = ?", challenge);
+        return json({ valid: true }, 200);
+      }
+
+      // 7. 密码登录防爆破检查与记录
+      if (path === "/login-attempts/check" && method === "POST") {
+        const body = await request.json();
+        const ip = String(body.ip || "unknown").slice(0, 80);
+        const rows = this.sql.exec(
+          "SELECT fail_count, locked_until, updated_at FROM login_attempts WHERE ip = ?",
+          ip
+        ).toArray();
+        if (rows.length === 0) return json({ locked: false, retryAfter: 0 });
+        const row = rows[0];
+        if (Number(row.locked_until) > now) {
+          return json({
+            locked: true,
+            retryAfter: Math.ceil((Number(row.locked_until) - now) / 1000)
+          });
+        }
+        return json({ locked: false, retryAfter: 0 });
+      }
+
+      if (path === "/login-attempts/fail" && method === "POST") {
+        const body = await request.json();
+        const ip = String(body.ip || "unknown").slice(0, 80);
+        const rows = this.sql.exec(
+          "SELECT fail_count, updated_at FROM login_attempts WHERE ip = ?",
+          ip
+        ).toArray();
+        let nextFails = 1;
+        if (rows.length > 0 && now - Number(rows[0].updated_at || 0) <= LOGIN_WINDOW_MS) {
+          nextFails = Number(rows[0].fail_count || 0) + 1;
+        }
+        const lockedUntil = nextFails >= MAX_LOGIN_FAILS ? now + LOGIN_LOCK_MS : 0;
+        this.sql.exec(
+          `INSERT OR REPLACE INTO login_attempts (ip, fail_count, locked_until, updated_at)
+           VALUES (?, ?, ?, ?)`,
+          ip,
+          nextFails,
+          lockedUntil,
+          now
+        );
+        return json({
+          failCount: nextFails,
+          locked: lockedUntil > now,
+          retryAfter: lockedUntil > now ? Math.ceil((lockedUntil - now) / 1000) : 0
+        });
+      }
+
+      if (path === "/login-attempts/clear" && method === "POST") {
+        const body = await request.json();
+        const ip = String(body.ip || "unknown").slice(0, 80);
+        this.sql.exec("DELETE FROM login_attempts WHERE ip = ?", ip);
+        return json({ ok: true });
+      }
+
+      return json({ error: "not_found" }, 404);
+    } catch (err) {
+      console.error("NavAuthStore error:", err);
+      return json({ error: "store_error" }, 500);
+    }
+  }
+}
+
+function json(body, status = 200) {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { "Content-Type": "application/json; charset=utf-8" }
+  });
+}

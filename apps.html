@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="fuyu-ui" content="20261224-apps-v4">
+<meta name="fuyu-ui" content="20261224-apps-v5">
 <title>浮屿 · 书签导航</title>
 <link rel="icon" href="https://monitor.o-ous.com/fuyu/20261218/favicon-32x32.png">
 <script>
@@ -1621,6 +1621,101 @@ footer a:hover { color: var(--gold); }
   font-size: 12.5px;
 }
 
+/* 通行密钥与安全门禁面板 */
+.passkey-panel {
+  border-top: 1px solid var(--hair);
+  padding-top: 14px;
+  margin-top: 14px;
+}
+.passkey-panel-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.passkey-panel-head h4 {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink);
+}
+.passkey-panel-head span {
+  font-size: 12px;
+  color: var(--ink-mute);
+}
+.passkey-add-form {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.passkey-add-form input {
+  flex: 1;
+  min-width: 0;
+  padding: 8px 11px;
+  border-radius: 10px;
+  border: 1px solid var(--hair);
+  background: var(--paper-wash);
+  color: var(--ink);
+  font-size: 13.5px;
+}
+.passkey-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 220px;
+  overflow-y: auto;
+}
+.passkey-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 11px;
+  border-radius: 11px;
+  border: 1px solid var(--hair);
+  background: var(--paper-wash);
+}
+.passkey-meta {
+  min-width: 0;
+  flex: 1;
+}
+.passkey-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--ink);
+}
+.passkey-badge {
+  font-size: 11px;
+  font-weight: 500;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--jade) 14%, transparent);
+  color: var(--jade);
+}
+.passkey-sub {
+  font-size: 11.5px;
+  color: var(--ink-mute);
+  margin-top: 2px;
+}
+.passkey-actions {
+  display: flex;
+  gap: 6px;
+  flex-shrink: 0;
+}
+.passkey-empty {
+  font-size: 12.5px;
+  color: var(--ink-mute);
+  padding: 12px;
+  border-radius: 10px;
+  border: 1px dashed var(--hair);
+  text-align: center;
+  line-height: 1.6;
+}
+
 /* ==================== 响应式适配 ==================== */
 @media (max-width: 1120px) {
   .frequent-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
@@ -1890,7 +1985,7 @@ footer a:hover { color: var(--gold); }
   </div>
 </div>
 
-<!-- 云端同步与配对弹窗 -->
+<!-- 云端同步与通行密钥弹窗 -->
 <div class="modal-backdrop" id="syncModal" hidden>
   <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="syncModalTitle">
     <div class="modal-head">
@@ -1899,6 +1994,32 @@ footer a:hover { color: var(--gold); }
     </div>
     <p id="syncModalStatus" style="margin:0 0 14px;font-size:14px;color:var(--ink);"></p>
 
+    <!-- 托管站模式（nav.o-ous.com）：免 2FA 直接云同步 + 通行密钥管理 + 退出登录 -->
+    <div id="managedAuthSection" hidden>
+      <div class="passkey-panel" style="border-top:none;padding-top:0;margin-top:0;">
+        <div class="passkey-panel-head">
+          <h4>通行密钥（1Password / 指纹 / 面容）</h4>
+          <span id="passkeyDomainHint"></span>
+        </div>
+        <p class="field-hint" style="margin:0 0 10px;">
+          绑定后下次打开直接按指纹或 1Password 一键进入，告别密码与验证码；支持同时绑定多台设备。
+        </p>
+        <form class="passkey-add-form" id="passkeyRegisterForm">
+          <input type="text" id="passkeyLabelInput" maxlength="48" placeholder="备注（可留空，如 1Password / 电脑指纹）">
+          <button type="submit" class="btn btn-primary" id="passkeyRegisterBtn">+ 绑定通行密钥</button>
+        </form>
+        <div class="form-error" id="passkeyError" hidden></div>
+        <div class="passkey-list" id="passkeyList"></div>
+      </div>
+
+      <div class="modal-foot" style="margin-top:16px;">
+        <button type="button" class="btn btn-danger spacer" id="managedLogoutBtn">退出登录</button>
+        <button type="button" class="btn btn-ghost" id="managedSyncNowBtn">立即同步</button>
+        <button type="button" class="btn btn-primary" data-close-modal>完成</button>
+      </div>
+    </div>
+
+    <!-- 传统模式（GitHub Pages 备用页）：兼容 2FA 配对 -->
     <form id="syncForm" novalidate>
       <div class="field" id="syncCredField">
         <label id="syncCredLabel" for="syncCredInput">Google Authenticator 六位验证码</label>
@@ -1941,9 +2062,19 @@ footer a:hover { color: var(--gold); }
   const SITE_MODEL_VERSION_KEY = "tabliss-shortcuts-site-model-version";
   const SITE_MODEL_VERSION = 3;
   const SYNC_ENDPOINT = "https://tablissng-sync.o-ous.workers.dev/sync";
+  const MANAGED_SYNC_ENDPOINT = "/api/sync";
   const PAIRING_ENDPOINT = new URL("./pair", SYNC_ENDPOINT).href;
   const DEVICE_REVOKE_ENDPOINT = new URL("./pair/device", SYNC_ENDPOINT).href;
   const DEVICE_TOKEN_RE = /^dt_[A-Za-z0-9_-]{32,128}$/;
+
+  function isManagedAuthOrigin() {
+    try {
+      const host = String(location.hostname || "").toLowerCase();
+      return host === "nav.o-ous.com" || host === "fuyu-nav.o-ous.workers.dev";
+    } catch {
+      return false;
+    }
+  }
 
   /* 本页专属本机偏好（不写入云同步密文，零污染） */
   const CLICK_STATS_KEY = "fuyu-apps-click-stats-v1";
@@ -2250,6 +2381,7 @@ footer a:hover { color: var(--gold); }
      3. 运行时状态
      ============================================================ */
   let groups = [];
+  let groupsUpdatedAt = "";
   let customSites = [];
   let groupOrderState = {};
   let trashEntries = [];
@@ -2264,6 +2396,8 @@ footer a:hover { color: var(--gold); }
   let syncInFlight = false;
   let syncTimer = null;
   let useRecoveryMode = false;
+  let managedAuthMode = isManagedAuthOrigin();
+  let managedPasskeyCount = -1;
   let toastTimer = null;
   let toastActionHandler = null;
 
@@ -2567,16 +2701,19 @@ footer a:hover { color: var(--gold); }
           .filter(g => g && typeof g.id === "string" && g.id.trim())
           .map(g => ({
             id: g.id.slice(0, 50),
-            label: resolveGroupLabel(g.id, g.label)
+            label: resolveGroupLabel(g.id, g.label),
+            updatedAt: typeof g.updatedAt === "string" ? g.updatedAt : ""
           }));
       } else {
         groups = [];
       }
+      groupsUpdatedAt = readSyncMeta().groupsUpdatedAt || "";
       ensureGroupsCoverSites();
     } else {
       /* 首次纯净访问：直接给用户 6 大清晰分类 + 68 款去重站点 */
       const nowIso = new Date().toISOString();
-      groups = FUYU_DEFAULT_GROUPS.map(g => ({ id: g.id, label: g.label }));
+      groups = FUYU_DEFAULT_GROUPS.map(g => ({ id: g.id, label: g.label, updatedAt: nowIso }));
+      groupsUpdatedAt = "";
       customSites = PRESET_SITES.map(s => ({ ...s, updatedAt: nowIso }));
       groupOrderState = buildGroupOrderFromCurrent(nowIso);
     }
@@ -2628,6 +2765,20 @@ footer a:hover { color: var(--gold); }
     });
   }
 
+  function markGroupsChanged(touchedGroupId = "") {
+    const nowIso = new Date().toISOString();
+    groupsUpdatedAt = nowIso;
+    if (touchedGroupId) {
+      const target = groups.find(g => g.id === touchedGroupId);
+      if (target) target.updatedAt = nowIso;
+    } else {
+      groups.forEach(g => { if (!g.updatedAt) g.updatedAt = nowIso; });
+    }
+    const meta = readSyncMeta();
+    meta.groupsUpdatedAt = nowIso;
+    writeSyncMeta(meta);
+  }
+
   function persistLocal({ dirty = true } = {}) {
     writeJsonStorage(CUSTOM_SITES_STORAGE_KEY, customSites);
     writeJsonStorage(GROUPS_STORAGE_KEY, groups);
@@ -2638,6 +2789,7 @@ footer a:hover { color: var(--gold); }
     if (dirty) {
       const meta = readSyncMeta();
       meta.dirty = true;
+      if (groupsUpdatedAt) meta.groupsUpdatedAt = groupsUpdatedAt;
       writeSyncMeta(meta);
       scheduleCloudSync();
     }
@@ -2800,7 +2952,8 @@ footer a:hover { color: var(--gold); }
     return {
       revision: typeof raw?.revision === "string" ? raw.revision : "",
       dirty: Boolean(raw?.dirty),
-      lastSyncedAt: typeof raw?.lastSyncedAt === "string" ? raw.lastSyncedAt : ""
+      lastSyncedAt: typeof raw?.lastSyncedAt === "string" ? raw.lastSyncedAt : "",
+      groupsUpdatedAt: typeof raw?.groupsUpdatedAt === "string" ? raw.groupsUpdatedAt : ""
     };
   }
 
@@ -2815,27 +2968,57 @@ footer a:hover { color: var(--gold); }
     if (label) label.textContent = text;
   }
 
+  function updateManagedSyncedPill() {
+    if (managedAuthMode && managedPasskeyCount === 0) {
+      setSyncPill("synced", "已同步 · 绑指纹");
+    } else {
+      setSyncPill("synced", "云端已同步");
+    }
+  }
+
+  function canCloudSync() {
+    return managedAuthMode || Boolean(getSyncToken());
+  }
+
   function buildCurrentSyncDoc() {
     const Model = window.TablissSyncModel;
+    const nowIso = new Date().toISOString();
+    const cleanGroups = groups.map(g => ({
+      id: String(g.id || "").slice(0, 50),
+      label: String(g.label || g.id || "").slice(0, 40),
+      updatedAt: g.updatedAt || groupsUpdatedAt || nowIso
+    }));
     return {
       modelVersion: SITE_MODEL_VERSION,
       customSites: Model ? Model.normaliseSiteList(customSites) : customSites,
       iconOverrides: Model ? Model.normaliseIconOverrides(iconOverrides) : iconOverrides,
       groupOrder: Model ? Model.normaliseGroupOrder(groupOrderState) : groupOrderState,
+      groups: Model && Model.normaliseGroups ? Model.normaliseGroups(cleanGroups, nowIso) : cleanGroups,
+      groupsUpdatedAt: groupsUpdatedAt || nowIso,
       trash: Model ? Model.normaliseTrashEntries(trashEntries) : trashEntries
     };
   }
 
   async function syncFetch(method, token, body) {
-    const resp = await fetch(SYNC_ENDPOINT, {
+    const endpoint = managedAuthMode ? MANAGED_SYNC_ENDPOINT : SYNC_ENDPOINT;
+    const headers = {};
+    if (!managedAuthMode && token) {
+      headers.Authorization = `Bearer ${token}`;
+    }
+    if (body) {
+      headers["Content-Type"] = "application/json";
+    }
+    const resp = await fetch(endpoint, {
       method,
-      headers: {
-        Authorization: `Bearer ${token}`,
-        ...(body ? { "Content-Type": "application/json" } : {})
-      },
+      headers,
       cache: "no-store",
+      credentials: managedAuthMode ? "same-origin" : "omit",
       body: body ? JSON.stringify(body) : undefined
     });
+    if (managedAuthMode && resp.status === 401) {
+      location.replace("/");
+      throw Object.assign(new Error("登录状态已过期，请重新验证"), { status: 401 });
+    }
     const data = await resp.json().catch(() => ({}));
     if (!resp.ok) {
       const msg = resp.status === 401
@@ -2858,19 +3041,28 @@ footer a:hover { color: var(--gold); }
     iconOverrides = norm.iconOverrides || {};
     groupOrderState = norm.groupOrder || {};
     trashEntries = norm.trash || [];
+    if (Array.isArray(norm.groups) && norm.groups.length > 0) {
+      groups = norm.groups.map(g => ({
+        id: g.id,
+        label: resolveGroupLabel(g.id, g.label),
+        updatedAt: g.updatedAt || ""
+      }));
+      groupsUpdatedAt = norm.groupsUpdatedAt || norm.updatedAt || "";
+    }
     ensureGroupsCoverSites();
     persistLocal({ dirty: false });
     const meta = readSyncMeta();
     meta.revision = typeof revision === "string" ? revision : meta.revision;
     meta.dirty = false;
     meta.lastSyncedAt = new Date().toISOString();
+    if (groupsUpdatedAt) meta.groupsUpdatedAt = groupsUpdatedAt;
     writeSyncMeta(meta);
     renderAll();
   }
 
   async function pullCloudSync({ notify = false } = {}) {
     const token = getSyncToken();
-    if (!token || syncInFlight) return false;
+    if ((!managedAuthMode && !token) || syncInFlight) return false;
     syncInFlight = true;
     setSyncPill("syncing", "同步中…");
     try {
@@ -2891,11 +3083,11 @@ footer a:hover { color: var(--gold); }
         meta.lastSyncedAt = new Date().toISOString();
         writeSyncMeta(meta);
       }
-      setSyncPill("synced", "云端已同步");
+      updateManagedSyncedPill();
       if (notify) showToast("已从云端拉取最新书签");
       return true;
     } catch (err) {
-      setSyncPill("error", err.status === 401 ? "同步需重配" : "同步离线");
+      setSyncPill("error", err.status === 401 ? "需要验证" : "同步离线");
       if (notify) showToast(err.message || "拉取同步失败");
       return false;
     } finally {
@@ -2905,7 +3097,7 @@ footer a:hover { color: var(--gold); }
 
   async function pushCloudSync({ notify = false } = {}) {
     const token = getSyncToken();
-    if (!token || syncInFlight) return false;
+    if ((!managedAuthMode && !token) || syncInFlight) return false;
     syncInFlight = true;
     setSyncPill("syncing", "上传中…");
     try {
@@ -2932,11 +3124,11 @@ footer a:hover { color: var(--gold); }
       nextMeta.dirty = false;
       nextMeta.lastSyncedAt = new Date().toISOString();
       writeSyncMeta(nextMeta);
-      setSyncPill("synced", "云端已同步");
+      updateManagedSyncedPill();
       if (notify) showToast("已加密同步至云端");
       return true;
     } catch (err) {
-      setSyncPill("error", err.status === 401 ? "同步需重配" : "待重试同步");
+      setSyncPill("error", err.status === 401 ? "需要验证" : "待重试同步");
       if (notify) showToast(err.message || "上传同步失败");
       return false;
     } finally {
@@ -2945,9 +3137,9 @@ footer a:hover { color: var(--gold); }
   }
 
   function scheduleCloudSync() {
-    if (!getSyncToken()) return;
+    if (!canCloudSync()) return;
     clearTimeout(syncTimer);
-    syncTimer = setTimeout(() => { pushCloudSync(); }, 1200);
+    syncTimer = setTimeout(() => { pushCloudSync(); }, 1000);
   }
 
   async function requestDeviceToken(code) {
@@ -3615,7 +3807,8 @@ footer a:hover { color: var(--gold); }
       const res = reorderGroupsList(groups, groupObj.id, targetGroupsIdx);
       if (res.changed) {
         groups = res.groups;
-        persistLocal({ dirty: false });
+        markGroupsChanged();
+        persistLocal({ dirty: true });
         renderAll();
         showToast(`已调整「${groupObj.label}」分组顺序`);
       } else {
@@ -3962,7 +4155,8 @@ footer a:hover { color: var(--gold); }
         const next = inp.value.trim().slice(0, 30);
         if (next) {
           g.label = next;
-          persistLocal({ dirty: false });
+          markGroupsChanged(g.id);
+          persistLocal({ dirty: true });
           renderAll();
         } else {
           inp.value = g.label;
@@ -4004,7 +4198,8 @@ footer a:hover { color: var(--gold); }
           const res = reorderGroupsList(groups, g.id, targetIdx);
           if (res.changed) {
             groups = res.groups;
-            persistLocal({ dirty: false });
+            markGroupsChanged();
+            persistLocal({ dirty: true });
             renderGroupManageList();
             renderAll();
           }
@@ -4018,7 +4213,8 @@ footer a:hover { color: var(--gold); }
       row.querySelector("[data-up]").addEventListener("click", () => {
         if (idx === 0) return;
         [groups[idx - 1], groups[idx]] = [groups[idx], groups[idx - 1]];
-        persistLocal({ dirty: false });
+        markGroupsChanged();
+        persistLocal({ dirty: true });
         renderGroupManageList();
         renderAll();
       });
@@ -4026,7 +4222,8 @@ footer a:hover { color: var(--gold); }
       row.querySelector("[data-down]").addEventListener("click", () => {
         if (idx >= groups.length - 1) return;
         [groups[idx + 1], groups[idx]] = [groups[idx], groups[idx + 1]];
-        persistLocal({ dirty: false });
+        markGroupsChanged();
+        persistLocal({ dirty: true });
         renderGroupManageList();
         renderAll();
       });
@@ -4047,7 +4244,8 @@ footer a:hover { color: var(--gold); }
         groups.splice(idx, 1);
         if (activeTab === g.id) activeTab = "all";
         groupOrderState = buildGroupOrderFromCurrent(nowIso);
-        persistLocal({ dirty: count > 0 });
+        markGroupsChanged();
+        persistLocal({ dirty: true });
         renderGroupManageList();
         renderAll();
       });
@@ -4123,16 +4321,204 @@ footer a:hover { color: var(--gold); }
     groupOrderState = buildGroupOrderFromCurrent(nowIso);
     activeTab = "all";
     writeJsonStorage(REORG_DISMISSED_KEY, false);
+    markGroupsChanged();
     persistLocal({ dirty: true });
     closeAllModals();
     renderAll();
     showToast(`已整理为 ${groups.length} 大类，清理重复 ${plan.removedDuplicates.length} 项`);
   }
 
+  function b64uToArrayBuffer(b64u) {
+    const norm = String(b64u || "").replace(/-/g, "+").replace(/_/g, "/");
+    const pad = (4 - (norm.length % 4)) % 4;
+    const bin = atob(norm + "=".repeat(pad));
+    const out = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+    return out.buffer;
+  }
+
+  function arrayBufferToB64u(buf) {
+    const bytes = new Uint8Array(buf);
+    let bin = "";
+    for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+    return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
+  }
+
+  async function refreshPasskeyList() {
+    const listEl = document.getElementById("passkeyList");
+    const errEl = document.getElementById("passkeyError");
+    if (!listEl) return;
+    if (errEl) errEl.hidden = true;
+    listEl.innerHTML = `<div class="passkey-empty">正在读取已绑定通行密钥…</div>`;
+    try {
+      const resp = await fetch("/api/auth/passkeys", { credentials: "same-origin", cache: "no-store" });
+      if (resp.status === 401) { location.replace("/"); return; }
+      const data = await resp.json().catch(() => ({ passkeys: [] }));
+      const list = Array.isArray(data.passkeys) ? data.passkeys : [];
+      managedPasskeyCount = list.length;
+      updateManagedSyncedPill();
+
+      if (list.length === 0) {
+        listEl.innerHTML = `<div class="passkey-empty">尚未绑定通行密钥。点击上方「+ 绑定通行密钥」，即可用 1Password、Windows Hello 指纹或面容 ID 一键进入。</div>`;
+        return;
+      }
+
+      listEl.innerHTML = "";
+      list.forEach(item => {
+        const row = document.createElement("div");
+        row.className = "passkey-row";
+        const usedText = item.lastUsedAt
+          ? `最近使用：${formatRelativeTime(item.lastUsedAt)}`
+          : `绑定于：${formatRelativeTime(item.createdAt)}`;
+        const providerBadge = item.provider ? `<span class="passkey-badge">${escapeHtml(item.provider)}</span>` : "";
+        row.innerHTML = `
+          <div class="passkey-meta">
+            <div class="passkey-title"><span>${escapeHtml(item.label || item.provider || "通行密钥")}</span>${providerBadge}</div>
+            <div class="passkey-sub">${escapeHtml(usedText)}</div>
+          </div>
+          <div class="passkey-actions">
+            <button type="button" class="btn btn-ghost" style="padding:5px 9px;font-size:12px;" data-rename>改名</button>
+            <button type="button" class="btn btn-danger" style="padding:5px 9px;font-size:12px;" data-remove>解绑</button>
+          </div>
+        `;
+
+        row.querySelector("[data-rename]").addEventListener("click", async () => {
+          const next = prompt("修改通行密钥备注名称：", item.label || item.provider || "");
+          if (!next || !next.trim()) return;
+          const r = await fetch(`/api/auth/passkeys/${encodeURIComponent(item.id)}`, {
+            method: "PATCH",
+            credentials: "same-origin",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ label: next.trim().slice(0, 48) })
+          });
+          if (r.ok) {
+            showToast("已更新通行密钥备注");
+            refreshPasskeyList();
+          } else {
+            const d = await r.json().catch(() => ({}));
+            showToast(d.error || "修改失败");
+          }
+        });
+
+        row.querySelector("[data-remove]").addEventListener("click", async () => {
+          if (!confirm(`确定解绑「${item.label || "此通行密钥"}」吗？解绑后仍可使用其他通行密钥或备用密码登录。`)) return;
+          const r = await fetch(`/api/auth/passkeys/${encodeURIComponent(item.id)}`, {
+            method: "DELETE",
+            credentials: "same-origin"
+          });
+          if (r.ok) {
+            showToast("已解绑通行密钥");
+            refreshPasskeyList();
+          } else {
+            const d = await r.json().catch(() => ({}));
+            showToast(d.error || "解绑失败");
+          }
+        });
+
+        listEl.appendChild(row);
+      });
+    } catch {
+      listEl.innerHTML = `<div class="passkey-empty">读取通行密钥列表失败，请稍后重试。</div>`;
+    }
+  }
+
+  async function registerNewPasskey(e) {
+    e.preventDefault();
+    const errEl = document.getElementById("passkeyError");
+    const btn = document.getElementById("passkeyRegisterBtn");
+    const inp = document.getElementById("passkeyLabelInput");
+    errEl.hidden = true;
+    if (!window.PublicKeyCredential) {
+      errEl.textContent = "当前浏览器不支持通行密钥（WebAuthn）";
+      errEl.hidden = false;
+      return;
+    }
+    btn.disabled = true;
+    try {
+      const optRes = await fetch("/api/auth/passkeys/register/options", {
+        method: "POST",
+        credentials: "same-origin"
+      });
+      if (optRes.status === 401) { location.replace("/"); return; }
+      const opts = await optRes.json().catch(() => ({}));
+      if (!optRes.ok) throw new Error(opts.error || "无法发起绑定");
+
+      const cred = await navigator.credentials.create({
+        publicKey: {
+          challenge: b64uToArrayBuffer(opts.challenge),
+          rp: opts.rp,
+          user: {
+            id: b64uToArrayBuffer(opts.user.id),
+            name: opts.user.name,
+            displayName: opts.user.displayName
+          },
+          pubKeyCredParams: opts.pubKeyCredParams,
+          timeout: opts.timeout || 60000,
+          attestation: opts.attestation || "none",
+          authenticatorSelection: opts.authenticatorSelection,
+          excludeCredentials: (opts.excludeCredentials || []).map(c => ({
+            type: "public-key",
+            id: b64uToArrayBuffer(c.id)
+          }))
+        }
+      });
+      if (!cred) throw new Error("未收到通行密钥响应");
+
+      const verifyRes = await fetch("/api/auth/passkeys/register/verify", {
+        method: "POST",
+        credentials: "same-origin",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          id: cred.id,
+          label: (inp?.value || "").trim().slice(0, 48),
+          response: {
+            clientDataJSON: arrayBufferToB64u(cred.response.clientDataJSON),
+            attestationObject: arrayBufferToB64u(cred.response.attestationObject)
+          }
+        })
+      });
+      const verified = await verifyRes.json().catch(() => ({}));
+      if (!verifyRes.ok) throw new Error(verified.error || "绑定校验失败");
+
+      if (inp) inp.value = "";
+      showToast(`已绑定通行密钥「${verified.passkey?.label || "新设备"}」`);
+      await refreshPasskeyList();
+    } catch (err) {
+      if (err && err.name === "NotAllowedError") {
+        errEl.textContent = "已取消通行密钥绑定，可随时重试";
+      } else {
+        errEl.textContent = err?.message || "绑定通行密钥失败";
+      }
+      errEl.hidden = false;
+    } finally {
+      btn.disabled = false;
+    }
+  }
+
   function openSyncModal() {
-    const token = getSyncToken();
     const meta = readSyncMeta();
     const statusEl = document.getElementById("syncModalStatus");
+    const titleEl = document.getElementById("syncModalTitle");
+    const managedSec = document.getElementById("managedAuthSection");
+    const legacyForm = document.getElementById("syncForm");
+
+    if (managedAuthMode) {
+      titleEl.textContent = "安全与云端同步";
+      const last = meta.lastSyncedAt ? `（上次同步：${formatRelativeTime(meta.lastSyncedAt)}）` : "";
+      statusEl.textContent = `已通过私人门禁登录，所有书签与分组修改自动实时上传云端 ${last}`;
+      managedSec.hidden = false;
+      legacyForm.hidden = true;
+      const domainHint = document.getElementById("passkeyDomainHint");
+      if (domainHint) domainHint.textContent = `绑定域名：${location.hostname}`;
+      refreshPasskeyList();
+      openModal("syncModal");
+      return;
+    }
+
+    titleEl.textContent = "云端加密同步";
+    managedSec.hidden = true;
+    legacyForm.hidden = false;
+    const token = getSyncToken();
     const credField = document.getElementById("syncCredField");
     const modeToggle = document.getElementById("syncModeToggle");
     const unlinkBtn = document.getElementById("syncUnlinkBtn");
@@ -4312,9 +4698,10 @@ footer a:hover { color: var(--gold); }
         return;
       }
       const id = "grp_" + Date.now().toString(36);
-      groups.push({ id, label: name });
+      groups.push({ id, label: name, updatedAt: new Date().toISOString() });
       inp.value = "";
-      persistLocal({ dirty: false });
+      markGroupsChanged(id);
+      persistLocal({ dirty: true });
       renderGroupManageList();
       renderAll();
       showToast(`已新建分组「${name}」`);
@@ -4327,7 +4714,8 @@ footer a:hover { color: var(--gold); }
       if (!groups.some(g => g.id === activeTab) && activeTab !== "all" && activeTab !== "rank") {
         activeTab = "all";
       }
-      persistLocal({ dirty: false });
+      markGroupsChanged();
+      persistLocal({ dirty: true });
       renderGroupManageList();
       renderAll();
       showToast(`已清理 ${res.removed.length} 个空分组`);
@@ -4390,6 +4778,22 @@ footer a:hover { color: var(--gold); }
       showToast("已停用本机云同步");
     });
 
+    /* 托管站通行密钥与退出登录 */
+    document.getElementById("passkeyRegisterForm").addEventListener("submit", registerNewPasskey);
+    document.getElementById("managedSyncNowBtn").addEventListener("click", async () => {
+      const meta = readSyncMeta();
+      if (meta.dirty) await pushCloudSync({ notify: true });
+      else await pullCloudSync({ notify: true });
+      openSyncModal();
+    });
+    document.getElementById("managedLogoutBtn").addEventListener("click", async () => {
+      if (!confirm("确定退出当前登录吗？退出后需要用通行密钥或管理密码重新解锁。")) return;
+      try {
+        await fetch("/api/auth/logout", { method: "POST", credentials: "same-origin" });
+      } catch {}
+      location.replace("/");
+    });
+
     document.getElementById("toastAction").addEventListener("click", () => {
       if (typeof toastActionHandler === "function") toastActionHandler();
       document.getElementById("toast").classList.remove("show");
@@ -4417,8 +4821,22 @@ footer a:hover { color: var(--gold); }
   bindEvents();
   renderAll();
 
-  /* 自动继承已配对凭证并静默同步 */
-  if (getSyncToken()) {
+  /* 自动拉取云端同步（托管站免 2FA 自动直连；旧页沿用已配对凭证） */
+  if (managedAuthMode) {
+    fetch("/api/auth/status", { credentials: "same-origin", cache: "no-store" })
+      .then(r => r.json())
+      .then(st => {
+        if (st && typeof st.passkeyCount === "number") {
+          managedPasskeyCount = st.passkeyCount;
+        }
+      })
+      .catch(() => {})
+      .finally(() => {
+        const meta = readSyncMeta();
+        if (meta.dirty) pushCloudSync();
+        else pullCloudSync();
+      });
+  } else if (getSyncToken()) {
     const meta = readSyncMeta();
     if (meta.dirty) pushCloudSync();
     else pullCloudSync();

@@ -28,7 +28,7 @@
 > 📌 **填写原则（写“最近同步摘要”，不写长期固定事实）**：本节只写**本次同步的验证方式与结论**，严禁写入会随时间漂移的固定数字或状态。这类内容一律留在项目唯一事实源 `PROJECT_STATE.md` 中，本文件只保留指向它的指针，避免同步单自身过期。
 
 - **项目唯一事实源**：[`PROJECT_STATE.md`](PROJECT_STATE.md)（已包含完整六大核心支柱）
-- **2026-12-24 阶段增量验收 (`apps.html v4` + `nav.o-ous.com`)**：在 `v3` 补齐「本地服务」分组与端口感知去重基础上，`v4` 正式升级为「浮屿导航」独立书签导航页，新增卡片组内/跨组长按拖拽排序与分组标题左侧长按拖拽重排，重构单滚动条「管理分组」弹窗（支持行内新建、拖拽排序、一键清理空分组，高级整理工具折叠收纳），并通过 Cloudflare Workers Static Assets (`fuyu-nav`) 上线自有子域名 `https://nav.o-ous.com/`，同步扩展 `tablissng-sync` Worker 支持双来源 CORS 白名单（旧 GitHub Pages 入口继续并行兼容）。全套单元测试通过，线上 HTTPS、多来源 CORS 鉴权与无头 Edge 真实页面渲染/弹窗交互均已验证；主力 Edge 首次在 `nav.o-ous.com` 输入 TOTP 六位码配对与真机拖拽手感标为待核实。
+- **2026-12-24 阶段增量验收 (`apps.html v5` + `nav.o-ous.com` 私人门禁与通行密钥)**：在 `v4` 长按拖拽排序与新版「管理分组」基础上，`v5` 为独立站 `https://nav.o-ous.com/` 落地整站边缘私人门禁（`fuyu-nav` Worker + SQLite Durable Object `NavAuthStore` + Service Binding 直连 `tablissng-sync`），支持 **Passkey 通行密钥（1Password / Windows Hello / Apple 密码）优先 + PBKDF2 管理密码兜底**，未登录彻底拦在锁屏页，登录一次签发 90 天自动续期 `HttpOnly` 会话后彻底免 2FA 自动读写云端；同步将「分组中文名与顺序」纳入加密云同步（兼容旧客户端）。全套单元测试通过，线上 10 项端到端验证及无头 Edge 真实登录拉取 87 项书签与 8 个中文分组均已通过；主力 Edge 真机首次绑定 1Password/指纹通行密钥与拖拽手感标为待核实。
 
 ---
 

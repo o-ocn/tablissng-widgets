@@ -371,6 +371,11 @@ function validateSyncDocument(value) {
   if (version >= 3) {
     document.groupOrder = validateGroupOrder(value.groupOrder);
     document.trash = validateTrash(value.trash);
+
+    if (Array.isArray(value.groups)) {
+      document.groups = validateGroups(value.groups);
+      document.groupsUpdatedAt = normaliseTimestamp(value.groupsUpdatedAt) || document.updatedAt;
+    }
   }
 
   if (encoder.encode(JSON.stringify(document)).length > 750_000) {
@@ -441,6 +446,37 @@ function validateGroupOrder(value) {
   }
 
   return order;
+}
+
+function validateGroups(value) {
+  if (!Array.isArray(value)) {
+    return [];
+  }
+
+  const seen = new Set();
+  const groups = [];
+
+  for (const item of value.slice(0, 60)) {
+    if (!item || typeof item !== "object") {
+      continue;
+    }
+
+    const id = String(item.id || "").trim().slice(0, 50);
+    const label = String(item.label || "").trim().slice(0, 40);
+
+    if (!id || !label || seen.has(id)) {
+      continue;
+    }
+
+    seen.add(id);
+    groups.push({
+      id,
+      label,
+      updatedAt: normaliseTimestamp(item.updatedAt),
+    });
+  }
+
+  return groups;
 }
 
 function validateTrash(value) {
@@ -658,6 +694,22 @@ async function writeWithOptimisticLock(incoming, env) {
 
   if (currentRevision !== expectedRevision) {
     return { status: 409, currentRevision, document };
+  }
+
+  /* 兼容未发送 groups 的旧版客户端：保留云端已保存的分组中文名与顺序 */
+  if (!Array.isArray(incoming.groups) && current?.content) {
+    try {
+      const payload = JSON.parse(decoder.decode(fromBase64(current.content)));
+      const existing = await decryptDocument(payload, env);
+      if (Array.isArray(existing?.groups) && existing.groups.length > 0) {
+        document.groups = validateGroups(existing.groups);
+        if (existing.groupsUpdatedAt) {
+          document.groupsUpdatedAt = normaliseTimestamp(existing.groupsUpdatedAt);
+        }
+      }
+    } catch {
+      /* 忽略旧文件解析失败，不影响主写入流程 */
+    }
   }
 
   const encrypted = await encryptDocument(document, env);
