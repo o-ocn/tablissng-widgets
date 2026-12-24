@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="fuyu-ui" content="20261224-apps-v3">
-<title>浮屿 · 全部应用</title>
+<meta name="fuyu-ui" content="20261224-apps-v4">
+<title>浮屿 · 书签导航</title>
 <link rel="icon" href="https://monitor.o-ous.com/fuyu/20261218/favicon-32x32.png">
 <script>
 (() => {
@@ -746,10 +746,91 @@ main { flex: 1; }
 
 .shelf-title {
   display: flex;
-  align-items: baseline;
-  gap: 12px;
+  align-items: center;
+  gap: 10px;
   margin: 0;
   color: var(--ink);
+  min-width: 0;
+}
+
+.shelf-drag-zone {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 6px 4px 2px;
+  margin-left: -4px;
+  border-radius: 7px;
+  cursor: grab;
+  user-select: none;
+  touch-action: none;
+  transition: background 0.16s ease, color 0.16s ease;
+}
+
+.shelf-drag-zone:hover {
+  background: var(--thin);
+}
+
+.shelf-drag-zone:active {
+  cursor: grabbing;
+}
+
+.shelf-drag-handle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 22px;
+  color: var(--soft);
+  opacity: 0.45;
+  flex: none;
+  transition: opacity 0.16s ease, color 0.16s ease;
+}
+
+.shelf-head:hover .shelf-drag-handle,
+.shelf-drag-zone:hover .shelf-drag-handle,
+.shelf.is-group-pressing .shelf-drag-handle {
+  opacity: 1;
+  color: var(--gold);
+}
+
+.shelf-drag-handle svg {
+  width: 14px;
+  height: 14px;
+  fill: currentColor;
+  stroke: none;
+}
+
+.shelf.is-group-pressing .shelf-drag-zone {
+  background: color-mix(in srgb, var(--gilt) 18%, transparent);
+}
+
+.shelf.is-drop-target {
+  border-radius: 14px;
+  padding: 10px 12px 14px;
+  margin: -10px -12px -14px;
+  background: color-mix(in srgb, var(--gilt) 9%, transparent);
+  outline: 1.5px dashed var(--gilt);
+}
+
+.shelf.is-group-placeholder {
+  border-radius: 12px;
+  border: 1.5px dashed var(--gilt);
+  background: color-mix(in srgb, var(--gilt) 10%, transparent);
+  min-height: 58px;
+  display: flex;
+  align-items: center;
+  padding: 0 18px;
+  color: var(--gold);
+  font: 500 13.5px/1 var(--serif);
+  letter-spacing: 0.08em;
+}
+
+.shelf.is-group-placeholder > * {
+  display: none !important;
+}
+
+.shelf.is-group-placeholder::before {
+  content: attr(data-placeholder-label);
 }
 
 .shelf-num {
@@ -826,6 +907,71 @@ main { flex: 1; }
   border-color: color-mix(in srgb, var(--gilt) 85%, transparent);
   box-shadow: var(--card-shadow-hover);
   transform: translateY(-1px);
+}
+
+.site-card.is-pressing {
+  transform: scale(0.975);
+  border-color: var(--gilt);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--gilt) 26%, transparent);
+}
+
+.site-card.is-drag-placeholder {
+  border: 1.5px dashed var(--gilt);
+  background: color-mix(in srgb, var(--gilt) 11%, transparent);
+  box-shadow: none;
+  transform: none;
+}
+
+.site-card.is-drag-placeholder > * {
+  opacity: 0;
+  pointer-events: none;
+}
+
+body.is-dragging-active,
+body.is-dragging-active * {
+  user-select: none !important;
+  cursor: grabbing !important;
+}
+
+.drag-ghost-card {
+  position: fixed;
+  z-index: 120;
+  pointer-events: none;
+  border-radius: 10px;
+  border: 1.5px solid var(--gilt);
+  background: var(--clear);
+  box-shadow: 0 18px 42px rgba(0, 0, 0, 0.24), 0 0 0 3px color-mix(in srgb, var(--gilt) 20%, transparent);
+  transform: rotate(1deg) scale(1.03);
+  will-change: left, top;
+  opacity: 0.96;
+}
+
+.drag-ghost-card .card-actions {
+  display: none !important;
+}
+
+.drag-ghost-shelf {
+  position: fixed;
+  z-index: 120;
+  pointer-events: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 11px 18px;
+  border-radius: 999px;
+  border: 1.5px solid var(--gilt);
+  background: var(--clear);
+  color: var(--ink);
+  font: 600 15px/1.2 var(--serif);
+  letter-spacing: 0.08em;
+  box-shadow: 0 16px 38px rgba(0, 0, 0, 0.24), 0 0 0 3px color-mix(in srgb, var(--gilt) 20%, transparent);
+  will-change: left, top;
+}
+
+.drag-ghost-shelf small {
+  font: 400 12.5px/1 var(--ui);
+  color: var(--soft);
+  letter-spacing: 0;
 }
 
 .site-card-link {
@@ -1131,16 +1277,23 @@ footer a:hover { color: var(--gold); }
 }
 
 .modal-card {
-  width: min(520px, 100%);
-  max-height: min(86vh, 720px);
+  width: min(560px, 100%);
+  max-height: min(86vh, 760px);
   overflow-y: auto;
-  border-radius: 14px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--gilt) transparent;
+  border-radius: 16px;
   border: 1px solid var(--gilt);
   background: var(--clear);
   color: var(--text);
   box-shadow: 0 24px 64px rgba(0, 0, 0, 0.34);
   padding: 22px 24px;
 }
+
+.modal-card::-webkit-scrollbar { width: 6px; }
+.modal-card::-webkit-scrollbar-track { background: transparent; }
+.modal-card::-webkit-scrollbar-thumb { background: color-mix(in srgb, var(--gilt) 55%, transparent); border-radius: 999px; }
+.modal-card::-webkit-scrollbar-thumb:hover { background: var(--gilt); }
 
 .modal-head {
   display: flex;
@@ -1231,9 +1384,7 @@ footer a:hover { color: var(--gold); }
   display: flex;
   flex-direction: column;
   gap: 8px;
-  margin: 12px 0;
-  max-height: 300px;
-  overflow-y: auto;
+  margin: 10px 0;
 }
 
 .preview-item {
@@ -1242,20 +1393,93 @@ footer a:hover { color: var(--gold); }
   justify-content: space-between;
   gap: 10px;
   padding: 9px 12px;
-  border-radius: 8px;
+  border-radius: 9px;
   border: 1px solid var(--line);
   background: var(--paper);
   font-size: 13.5px;
+}
+
+.add-group-form {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.add-group-form input {
+  flex: 1;
+  min-width: 0;
+  min-height: 38px;
+  padding: 7px 12px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: var(--paper);
+  color: var(--ink);
+  font: 400 14px/1.3 var(--ui);
+}
+
+.add-group-form input:focus {
+  border-color: var(--gold);
+  outline: none;
+}
+
+.group-manage-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 10px;
+  font-size: 13px;
+  color: var(--soft);
 }
 
 .group-manage-row {
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 8px 10px;
-  border-radius: 8px;
+  padding: 7px 10px;
+  border-radius: 10px;
   border: 1px solid var(--line);
   background: var(--paper);
+  transition: border-color 0.16s ease, background 0.16s ease;
+}
+
+.group-manage-row:hover {
+  border-color: color-mix(in srgb, var(--gilt) 75%, transparent);
+}
+
+.group-manage-row.is-empty {
+  border-style: dashed;
+  opacity: 0.86;
+}
+
+.group-manage-row.is-row-dragging {
+  border-color: var(--gilt);
+  background: color-mix(in srgb, var(--gilt) 14%, var(--paper));
+}
+
+.group-row-grip {
+  width: 22px;
+  height: 28px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--soft);
+  cursor: grab;
+  touch-action: none;
+  flex: none;
+  border-radius: 5px;
+}
+
+.group-row-grip:hover {
+  color: var(--gold);
+  background: var(--thin);
+}
+
+.group-row-grip svg {
+  width: 14px;
+  height: 14px;
+  fill: currentColor;
+  stroke: none;
 }
 
 .group-manage-row input {
@@ -1266,12 +1490,98 @@ footer a:hover { color: var(--gold); }
   border-radius: 6px;
   border: 1px solid transparent;
   color: var(--ink);
+  font: 500 14px/1.3 var(--ui);
 }
 
 .group-manage-row input:focus {
   border-color: var(--gold);
   background: var(--clear);
   outline: none;
+}
+
+.group-count-pill {
+  flex: none;
+  padding: 3px 8px;
+  border-radius: 999px;
+  font: 500 11.5px/1.1 var(--ui);
+  font-variant-numeric: tabular-nums;
+  background: color-mix(in srgb, var(--gilt) 14%, transparent);
+  color: var(--soft);
+}
+
+.group-manage-row.is-empty .group-count-pill {
+  background: color-mix(in srgb, var(--danger) 10%, transparent);
+  color: var(--danger);
+}
+
+.group-row-btn {
+  width: 28px;
+  height: 28px;
+  border-radius: 6px;
+  border: 1px solid transparent;
+  color: var(--soft);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 13px;
+  flex: none;
+  transition: all 0.15s ease;
+}
+
+.group-row-btn:hover:not(:disabled) {
+  border-color: var(--line);
+  background: var(--clear);
+  color: var(--gold);
+}
+
+.group-row-btn.del:hover:not(:disabled) {
+  border-color: color-mix(in srgb, var(--danger) 40%, transparent);
+  color: var(--danger);
+}
+
+.group-row-btn:disabled {
+  opacity: 0.3;
+  cursor: not-allowed;
+}
+
+.modal-advanced {
+  margin-top: 16px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+
+.modal-advanced summary {
+  list-style: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  cursor: pointer;
+  font-size: 13px;
+  color: var(--soft);
+  padding: 6px 4px;
+  border-radius: 6px;
+  user-select: none;
+}
+
+.modal-advanced summary::-webkit-details-marker { display: none; }
+.modal-advanced summary:hover { color: var(--ink); }
+
+.modal-advanced-body {
+  margin-top: 10px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--paper);
+}
+
+.modal-advanced-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 10px;
 }
 
 /* ==================== Toast ==================== */
@@ -1350,7 +1660,7 @@ footer a:hover { color: var(--gold); }
     </a>
 
     <nav class="site-nav" aria-label="浮屿站群导航">
-      <a href="./apps.html" aria-current="page">全部应用</a>
+      <a href="#top" aria-current="page">书签导航</a>
       <a href="https://o-ous.com/console" target="_blank" rel="noopener noreferrer">全景控制台</a>
       <a href="https://monitor.o-ous.com/" target="_blank" rel="noopener noreferrer">监控中心</a>
       <a href="https://rules.o-ous.com/" target="_blank" rel="noopener noreferrer">规则门户</a>
@@ -1377,18 +1687,18 @@ footer a:hover { color: var(--gold); }
     <div class="sky-orbit" aria-hidden="true"></div>
     <div class="bound">
       <div class="mast">
-        <div class="overline" lang="en">Personal Launchpad</div>
-        <h1>全部应用</h1>
-        <p class="mast-sub">六大场景清清爽爽铺开 · 敲字秒搜 · 自动记录最常访问</p>
+        <div class="overline" lang="en">Personal Navigation</div>
+        <h1>浮屿导航</h1>
+        <p class="mast-sub">书签与本地服务总览 · 敲字秒搜 · 长按卡片或分组左侧可自由拖拽排序</p>
       </div>
       <div class="hero-ops">
         <button type="button" class="btn btn-primary" id="addSiteBtn">
           <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
           <span>新增网站</span>
         </button>
-        <button type="button" class="btn btn-ghost" id="reorgBtn" title="整理分类、合并旧分组与去重">
+        <button type="button" class="btn btn-ghost" id="reorgBtn" title="新建、重命名、排序或清理分组">
           <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h10M4 18h6"/><path d="m16 14 2 2 4-4"/></svg>
-          <span>整理分类</span>
+          <span>管理分组</span>
         </button>
         <button type="button" class="btn btn-ghost" id="trashBtn" title="查看回收站">
           <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></svg>
@@ -1469,7 +1779,7 @@ footer a:hover { color: var(--gold); }
 <footer class="bound">
   <a href="https://o-ous.com/" target="_blank" rel="noopener noreferrer">← 返回浮屿首页</a>
   <div class="footer-links">
-    <a href="./shortcuts.html?v=40" title="切换回旧版小窗界面">旧版视图</a>
+    <a href="https://o-ocn.github.io/tablissng-widgets/shortcuts.html?v=40" title="切换回旧版小窗界面">旧版视图</a>
     <a href="https://o-ous.com/console" target="_blank" rel="noopener noreferrer">全景控制台 →</a>
   </div>
 </footer>
@@ -1509,34 +1819,44 @@ footer a:hover { color: var(--gold); }
   </div>
 </div>
 
-<!-- 整理分类 & 管理分组弹窗 -->
+<!-- 管理分组弹窗 -->
 <div class="modal-backdrop" id="reorgModal" hidden>
   <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="reorgModalTitle">
     <div class="modal-head">
-      <h3 id="reorgModalTitle">整理分类与分组管理</h3>
+      <h3 id="reorgModalTitle">管理分组</h3>
       <button type="button" class="modal-close" data-close-modal aria-label="关闭">×</button>
     </div>
 
-    <div style="margin-bottom:18px;">
-      <p style="margin:0 0 10px;font-size:13.5px;color:var(--soft);line-height:1.6;">
-        将旧版零散的 12 个预设分组一键收敛为 <strong>6 大清晰场景</strong>，并自动合并重复网址（你自定义的分组与书签完整保留，被合并的重复项会安全放进回收站）。
-      </p>
-      <div class="preview-list" id="reorgPreviewList"></div>
-      <div style="display:flex;justify-content:flex-end;margin-top:10px;">
-        <button type="button" class="btn btn-primary" id="applyReorgBtn">应用 6 大类整理并去重</button>
-      </div>
-    </div>
+    <form class="add-group-form" id="addGroupForm" novalidate>
+      <input type="text" id="newGroupNameInput" maxlength="30" placeholder="输入新分组名称，回车立即新建…">
+      <button type="submit" class="btn btn-primary" style="min-height:38px;">+ 新建分组</button>
+    </form>
 
-    <div style="padding-top:14px;border-top:1px solid var(--line);">
-      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">
-        <strong style="font:600 15px/1.2 var(--serif);color:var(--ink);">当前分组顺序与命名</strong>
-        <button type="button" class="btn btn-ghost" id="addGroupBtn" style="min-height:30px;padding:0 10px;font-size:12.5px;">+ 新建分组</button>
-      </div>
-      <div class="preview-list" id="groupManageList"></div>
+    <div class="group-manage-header">
+      <span id="groupManageSummary">拖动左侧手柄或点击箭头调整顺序，点名称直接修改</span>
+      <button type="button" class="btn btn-ghost" id="cleanEmptyGroupsBtn" style="min-height:28px;padding:0 10px;font-size:12px;" hidden>清理空分组</button>
     </div>
+    <div class="preview-list" id="groupManageList"></div>
+
+    <details class="modal-advanced" id="reorgAdvancedDetails">
+      <summary>
+        <span id="reorgAdvancedSummary">高级维护 · 查重与归类整理</span>
+        <span style="font-size:11.5px;color:var(--gold);">展开 ▾</span>
+      </summary>
+      <div class="modal-advanced-body">
+        <p id="reorgAdvancedDesc" style="margin:0 0 8px;font-size:13px;color:var(--soft);line-height:1.6;">
+          仅合并完全重复的网址（被合并项会安全放进回收站），或按预设规则重新归类。
+        </p>
+        <div class="preview-list" id="reorgPreviewList"></div>
+        <div class="modal-advanced-actions">
+          <button type="button" class="btn btn-ghost" id="dedupOnlyBtn" style="min-height:34px;font-size:12.5px;">仅清理重复网址</button>
+          <button type="button" class="btn btn-ghost" id="applyReorgBtn" style="min-height:34px;font-size:12.5px;">按预设归类整理</button>
+        </div>
+      </div>
+    </details>
 
     <div class="modal-foot">
-      <button type="button" class="btn btn-ghost" data-close-modal>完成</button>
+      <button type="button" class="btn btn-primary" data-close-modal>完成</button>
     </div>
   </div>
 </div>
@@ -2074,6 +2394,76 @@ footer a:hover { color: var(--gold); }
     return { nextSites, nextGroups, removedDuplicates, countsByGroup };
   }
 
+  function reorderSiteByDrag(sitesList, groupOrderMap, draggedKey, targetGroupId, targetIndex, nowIso = new Date().toISOString()) {
+    const dragged = (sitesList || []).find(s => s && s.key === draggedKey);
+    if (!dragged || !targetGroupId) {
+      return { sites: sitesList, groupOrder: groupOrderMap, changed: false, movedGroup: false };
+    }
+    const sourceGroupId = dragged.groupId;
+    const movedGroup = sourceGroupId !== targetGroupId;
+
+    const getOrderedKeys = (gid) => {
+      const inGroup = sitesList.filter(s => s && s.groupId === gid);
+      const orderItems = groupOrderMap?.[gid]?.items;
+      if (!Array.isArray(orderItems) || orderItems.length === 0) return inGroup.map(s => s.key);
+      const rankMap = new Map(orderItems.map((k, idx) => [k, idx]));
+      return [...inGroup]
+        .sort((a, b) => (rankMap.has(a.key) ? rankMap.get(a.key) : 99999) - (rankMap.has(b.key) ? rankMap.get(b.key) : 99999))
+        .map(s => s.key);
+    };
+
+    const nextGroupOrder = { ...(groupOrderMap || {}) };
+    const sourceKeys = getOrderedKeys(sourceGroupId);
+    const oldIdx = sourceKeys.indexOf(draggedKey);
+
+    if (!movedGroup) {
+      const remaining = sourceKeys.filter(k => k !== draggedKey);
+      const clamped = Math.max(0, Math.min(targetIndex, remaining.length));
+      remaining.splice(clamped, 0, draggedKey);
+      if (oldIdx === clamped && Array.isArray(groupOrderMap?.[sourceGroupId]?.items)) {
+        return { sites: sitesList, groupOrder: groupOrderMap, changed: false, movedGroup: false };
+      }
+      nextGroupOrder[sourceGroupId] = { items: remaining, updatedAt: nowIso };
+      return { sites: sitesList, groupOrder: nextGroupOrder, changed: true, movedGroup: false };
+    }
+
+    const nextSourceKeys = sourceKeys.filter(k => k !== draggedKey);
+    const targetKeys = getOrderedKeys(targetGroupId).filter(k => k !== draggedKey);
+    const clamped = Math.max(0, Math.min(targetIndex, targetKeys.length));
+    targetKeys.splice(clamped, 0, draggedKey);
+
+    const nextSites = sitesList.map(s =>
+      s && s.key === draggedKey ? { ...s, groupId: targetGroupId, updatedAt: nowIso } : s
+    );
+    nextGroupOrder[sourceGroupId] = { items: nextSourceKeys, updatedAt: nowIso };
+    nextGroupOrder[targetGroupId] = { items: targetKeys, updatedAt: nowIso };
+    return { sites: nextSites, groupOrder: nextGroupOrder, changed: true, movedGroup: true };
+  }
+
+  function reorderGroupsList(groupsList, draggedGroupId, targetIndex) {
+    const list = Array.isArray(groupsList) ? [...groupsList] : [];
+    const fromIdx = list.findIndex(g => g && g.id === draggedGroupId);
+    if (fromIdx === -1) return { groups: list, changed: false };
+    const [item] = list.splice(fromIdx, 1);
+    const clamped = Math.max(0, Math.min(targetIndex, list.length));
+    list.splice(clamped, 0, item);
+    return { groups: list, changed: clamped !== fromIdx };
+  }
+
+  function removeEmptyGroupsList(groupsList, sitesList) {
+    const list = Array.isArray(groupsList) ? groupsList : [];
+    if (list.length <= 1) return { groups: [...list], removed: [] };
+    const nonEmptyIds = new Set((sitesList || []).map(s => s && s.groupId).filter(Boolean));
+    const kept = [];
+    const removed = [];
+    for (const g of list) {
+      if (nonEmptyIds.has(g.id)) kept.push(g);
+      else removed.push(g);
+    }
+    if (kept.length === 0) return { groups: [list[0]], removed: list.slice(1) };
+    return { groups: kept, removed };
+  }
+
   function hasLegacyMessyGroups() {
     const legacyIds = new Set(["home", "mail", "forum", "tools", "social", "cloud", "live", "emoji"]);
     const hasLegacyId = groups.some(g => legacyIds.has(g.id));
@@ -2359,6 +2749,7 @@ footer a:hover { color: var(--gold); }
       const img = document.createElement("img");
       img.src = src;
       img.alt = "";
+      img.draggable = false;
       img.loading = "lazy";
       img.decoding = "async";
       img.addEventListener("load", () => {
@@ -2584,6 +2975,8 @@ footer a:hover { color: var(--gold); }
   function createSiteCard(site, { showClicks = true, compact = false, rank = 0 } = {}) {
     const card = document.createElement("article");
     card.className = "site-card" + (rank > 0 ? " is-top-card" : "");
+    card.dataset.siteKey = site.key;
+    card.dataset.groupId = site.groupId;
     if (rank > 0) card.dataset.rank = String(rank);
     const isFolder = isFolderSite(site);
     const folderChildren = isFolder ? customSites.filter(c => c.groupId === site.key) : [];
@@ -2591,6 +2984,7 @@ footer a:hover { color: var(--gold); }
 
     const link = document.createElement(isFolder ? "button" : "a");
     link.className = "site-card-link";
+    link.draggable = false;
     if (isFolder) {
       link.type = "button";
       link.addEventListener("click", () => openFolderModal(site));
@@ -2598,7 +2992,14 @@ footer a:hover { color: var(--gold); }
       link.href = site.url;
       link.target = "_blank";
       link.rel = "noopener noreferrer";
-      link.addEventListener("click", () => recordSiteClick(site));
+      link.addEventListener("click", (e) => {
+        if (Date.now() < suppressClickUntil) {
+          e.preventDefault();
+          e.stopPropagation();
+          return;
+        }
+        recordSiteClick(site);
+      });
     }
 
     const iconWrap = document.createElement("span");
@@ -2677,6 +3078,7 @@ footer a:hover { color: var(--gold); }
 
       acts.append(editBtn, delBtn);
       card.appendChild(acts);
+      card.addEventListener("pointerdown", (e) => startCardLongPress(e, card, site));
     }
 
     return card;
@@ -2848,15 +3250,21 @@ footer a:hover { color: var(--gold); }
       const sec = document.createElement("section");
       sec.className = "shelf";
       sec.dataset.groupId = g.id;
+      sec.dataset.placeholderLabel = `将「${g.label}」放置在此处`;
 
       const head = document.createElement("div");
       head.className = "shelf-head";
       const numStr = String(visibleShelfIndex).padStart(2, "0");
       const enSub = KNOWN_GROUP_META[g.id]?.en || "";
+      const canDragGroup = activeTab === "all" && !q && groups.length > 1;
+      const gripSvg = `<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="5.5" cy="3.5" r="1.25"/><circle cx="10.5" cy="3.5" r="1.25"/><circle cx="5.5" cy="8" r="1.25"/><circle cx="10.5" cy="8" r="1.25"/><circle cx="5.5" cy="12.5" r="1.25"/><circle cx="10.5" cy="12.5" r="1.25"/></svg>`;
 
       head.innerHTML = `
         <h2 class="shelf-title">
-          <span class="shelf-num">${numStr}</span>
+          <span class="shelf-drag-zone" title="${canDragGroup ? "长按拖动调整分组顺序" : ""}">
+            ${canDragGroup ? `<span class="shelf-drag-handle" aria-hidden="true">${gripSvg}</span>` : ""}
+            <span class="shelf-num">${numStr}</span>
+          </span>
           <span class="shelf-name">${escapeHtml(g.label)}</span>
           ${enSub ? `<span class="shelf-en">${escapeHtml(enSub)}</span>` : ""}
         </h2>
@@ -2867,9 +3275,14 @@ footer a:hover { color: var(--gold); }
       `;
 
       head.querySelector("[data-add-group]").addEventListener("click", () => openSiteModal(null, g.id));
+      if (canDragGroup) {
+        const dragZone = head.querySelector(".shelf-drag-zone");
+        dragZone.addEventListener("pointerdown", (e) => startGroupLongPress(e, sec, g, items.length));
+      }
 
       const grid = document.createElement("div");
       grid.className = "site-grid";
+      grid.dataset.groupId = g.id;
       for (const s of items) {
         grid.appendChild(createSiteCard(s, { showClicks: true }));
       }
@@ -2919,7 +3332,336 @@ footer a:hover { color: var(--gold); }
   }
 
   /* ============================================================
-     9. 增删改、回收站与一键分类整理
+     8.5 长按拖拽排序（网站卡片 + 分组标题左侧）
+     ============================================================ */
+  let suppressClickUntil = 0;
+  let activeDragState = null;
+
+  function startAutoScrollLoop(getPointerY) {
+    let rafId = 0;
+    const step = () => {
+      if (!activeDragState) return;
+      const y = getPointerY();
+      const edge = 76;
+      const vh = window.innerHeight;
+      let delta = 0;
+      if (y < edge) delta = -Math.ceil(((edge - y) / edge) * 14);
+      else if (y > vh - edge) delta = Math.ceil(((y - (vh - edge)) / edge) * 14);
+      if (delta !== 0) window.scrollBy(0, delta);
+      rafId = requestAnimationFrame(step);
+    };
+    rafId = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(rafId);
+  }
+
+  function startCardLongPress(e, card, site) {
+    if (e.button !== 0 || searchQuery.trim() || activeTab === "rank" || activeDragState) return;
+    if (e.target.closest(".card-actions")) return;
+
+    const startX = e.clientX;
+    const startY = e.clientY;
+    const pointerId = e.pointerId;
+    let lastX = startX;
+    let lastY = startY;
+    let pressingTimer = 0;
+    let activateTimer = 0;
+    let started = false;
+    let ghost = null;
+    let stopAutoScroll = null;
+    let offsetX = 0;
+    let offsetY = 0;
+    let currentDropShelf = null;
+
+    const clearDropHighlight = () => {
+      if (currentDropShelf) {
+        currentDropShelf.classList.remove("is-drop-target");
+        currentDropShelf = null;
+      }
+    };
+
+    const cleanupPending = () => {
+      clearTimeout(pressingTimer);
+      clearTimeout(activateTimer);
+      card.classList.remove("is-pressing");
+      window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("pointerup", onEnd);
+      window.removeEventListener("pointercancel", onCancel);
+      window.removeEventListener("keydown", onKeyDown);
+    };
+
+    const beginDrag = () => {
+      started = true;
+      card.classList.remove("is-pressing");
+      const rect = card.getBoundingClientRect();
+      offsetX = lastX - rect.left;
+      offsetY = lastY - rect.top;
+
+      ghost = card.cloneNode(true);
+      ghost.className = "site-card drag-ghost-card";
+      ghost.style.width = `${rect.width}px`;
+      ghost.style.height = `${rect.height}px`;
+      ghost.style.left = `${rect.left}px`;
+      ghost.style.top = `${rect.top}px`;
+      document.body.appendChild(ghost);
+
+      card.classList.add("is-drag-placeholder");
+      document.body.classList.add("is-dragging-active");
+      suppressClickUntil = Date.now() + 600;
+      activeDragState = { type: "card", cancel: onCancel };
+      stopAutoScroll = startAutoScrollLoop(() => lastY);
+      if (navigator.vibrate) { try { navigator.vibrate(12); } catch {} }
+    };
+
+    const updateCardPosition = () => {
+      if (!ghost) return;
+      ghost.style.left = `${lastX - offsetX}px`;
+      ghost.style.top = `${lastY - offsetY}px`;
+
+      const hit = document.elementFromPoint(lastX, lastY);
+      const targetShelf = hit ? hit.closest(".shelf") : null;
+      clearDropHighlight();
+      if (!targetShelf) return;
+
+      const targetGrid = targetShelf.querySelector(".site-grid");
+      if (!targetGrid) return;
+      if (targetShelf.dataset.groupId !== site.groupId) {
+        targetShelf.classList.add("is-drop-target");
+        currentDropShelf = targetShelf;
+      }
+
+      const targetCard = hit.closest(".site-card");
+      if (targetCard && targetCard !== card && targetCard.parentElement === targetGrid) {
+        const r = targetCard.getBoundingClientRect();
+        const insertAfter = lastX > r.left + r.width / 2;
+        if (insertAfter) targetGrid.insertBefore(card, targetCard.nextSibling);
+        else targetGrid.insertBefore(card, targetCard);
+      } else if (!targetCard && card.parentElement !== targetGrid) {
+        targetGrid.appendChild(card);
+      } else if (!targetCard && targetGrid.children.length > 0) {
+        const cards = [...targetGrid.children].filter(el => el !== card);
+        let placed = false;
+        for (const el of cards) {
+          const r = el.getBoundingClientRect();
+          if (lastY < r.bottom && lastX < r.left + r.width / 2) {
+            targetGrid.insertBefore(card, el);
+            placed = true;
+            break;
+          }
+        }
+        if (!placed) targetGrid.appendChild(card);
+      }
+    };
+
+    const finishDrag = (commit) => {
+      cleanupPending();
+      clearDropHighlight();
+      if (stopAutoScroll) stopAutoScroll();
+      if (ghost) ghost.remove();
+      card.classList.remove("is-drag-placeholder");
+      document.body.classList.remove("is-dragging-active");
+      activeDragState = null;
+
+      if (!started) return;
+      suppressClickUntil = Date.now() + 450;
+
+      if (!commit) {
+        renderAll();
+        return;
+      }
+
+      const parentGrid = card.parentElement;
+      const targetGroupId = parentGrid?.dataset?.groupId || site.groupId;
+      const targetIndex = [...(parentGrid?.children || [])].indexOf(card);
+      const res = reorderSiteByDrag(customSites, groupOrderState, site.key, targetGroupId, Math.max(0, targetIndex));
+      if (res.changed) {
+        customSites = res.sites;
+        groupOrderState = res.groupOrder;
+        persistLocal({ dirty: true });
+        renderAll();
+        if (res.movedGroup) {
+          const gName = groups.find(g => g.id === targetGroupId)?.label || targetGroupId;
+          showToast(`已将「${site.label}」移至「${gName}」`);
+        } else {
+          showToast(`已更新「${site.label}」排序`);
+        }
+      } else {
+        renderAll();
+      }
+    };
+
+    const onMove = (ev) => {
+      if (ev.pointerId !== pointerId) return;
+      lastX = ev.clientX;
+      lastY = ev.clientY;
+      if (!started) {
+        if (Math.hypot(lastX - startX, lastY - startY) > 8) {
+          cleanupPending();
+        }
+        return;
+      }
+      ev.preventDefault();
+      updateCardPosition();
+    };
+
+    const onEnd = (ev) => {
+      if (ev.pointerId !== pointerId) return;
+      finishDrag(true);
+    };
+
+    const onCancel = () => {
+      finishDrag(false);
+    };
+
+    const onKeyDown = (ev) => {
+      if (ev.key === "Escape") finishDrag(false);
+    };
+
+    pressingTimer = setTimeout(() => {
+      if (!started) card.classList.add("is-pressing");
+    }, 60);
+    activateTimer = setTimeout(beginDrag, 240);
+
+    window.addEventListener("pointermove", onMove, { passive: false });
+    window.addEventListener("pointerup", onEnd);
+    window.addEventListener("pointercancel", onCancel);
+    window.addEventListener("keydown", onKeyDown);
+  }
+
+  function startGroupLongPress(e, shelfEl, groupObj, itemCount) {
+    if (e.button !== 0 || searchQuery.trim() || activeTab !== "all" || activeDragState) return;
+
+    const startX = e.clientX;
+    const startY = e.clientY;
+    const pointerId = e.pointerId;
+    const onHandle = Boolean(e.target.closest(".shelf-drag-handle"));
+    let lastX = startX;
+    let lastY = startY;
+    let activateTimer = 0;
+    let started = false;
+    let ghost = null;
+    let stopAutoScroll = null;
+    const container = document.getElementById("sectionsContainer");
+
+    const cleanupPending = () => {
+      clearTimeout(activateTimer);
+      shelfEl.classList.remove("is-group-pressing");
+      window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("pointerup", onEnd);
+      window.removeEventListener("pointercancel", onCancel);
+      window.removeEventListener("keydown", onKeyDown);
+    };
+
+    const beginDrag = () => {
+      if (started) return;
+      started = true;
+      clearTimeout(activateTimer);
+      shelfEl.classList.remove("is-group-pressing");
+
+      ghost = document.createElement("div");
+      ghost.className = "drag-ghost-shelf";
+      ghost.innerHTML = `<span>${escapeHtml(groupObj.label)}</span><small>${itemCount} 项</small>`;
+      ghost.style.left = `${lastX + 14}px`;
+      ghost.style.top = `${lastY - 22}px`;
+      document.body.appendChild(ghost);
+
+      shelfEl.classList.add("is-group-placeholder");
+      document.body.classList.add("is-dragging-active");
+      activeDragState = { type: "group", cancel: onCancel };
+      stopAutoScroll = startAutoScrollLoop(() => lastY);
+      if (navigator.vibrate) { try { navigator.vibrate(12); } catch {} }
+    };
+
+    const updateGroupPosition = () => {
+      if (!ghost || !container) return;
+      ghost.style.left = `${Math.min(window.innerWidth - 180, Math.max(12, lastX + 14))}px`;
+      ghost.style.top = `${Math.min(window.innerHeight - 54, Math.max(12, lastY - 22))}px`;
+
+      const siblings = [...container.querySelectorAll(":scope > .shelf")].filter(el => el !== shelfEl);
+      let insertBeforeEl = null;
+      for (const el of siblings) {
+        const r = el.getBoundingClientRect();
+        if (lastY < r.top + r.height / 2) {
+          insertBeforeEl = el;
+          break;
+        }
+      }
+      if (insertBeforeEl) container.insertBefore(shelfEl, insertBeforeEl);
+      else container.appendChild(shelfEl);
+    };
+
+    const finishDrag = (commit) => {
+      cleanupPending();
+      if (stopAutoScroll) stopAutoScroll();
+      if (ghost) ghost.remove();
+      shelfEl.classList.remove("is-group-placeholder");
+      document.body.classList.remove("is-dragging-active");
+      activeDragState = null;
+
+      if (!started) return;
+      if (!commit) {
+        renderAll();
+        return;
+      }
+
+      const visibleOrderIds = [...container.querySelectorAll(":scope > .shelf")].map(el => el.dataset.groupId);
+      const targetVisibleIdx = visibleOrderIds.indexOf(groupObj.id);
+      const nextVisibleId = visibleOrderIds[targetVisibleIdx + 1];
+      let targetGroupsIdx = groups.length - 1;
+      if (nextVisibleId) {
+        const withoutDragged = groups.filter(g => g.id !== groupObj.id);
+        targetGroupsIdx = withoutDragged.findIndex(g => g.id === nextVisibleId);
+        if (targetGroupsIdx < 0) targetGroupsIdx = withoutDragged.length;
+      }
+      const res = reorderGroupsList(groups, groupObj.id, targetGroupsIdx);
+      if (res.changed) {
+        groups = res.groups;
+        persistLocal({ dirty: false });
+        renderAll();
+        showToast(`已调整「${groupObj.label}」分组顺序`);
+      } else {
+        renderAll();
+      }
+    };
+
+    const onMove = (ev) => {
+      if (ev.pointerId !== pointerId) return;
+      lastX = ev.clientX;
+      lastY = ev.clientY;
+      if (!started) {
+        const dist = Math.hypot(lastX - startX, lastY - startY);
+        if (onHandle && dist > 5) {
+          beginDrag();
+          updateGroupPosition();
+        } else if (!onHandle && dist > 8) {
+          cleanupPending();
+        }
+        return;
+      }
+      ev.preventDefault();
+      updateGroupPosition();
+    };
+
+    const onEnd = (ev) => {
+      if (ev.pointerId !== pointerId) return;
+      finishDrag(true);
+    };
+
+    const onCancel = () => finishDrag(false);
+    const onKeyDown = (ev) => {
+      if (ev.key === "Escape") finishDrag(false);
+    };
+
+    shelfEl.classList.add("is-group-pressing");
+    activateTimer = setTimeout(beginDrag, 220);
+
+    window.addEventListener("pointermove", onMove, { passive: false });
+    window.addEventListener("pointerup", onEnd);
+    window.addEventListener("pointercancel", onCancel);
+    window.addEventListener("keydown", onKeyDown);
+  }
+
+  /* ============================================================
+     9. 增删改、回收站与分组管理
      ============================================================ */
   function openModal(id) {
     document.getElementById(id).hidden = false;
@@ -3139,46 +3881,80 @@ footer a:hover { color: var(--gold); }
 
   function openReorgModal() {
     const plan = buildReorgPlan(customSites, groups);
+    const dupCount = plan.removedDuplicates.length;
+    const advSummary = document.getElementById("reorgAdvancedSummary");
+    const advDetails = document.getElementById("reorgAdvancedDetails");
+    const dedupBtn = document.getElementById("dedupOnlyBtn");
     const previewList = document.getElementById("reorgPreviewList");
-    previewList.innerHTML = "";
 
-    for (const g of plan.nextGroups) {
-      const cnt = plan.countsByGroup[g.id] || 0;
-      const row = document.createElement("div");
-      row.className = "preview-item";
-      row.innerHTML = `
-        <span style="font-weight:600;color:var(--ink);">${escapeHtml(g.label)}</span>
-        <span style="color:var(--soft);font-variant-numeric:tabular-nums;">${cnt} 项</span>
-      `;
-      previewList.appendChild(row);
+    if (advSummary) {
+      advSummary.textContent = dupCount > 0
+        ? `高级维护 · 检测到 ${dupCount} 项重复网址`
+        : "高级维护 · 查重与归类整理";
+    }
+    if (dedupBtn) {
+      dedupBtn.disabled = dupCount === 0;
+      dedupBtn.textContent = dupCount > 0 ? `仅清理重复网址 (${dupCount})` : "当前无重复网址";
+    }
+    if (advDetails) {
+      advDetails.open = false;
     }
 
-    const summaryRow = document.createElement("div");
-    summaryRow.className = "preview-item";
-    summaryRow.style.borderStyle = "dashed";
-    summaryRow.innerHTML = `
-      <span style="color:var(--gold);">预计清理重复网址</span>
-      <span style="color:var(--gold);font-weight:600;">${plan.removedDuplicates.length} 项（移入回收站）</span>
-    `;
-    previewList.appendChild(summaryRow);
+    if (previewList) {
+      previewList.innerHTML = "";
+      if (dupCount > 0) {
+        for (const dup of plan.removedDuplicates) {
+          const row = document.createElement("div");
+          row.className = "preview-item";
+          row.innerHTML = `
+            <span style="color:var(--ink);font-weight:500;">${escapeHtml(dup.label)}</span>
+            <span style="color:var(--soft);font-size:12px;">${escapeHtml(displayDomain(dup.url))}</span>
+          `;
+          previewList.appendChild(row);
+        }
+      } else {
+        const okRow = document.createElement("div");
+        okRow.className = "preview-item";
+        okRow.innerHTML = `<span style="color:var(--soft);">当前所有书签均无重复网址，无需整理。</span>`;
+        previewList.appendChild(okRow);
+      }
+    }
 
+    const newInp = document.getElementById("newGroupNameInput");
+    if (newInp) newInp.value = "";
     renderGroupManageList();
     openModal("reorgModal");
   }
 
   function renderGroupManageList() {
     const list = document.getElementById("groupManageList");
+    const summaryEl = document.getElementById("groupManageSummary");
+    const cleanBtn = document.getElementById("cleanEmptyGroupsBtn");
     list.innerHTML = "";
+
+    const emptyCount = groups.filter(g => customSites.filter(s => s.groupId === g.id).length === 0).length;
+    if (summaryEl) {
+      summaryEl.textContent = `共 ${groups.length} 个分组 · 拖动左侧手柄调整顺序，点名称直接修改`;
+    }
+    if (cleanBtn) {
+      cleanBtn.hidden = emptyCount === 0 || groups.length <= 1;
+      cleanBtn.textContent = `清理空分组 (${emptyCount})`;
+    }
+
+    const gripSvg = `<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="5.5" cy="3.5" r="1.25"/><circle cx="10.5" cy="3.5" r="1.25"/><circle cx="5.5" cy="8" r="1.25"/><circle cx="10.5" cy="8" r="1.25"/><circle cx="5.5" cy="12.5" r="1.25"/><circle cx="10.5" cy="12.5" r="1.25"/></svg>`;
+
     groups.forEach((g, idx) => {
       const count = customSites.filter(s => s.groupId === g.id).length;
       const row = document.createElement("div");
-      row.className = "group-manage-row";
+      row.className = "group-manage-row" + (count === 0 ? " is-empty" : "");
+      row.dataset.groupId = g.id;
       row.innerHTML = `
+        <span class="group-row-grip" title="按住拖动排序">${gripSvg}</span>
         <input type="text" value="${escapeHtml(g.label)}" maxlength="30" aria-label="分组名称">
-        <span style="font-size:12px;color:var(--soft);white-space:nowrap;">${count}项</span>
-        <button type="button" class="btn btn-ghost" style="min-height:28px;padding:0 8px;font-size:12px;" ${idx === 0 ? "disabled" : ""} data-up>↑</button>
-        <button type="button" class="btn btn-ghost" style="min-height:28px;padding:0 8px;font-size:12px;" ${idx === groups.length - 1 ? "disabled" : ""} data-down>↓</button>
-        <button type="button" class="btn btn-danger" style="min-height:28px;padding:0 8px;font-size:12px;" ${groups.length <= 1 ? "disabled" : ""} data-del>×</button>
+        <span class="group-count-pill">${count === 0 ? "空 · 0项" : `${count} 项`}</span>
+        <button type="button" class="group-row-btn" title="上移" aria-label="上移" ${idx === 0 ? "disabled" : ""} data-up>↑</button>
+        <button type="button" class="group-row-btn" title="下移" aria-label="下移" ${idx === groups.length - 1 ? "disabled" : ""} data-down>↓</button>
+        <button type="button" class="group-row-btn del" title="删除分组" aria-label="删除分组" ${groups.length <= 1 ? "disabled" : ""} data-del>×</button>
       `;
 
       const inp = row.querySelector("input");
@@ -3191,6 +3967,52 @@ footer a:hover { color: var(--gold); }
         } else {
           inp.value = g.label;
         }
+      });
+
+      const grip = row.querySelector(".group-row-grip");
+      grip.addEventListener("pointerdown", (ev) => {
+        if (ev.button !== 0 || groups.length <= 1) return;
+        ev.preventDefault();
+        const pid = ev.pointerId;
+        row.classList.add("is-row-dragging");
+        document.body.classList.add("is-dragging-active");
+
+        const onMove = (mv) => {
+          if (mv.pointerId !== pid) return;
+          const siblings = [...list.querySelectorAll(":scope > .group-manage-row")].filter(el => el !== row);
+          let insertBefore = null;
+          for (const el of siblings) {
+            const r = el.getBoundingClientRect();
+            if (mv.clientY < r.top + r.height / 2) {
+              insertBefore = el;
+              break;
+            }
+          }
+          if (insertBefore) list.insertBefore(row, insertBefore);
+          else list.appendChild(row);
+        };
+
+        const onEnd = (up) => {
+          if (up.pointerId !== pid) return;
+          window.removeEventListener("pointermove", onMove);
+          window.removeEventListener("pointerup", onEnd);
+          window.removeEventListener("pointercancel", onEnd);
+          row.classList.remove("is-row-dragging");
+          document.body.classList.remove("is-dragging-active");
+          const newOrderIds = [...list.querySelectorAll(":scope > .group-manage-row")].map(el => el.dataset.groupId);
+          const targetIdx = newOrderIds.indexOf(g.id);
+          const res = reorderGroupsList(groups, g.id, targetIdx);
+          if (res.changed) {
+            groups = res.groups;
+            persistLocal({ dirty: false });
+            renderGroupManageList();
+            renderAll();
+          }
+        };
+
+        window.addEventListener("pointermove", onMove);
+        window.addEventListener("pointerup", onEnd);
+        window.addEventListener("pointercancel", onEnd);
       });
 
       row.querySelector("[data-up]").addEventListener("click", () => {
@@ -3225,13 +4047,57 @@ footer a:hover { color: var(--gold); }
         groups.splice(idx, 1);
         if (activeTab === g.id) activeTab = "all";
         groupOrderState = buildGroupOrderFromCurrent(nowIso);
-        persistLocal({ dirty: true });
+        persistLocal({ dirty: count > 0 });
         renderGroupManageList();
         renderAll();
       });
 
       list.appendChild(row);
     });
+  }
+
+  function applyDedupOnly() {
+    const nowIso = new Date().toISOString();
+    const seen = new Set();
+    const kept = [];
+    const removed = [];
+    for (const entry of customSites) {
+      if (!entry) continue;
+      if (isFolderSite(entry) || String(entry.groupId || "").startsWith("folder_")) {
+        kept.push(entry);
+        continue;
+      }
+      const norm = normaliseUrlForDedup(entry.url);
+      if (seen.has(norm)) {
+        removed.push(entry);
+      } else {
+        seen.add(norm);
+        kept.push(entry);
+      }
+    }
+    if (removed.length === 0) {
+      showToast("当前没有重复网址");
+      return;
+    }
+    customSites = kept;
+    for (const dup of removed) {
+      trashEntries.unshift({
+        key: dup.key,
+        label: dup.label,
+        url: dup.url,
+        groupId: dup.groupId,
+        icon: dup.icon || "",
+        deletedAt: nowIso,
+        originalGroupId: dup.groupId,
+        originalIndex: 0,
+        purged: false
+      });
+    }
+    groupOrderState = buildGroupOrderFromCurrent(nowIso);
+    persistLocal({ dirty: true });
+    openReorgModal();
+    renderAll();
+    showToast(`已合并 ${removed.length} 项重复网址（移入回收站）`);
   }
 
   function applyReorgPlan() {
@@ -3436,16 +4302,41 @@ footer a:hover { color: var(--gold); }
       if (key) deleteSite(key);
     });
 
-    /* 分类整理与新增分组 */
-    document.getElementById("applyReorgBtn").addEventListener("click", applyReorgPlan);
-    document.getElementById("addGroupBtn").addEventListener("click", () => {
-      const name = prompt("请输入新分组名称（例如：常用文档）");
-      if (!name || !name.trim()) return;
+    /* 分组管理：新建、清理空分组、去重与归类 */
+    document.getElementById("addGroupForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const inp = document.getElementById("newGroupNameInput");
+      const name = (inp?.value || "").trim().slice(0, 30);
+      if (!name) {
+        inp?.focus();
+        return;
+      }
       const id = "grp_" + Date.now().toString(36);
-      groups.push({ id, label: name.trim().slice(0, 30) });
+      groups.push({ id, label: name });
+      inp.value = "";
       persistLocal({ dirty: false });
       renderGroupManageList();
       renderAll();
+      showToast(`已新建分组「${name}」`);
+    });
+
+    document.getElementById("cleanEmptyGroupsBtn").addEventListener("click", () => {
+      const res = removeEmptyGroupsList(groups, customSites);
+      if (res.removed.length === 0) return;
+      groups = res.groups;
+      if (!groups.some(g => g.id === activeTab) && activeTab !== "all" && activeTab !== "rank") {
+        activeTab = "all";
+      }
+      persistLocal({ dirty: false });
+      renderGroupManageList();
+      renderAll();
+      showToast(`已清理 ${res.removed.length} 个空分组`);
+    });
+
+    document.getElementById("dedupOnlyBtn").addEventListener("click", applyDedupOnly);
+    document.getElementById("applyReorgBtn").addEventListener("click", () => {
+      if (!confirm("按预设规则归类会把旧版细碎分组收敛为默认大类并去重（自定义分组与书签完整保留），确定继续吗？")) return;
+      applyReorgPlan();
     });
 
     /* 云同步表单 */
@@ -3512,6 +4403,9 @@ footer a:hover { color: var(--gold); }
     normaliseUrlForDedup,
     displayDomain,
     buildReorgPlan,
+    reorderSiteByDrag,
+    reorderGroupsList,
+    removeEmptyGroupsList,
     rankSitesByClicks,
     matchSelfHostedIcon,
     isPrivateOrLocalHost,

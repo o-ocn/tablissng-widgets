@@ -4,7 +4,8 @@
   "scripts": {
     "test": "node --test",
     "worker:dev": "wrangler dev --config worker/wrangler.toml",
-    "worker:deploy": "wrangler deploy --config worker/wrangler.toml"
+    "worker:deploy": "wrangler deploy --config worker/wrangler.toml",
+    "nav:deploy": "node scripts/prepare-nav-dist.mjs && wrangler deploy --config worker/nav-wrangler.toml"
   },
   "devDependencies": {
     "@napi-rs/keyring": "^1.3.0",

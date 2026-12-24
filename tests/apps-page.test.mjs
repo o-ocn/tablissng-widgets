@@ -29,7 +29,7 @@ function bootPureFuyuHelpers() {
     script.slice(start, end),
     script.slice(fnStart, fnEnd),
     script.slice(rankStart, rankEnd),
-    "module.exports = { FUYU_DEFAULT_GROUPS, KNOWN_GROUP_META, PRESET_SITES, normaliseUrlForDedup, displayDomain, buildReorgPlan, rankSitesByClicks, matchSelfHostedIcon, isPrivateOrLocalHost, buildIconCandidates, resolveGroupLabel };"
+    "module.exports = { FUYU_DEFAULT_GROUPS, KNOWN_GROUP_META, PRESET_SITES, normaliseUrlForDedup, displayDomain, buildReorgPlan, reorderSiteByDrag, reorderGroupsList, removeEmptyGroupsList, rankSitesByClicks, matchSelfHostedIcon, isPrivateOrLocalHost, buildIconCandidates, resolveGroupLabel };"
   ].join("\n");
 
   const sandbox = { module: { exports: {} }, URL };
@@ -211,4 +211,44 @@ test("local and LAN services preserve ports across dedup, display, reorg, clicks
   };
   const ranked = rankSitesByClicks(localSites, stats, 5);
   assert.deepEqual(Array.from(ranked, r => `${r.site.key}:${r.count}`), ["local-st:9", "local-comfy:4"]);
+});
+
+test("drag reordering helpers support same-group, cross-group, group list reorder, and empty group cleanup", () => {
+  const { reorderSiteByDrag, reorderGroupsList, removeEmptyGroupsList } = bootPureFuyuHelpers();
+
+  const sites = [
+    { key: "a", label: "A", url: "https://a.example/", groupId: "ai", icon: "" },
+    { key: "b", label: "B", url: "https://b.example/", groupId: "ai", icon: "" },
+    { key: "c", label: "C", url: "https://c.example/", groupId: "ai", icon: "" },
+    { key: "d", label: "D", url: "https://d.example/", groupId: "local", icon: "" }
+  ];
+  const order = {
+    ai: { items: ["a", "b", "c"], updatedAt: "2026-12-24T00:00:00.000Z" },
+    local: { items: ["d"], updatedAt: "2026-12-24T00:00:00.000Z" }
+  };
+
+  // Same-group reorder: move "c" to index 0
+  const same = reorderSiteByDrag(sites, order, "c", "ai", 0, "2026-12-24T01:00:00.000Z");
+  assert.equal(same.changed, true);
+  assert.equal(same.movedGroup, false);
+  assert.deepEqual(Array.from(same.groupOrder.ai.items), ["c", "a", "b"]);
+
+  // Cross-group drag: move "b" from "ai" into "local" at index 0
+  const cross = reorderSiteByDrag(same.sites, same.groupOrder, "b", "local", 0, "2026-12-24T02:00:00.000Z");
+  assert.equal(cross.changed, true);
+  assert.equal(cross.movedGroup, true);
+  assert.equal(cross.sites.find(s => s.key === "b").groupId, "local");
+  assert.deepEqual(Array.from(cross.groupOrder.ai.items), ["c", "a"]);
+  assert.deepEqual(Array.from(cross.groupOrder.local.items), ["b", "d"]);
+
+  // Group reorder: move "local" before "ai"
+  const grps = [{ id: "ai", label: "AI" }, { id: "work", label: "效率" }, { id: "local", label: "本地服务" }];
+  const gRes = reorderGroupsList(grps, "local", 0);
+  assert.equal(gRes.changed, true);
+  assert.deepEqual(Array.from(gRes.groups, g => g.id), ["local", "ai", "work"]);
+
+  // Empty group cleanup removes "work" (0 sites)
+  const cleaned = removeEmptyGroupsList(gRes.groups, cross.sites);
+  assert.deepEqual(Array.from(cleaned.removed, g => g.id), ["work"]);
+  assert.deepEqual(Array.from(cleaned.groups, g => g.id), ["local", "ai"]);
 });

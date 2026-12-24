@@ -242,12 +242,18 @@ async function handlePairing(request, url, env, origin, corsHeaders) {
   }
 }
 
-function configuredOrigin(env) {
-  return (env.ALLOWED_ORIGIN || "https://o-ocn.github.io").replace(/\/$/, "");
+function configuredOrigins(env) {
+  const raw = env.ALLOWED_ORIGIN || "https://o-ocn.github.io";
+  return raw
+    .split(",")
+    .map((item) => item.trim().replace(/\/$/, ""))
+    .filter(Boolean);
 }
 
 function isAllowedOrigin(origin, env) {
-  return !origin || origin.replace(/\/$/, "") === configuredOrigin(env);
+  if (!origin) return true;
+  const clean = origin.replace(/\/$/, "");
+  return configuredOrigins(env).includes(clean);
 }
 
 function buildCorsHeaders(origin, env) {

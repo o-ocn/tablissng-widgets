@@ -430,3 +430,23 @@ test("非法上传被拒绝且不写入", async () => {
 
   assert.equal(state.putCalls, 0);
 });
+
+test("ALLOWED_ORIGIN 支持逗号分隔多来源并严格拦截未授权来源", async () => {
+  const env = {
+    ...makeEnv(),
+    ALLOWED_ORIGIN: "https://o-ocn.github.io,https://nav.o-ous.com"
+  };
+  const state = makeGithubState();
+
+  const resGithub = await callWorker(syncRequest("GET", { origin: "https://o-ocn.github.io" }), env, state);
+  assert.equal(resGithub.status, 200);
+  assert.equal(resGithub.headers.get("access-control-allow-origin"), "https://o-ocn.github.io");
+
+  const resNav = await callWorker(syncRequest("GET", { origin: "https://nav.o-ous.com" }), env, state);
+  assert.equal(resNav.status, 200);
+  assert.equal(resNav.headers.get("access-control-allow-origin"), "https://nav.o-ous.com");
+
+  const resEvil = await callWorker(syncRequest("GET", { origin: "https://evil.example.com" }), env, state);
+  assert.equal(resEvil.status, 403);
+  assert.equal(resEvil.headers.get("access-control-allow-origin"), null);
+});
