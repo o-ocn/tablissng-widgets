@@ -29,7 +29,7 @@ function bootPureFuyuHelpers() {
     script.slice(start, end),
     script.slice(fnStart, fnEnd),
     script.slice(rankStart, rankEnd),
-    "module.exports = { FUYU_DEFAULT_GROUPS, KNOWN_GROUP_META, PRESET_SITES, normaliseUrlForDedup, buildReorgPlan, rankSitesByClicks, matchSelfHostedIcon, buildIconCandidates, resolveGroupLabel };"
+    "module.exports = { FUYU_DEFAULT_GROUPS, KNOWN_GROUP_META, PRESET_SITES, normaliseUrlForDedup, displayDomain, buildReorgPlan, rankSitesByClicks, matchSelfHostedIcon, isPrivateOrLocalHost, buildIconCandidates, resolveGroupLabel };"
   ].join("\n");
 
   const sandbox = { module: { exports: {} }, URL };
@@ -149,6 +149,66 @@ test("matchSelfHostedIcon and buildIconCandidates resolve subdomains and custom 
 
   assert.equal(resolveGroupLabel("work", "work"), "效率与网盘");
   assert.equal(resolveGroupLabel("fun", "fun"), "直播与趣味");
+  assert.equal(resolveGroupLabel("local", "local"), "本地服务");
   assert.equal(resolveGroupLabel("g_muqommfz", "g_muqommfz"), "自定义分组");
   assert.equal(resolveGroupLabel("g_muqommfz", "我的私藏"), "我的私藏");
+});
+
+test("local and LAN services preserve ports across dedup, display, reorg, clicks, and icon privacy", () => {
+  const {
+    normaliseUrlForDedup,
+    displayDomain,
+    buildReorgPlan,
+    rankSitesByClicks,
+    isPrivateOrLocalHost,
+    buildIconCandidates
+  } = bootPureFuyuHelpers();
+
+  assert.equal(normaliseUrlForDedup("http://127.0.0.1:8000/"), "127.0.0.1:8000/");
+  assert.equal(normaliseUrlForDedup("http://127.0.0.1:8188/"), "127.0.0.1:8188/");
+  assert.notEqual(
+    normaliseUrlForDedup("http://127.0.0.1:8000/"),
+    normaliseUrlForDedup("http://127.0.0.1:8188/")
+  );
+  assert.equal(normaliseUrlForDedup("https://chatgpt.com:443/"), "chatgpt.com/");
+
+  assert.equal(displayDomain("http://127.0.0.1:8000/"), "127.0.0.1:8000");
+  assert.equal(displayDomain("http://192.168.1.2:9090/ui/#/proxies"), "192.168.1.2:9090");
+  assert.equal(displayDomain("https://www.bilibili.com/"), "bilibili.com");
+
+  assert.equal(isPrivateOrLocalHost("127.0.0.1"), true);
+  assert.equal(isPrivateOrLocalHost("localhost"), true);
+  assert.equal(isPrivateOrLocalHost("192.168.1.2"), true);
+  assert.equal(isPrivateOrLocalHost("10.0.0.1"), true);
+  assert.equal(isPrivateOrLocalHost("172.16.0.1"), true);
+  assert.equal(isPrivateOrLocalHost("172.32.0.1"), false);
+  assert.equal(isPrivateOrLocalHost("o-ous.com"), false);
+
+  const lanCandidates = Array.from(
+    buildIconCandidates({
+      key: "local-router",
+      label: "Router UI",
+      url: "http://192.168.1.2:9090/ui/#/proxies",
+      icon: "https://icons.o-ous.com/icons/clash.png"
+    }, {})
+  );
+  assert.equal(lanCandidates[0], "https://icons.o-ous.com/icons/clash.png");
+  assert.ok(!lanCandidates.some(u => u.includes("google.com/s2/favicons")));
+  assert.ok(!lanCandidates.some(u => u.includes("icons.duckduckgo.com")));
+
+  const localSites = [
+    { key: "local-st", label: "酒馆", url: "http://127.0.0.1:8000/", groupId: "local", icon: "https://icons.o-ous.com/icons/sillytavern.png" },
+    { key: "local-comfy", label: "ComfyUI", url: "http://127.0.0.1:8188/", groupId: "local", icon: "https://icons.o-ous.com/icons/comfyui.png" }
+  ];
+  const plan = buildReorgPlan(localSites, [{ id: "local", label: "本地服务" }]);
+  assert.equal(plan.removedDuplicates.length, 0);
+  assert.equal(plan.nextSites.length, 2);
+  assert.ok(plan.nextGroups.some(g => g.id === "local" && g.label === "本地服务"));
+
+  const stats = {
+    [normaliseUrlForDedup("http://127.0.0.1:8000/")]: { count: 9, lastAt: 100 },
+    [normaliseUrlForDedup("http://127.0.0.1:8188/")]: { count: 4, lastAt: 200 }
+  };
+  const ranked = rankSitesByClicks(localSites, stats, 5);
+  assert.deepEqual(Array.from(ranked, r => `${r.site.key}:${r.count}`), ["local-st:9", "local-comfy:4"]);
 });

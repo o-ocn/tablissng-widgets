@@ -24,15 +24,15 @@
 
 ## 二、当前状态（做到哪里 / 运行事实）
 
-- **当前阶段**：长期维护阶段（2026-12-23 完成 Bonjourr 单排切换配套与浮屿独立全量启动台 `apps.html` 上线，实机体验核对留待下一阶段）
+- **当前阶段**：长期维护阶段（2026-12-23 完成 Bonjourr 单排切换配套与浮屿独立全量启动台 `apps.html` 上线，2026-12-24 迭代 `apps.html v3` 补齐本地/局域网服务分组与端口感知）
 - **发布分支**：`main`，嵌入组件版本以 `tabliss/` 中的嵌入文件为准，独立页入口为 `https://o-ocn.github.io/tablissng-widgets/apps.html`。
 - **核心组件与页面运行事实**：
-  - **浮屿美学独立全量启动台 (`apps.html`，`20261223-apps-v2`)**：2026-12-23 正式上线 GitHub Pages（`https://o-ocn.github.io/tablissng-widgets/apps.html`），严格对齐 `o-ous.com` 浮屿设计规范（复用官方 `https://monitor.o-ous.com/fuyu/20261218/` 素材、`#f8ecd9` 宣纸日间 / `#102421` 深黛夜间双令牌及共享 `fuyu_long_scroll_theme` 主题记忆）；将旧版 12 组收口为 6 大去重场景（AI 智能 / 效率与网盘 / 影音社交 / 游戏社区 / 购物生活 / 直播与趣味，68 款 512×512 自托管 PNG），内置实时搜索（`/` 快捷键）、横向轻卡片、页面最顶部固定 5 列「最常访问 · TOP 5」按点击次数降序栏与完整「点击排行」（纯本机 `fuyu-apps-click-stats-v1` 存储不污染云端）、多级自托管域名匹配 + 站点图标异步探测回退链（覆盖全部 107 枚个人图库 PNG、复用 `tabliss-shortcuts-resolved-icons-v1` 缓存并自动跳过 Google S2 16×16 假地球兜底图）及分组名自动中文化修复，并 100% 共享既有 `sync-model.js` v3 乐观锁、同域 `localStorage` 设备令牌、TOTP 六位码配对与可预览「一键整理为 6 大类并去重」助手；
+  - **浮屿美学独立全量启动台 (`apps.html`，`20261224-apps-v3`)**：2026-12-23 正式上线 GitHub Pages（`https://o-ocn.github.io/tablissng-widgets/apps.html`），严格对齐 `o-ous.com` 浮屿设计规范（复用官方 `https://monitor.o-ous.com/fuyu/20261218/` 素材、`#f8ecd9` 宣纸日间 / `#102421` 深黛夜间双令牌及共享 `fuyu_long_scroll_theme` 主题记忆）；将旧版 12 组收口为 6 大去重场景（AI 智能 / 效率与网盘 / 影音社交 / 游戏社区 / 购物生活 / 直播与趣味，68 款 512×512 自托管 PNG）并原生支持「本地服务」(`local`) 中文分组，内置实时搜索（`/` 快捷键）、横向轻卡片、页面最顶部固定 5 列「最常访问 · TOP 5」按点击次数降序栏与完整「点击排行」（纯本机 `fuyu-apps-click-stats-v1` 存储不污染云端）、多级自托管域名匹配 + 站点图标异步探测回退链（覆盖全部 111 枚个人图库 PNG、复用 `tabliss-shortcuts-resolved-icons-v1` 缓存、跳过 Google S2 16×16 假地球兜底图且不对回环/局域网地址外发第三方图标探测）及端口感知去重/副标题展示（`127.0.0.1:<port>` 独立计数与展示，整理分类不误删），并 100% 共享既有 `sync-model.js` v3 乐观锁、同域 `localStorage` 设备令牌、TOTP 六位码配对与可预览「一键整理为 6 大类并去重」助手；
   - **快捷方式小组件 (`shortcuts.html`)**：嵌入地址版本号由 [`tabliss/shortcuts-widget.html`](tabliss/shortcuts-widget.html) 单源维护（当前 `?v=40`，2026-12-23 新增顶层独立打开深色卡片模式 `:root.is-standalone`，零滤镜兼容 TablissNG 嵌入原貌，现作兼容/备用入口保留）；
   - **VPS 监控 (`index.html`) 与搜索框 (`search.html`)**：版本号分别由 [`tabliss/vps-widget.html`](tabliss/vps-widget.html)（`?v=11`，对齐 `US-VMISS-TRI` `68.68.250.223` 主备双端高可用拉取）与 [`tabliss/search-widget.html`](tabliss/search-widget.html)（`?v=17`，仅保留 Google / 百度 / Bing，紧凑宽度）单源维护；
   - **配套 Bonjourr v22.3.0 单排配置与透标资产**：主力 Edge 新标签页已于 2026-12-23 切换为 Bonjourr（原 2026-11-30 TablissNG 嵌入核实转入历史）；已生成单排 6 项风格 A 透明悬空导入配置 `E:\Document\AI-Workspace\tablissng-widgets\bonjourr-config\bonjourr-22.3.0-oocn-2026-12-23.json`（我的主页 / ChatGPT / Gemini / 哔哩哔哩 / VPS 监控 / 全部应用 → `apps.html`），并由配套图库 [`o-ocn/icons`](https://github.com/o-ocn/icons)（提交 `fa58a26`）新增 `icons/bonjourr/` 4 枚 512×512 透标（`fuyu-home.png`、`chatgpt.png`、`vps.png`、`apps.png`）；用户原始导出备份 `e:\Download\IDM\bonjourr-22.3.0 2026-12-23 15_55_19.json` 完整保留未改动；
   - **云端同步与图库底座**：新设备在标签页直接输入六位验证码配对一次后自动同步，全局连续错 5 次锁定新设备配对并由 Windows 工具解锁（旧私密恢复口令仅作恢复用途）；线上全部 68 款预设站点已 100% 完成 512×512 Apple 连续平滑圆角高清 PNG 自托管于 `o-ocn/icons`（零外链、零 `.ico`、零通用占位图）；
-  - **自动化守护**：全套 `npm test` 94 项单元测试 100% 通过（含 `tests/apps-page.test.mjs` 5 项浮屿页、多级图标解析与 TOP 5 降序校验）。
+  - **自动化守护**：全套 `npm test` 95 项单元测试 100% 通过（含 `tests/apps-page.test.mjs` 6 项浮屿页、多级图标解析、本地服务端口隔离与 TOP 5 降序校验）。
 - **当前采用方案与架构**：
   - 前端静态页面托管于 GitHub Pages，图标资产由独立图库 [`o-ocn/icons`](https://github.com/o-ocn/icons) 提供 `icons.o-ous.com` CORS-free 高清直链；
   - 数据模型严格区分预设站点（`ORIGINAL_PRESET_ICONS`）与自定义覆盖（`iconOverrides` / `customSites`），启动时触发无感自愈迁移；`apps.html` 点击排行独立存放于本机 `localStorage`，不改动 `data/sync.enc.json` 协议。
@@ -80,9 +80,13 @@
   - **浮屿美学独立应用页 (`apps.html`，`16ae7b7` → `c9a736b` `20261223-apps-v2`)**：严格对齐 `o-ous.com` 浮屿视觉规范（复用官方 `proof-paper.png`、`peaks-1920.webp`、`lake-1600.webp` 及日夜宣纸/深黛双令牌，共享 `fuyu_long_scroll_theme` 记忆），将旧版 12 分组重构为 6 大清晰场景（AI 智能 / 效率与网盘 / 影音社交 / 游戏社区 / 购物生活 / 直播与趣味，68 款去重自托管 PNG），内置实时搜索（`/` 快捷键）、横向轻卡片、最上方「最常访问 · TOP 5」按点击次数降序栏与完整「点击排行」（纯本机存储不污染云同步），并 100% 共享既有 `sync-model.js` v3 乐观锁、TOTP 六位码配对凭证与一键预览整理/去重助手（不改动旧 `shortcuts.html` 与 `data/sync.enc.json`）；**`v2` (`c9a736b`)** 针对主力 Edge 实机反馈补齐多级图标解析与分组名修复：覆盖全部 107 枚个人图库 PNG 的精确/子域名匹配、复用 `tabliss-shortcuts-resolved-icons-v1` 缓存、跳过旧 `default-fallback.png` 与 Google S2 16×16 假地球兜底图、为自建站点异步探测高清图标（主列表、TOP 5、文件夹与点击排行全覆盖），并自动将 `work`/`fun`/原始 `g_*` 分组编号转为可读中文名称。
   - **Bonjourr 22.3.0 定制配置与透标**：在 `E:\Document\AI-Workspace\tablissng-widgets\bonjourr-config\bonjourr-22.3.0-oocn-2026-12-23.json` 生成单排 6 项透明悬空（风格 A）可一键导入配置，其中「全部应用」指向 `https://o-ocn.github.io/tablissng-widgets/apps.html`（`apps.png?v=2`）；原用户备份 `e:\Download\IDM\bonjourr-22.3.0 2026-12-23 15_55_19.json` 未做改动。
 
+- [x] **2026-12-24 浮屿启动台 `apps.html v3` (`20261224-apps-v3`) 本地/局域网服务支持与云端加密写入**：
+  - **前端升级（公开仓库零私有 IP）**：`KNOWN_GROUP_META` 新增 `local` →「本地服务」（`Local & LAN`），一键整理分类完整保留该分组；`normaliseUrlForDedup()` 与 `displayDomain()` 由 `u.hostname` 升级为 `u.host`，确保同 IP 不同端口服务独立展示、独立统计 TOP 5 且整理分类时不误判重复；`buildIconCandidates()` 新增 `isPrivateOrLocalHost()` 拦截，不对回环及 RFC 1918 内网地址外发 Google S2 / DuckDuckGo 图标请求；
+  - **配套自托管图标与云同步**：在 [`o-ocn/icons`](https://github.com/o-ocn/icons)（提交 `b770e11`）新增 4 枚 512×512 苹果圆角 PNG（`sillytavern.png`、`comfyui.png`、`router.png`、`cardstudio.png`，线上 `icons.o-ous.com` 实测全部 `HTTP 200 image/png`）；经官方 Cloudflare Worker `PUT /sync`（v3 乐观锁）将 7 项本地与局域网服务加密写入 `local` 分组（云端书签 `80 → 87` 项，读回核验通过，原 80 项零改动）。
+
 ### 实测验证记录
-- **单元测试（`npm test`）**：**94/94 全部通过（0 fail, 0 skipped）**：
-  - `tests/apps-page.test.mjs`：测试浮屿视觉令牌、云同步键互通、6 大类 68 项去重自托管预设、旧 12 分组一键安全整理、TOP 5 点击降序算法、子域名高清匹配、多级图标候选链及分组中文名回退（5 项子测试 pass）；
+- **单元测试（`npm test`）**：**95/95 全部通过（0 fail, 0 skipped）**：
+  - `tests/apps-page.test.mjs`：测试浮屿视觉令牌、云同步键互通、6 大类 68 项去重自托管预设、旧 12 分组一键安全整理、TOP 5 点击降序算法、子域名高清匹配、多级图标候选链、分组中文名回退及本地/局域网端口隔离与隐私拦截（6 项子测试 pass）；
   - `tests/pairing.test.mjs`：验证器时间步、配对门禁、原子重放防护、限次、撤销和服务失败回报（8 项子测试 pass）；
   - `tests/shortcuts-features.test.mjs`：测试 Apple 磨砂样式、高清图标解析管道、Google S2 16x16 假兜底过滤、多页滑动、分组拖拽算法、全部预设图标 100% 自托管 PNG 断言、搜索框精简断言与独立深色卡片模式断言（17 项子测试 pass）；
   - `tests/sync-model.test.mjs`：测试 AES-GCM 数据模型、多版本兼容、并发合并冲突解决、站点墓碑与回收站清理（37 项子测试 pass）；
@@ -158,6 +162,8 @@
 - **Git 历史铁律**：严禁 `git reset --hard`、严禁强推（force push）。推送前务必先 `git fetch origin main` 并 `git rebase origin/main`（或快进拉取）以保留远端 Worker 的同步提交。
 
 ### 4. 恢复起点与具体回退办法
+- **仅撤回 `apps.html v3` 本地服务端口与分组优化（退回 `v2`）**：
+  - 执行 `git revert <v3提交>` 并推送 `main`；云端本地服务条目可直接在 `apps.html` 删除（移入回收站）或通过官方同步接口恢复。
 - **仅撤回 `apps.html v2` 图标探测与分组名修复（退回 `v1`）**：
   - 执行 `git revert c9a736b` 并推送 `main`（严禁覆盖 `data/sync.enc.json`）。
 - **撤回整个浮屿独立页 `apps.html`（保留 `shortcuts.html?v=40` 与云端最新书签密文）**：

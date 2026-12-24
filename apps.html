@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="fuyu-ui" content="20261223-apps-v2">
+<meta name="fuyu-ui" content="20261224-apps-v3">
 <title>浮屿 · 全部应用</title>
 <link rel="icon" href="https://monitor.o-ous.com/fuyu/20261218/favicon-32x32.png">
 <script>
@@ -1649,6 +1649,7 @@ footer a:hover { color: var(--gold); }
     game:   { label: "游戏社区",     en: "Gaming & Forum" },
     shop:   { label: "购物生活",     en: "Shopping" },
     fun:    { label: "直播与趣味",   en: "Studio & Fun" },
+    local:  { label: "本地服务",     en: "Local & LAN" },
     /* 旧版 12 分组中文名映射，防止同步回来显示英文 ID */
     home:   { label: "主页", en: "Home" },
     mail:   { label: "邮箱", en: "Mail" },
@@ -1866,6 +1867,19 @@ footer a:hover { color: var(--gold); }
     return "";
   }
 
+  function isPrivateOrLocalHost(hostname) {
+    const h = String(hostname || "").toLowerCase().replace(/^\[|\]$/g, "");
+    if (!h) return false;
+    if (h === "localhost" || h === "::1" || h.endsWith(".local") || h.endsWith(".lan")) return true;
+    if (/^127\./.test(h) || /^10\./.test(h) || /^192\.168\./.test(h)) return true;
+    const m172 = h.match(/^172\.(\d{1,3})\./);
+    if (m172) {
+      const second = Number(m172[1]);
+      if (second >= 16 && second <= 31) return true;
+    }
+    return false;
+  }
+
   function buildIconCandidates(site, overrides = {}) {
     if (!site) return [];
     const list = [];
@@ -1885,13 +1899,16 @@ footer a:hover { color: var(--gold); }
     try {
       const parsed = new URL(site.url);
       if (parsed.protocol === "https:" || parsed.protocol === "http:") {
+        const isLocal = isPrivateOrLocalHost(parsed.hostname);
         const bust = parsed.origin.includes("o-ous.com") ? "?v=20261030" : "";
         push(`${parsed.origin}/apple-touch-icon.png${bust}`);
-        push(`https://www.google.com/s2/favicons?sz=128&domain_url=${encodeURIComponent(site.url)}`);
+        if (!isLocal) {
+          push(`https://www.google.com/s2/favicons?sz=128&domain_url=${encodeURIComponent(site.url)}`);
+        }
         if (isExplicitIco) push(explicitIcon);
         push(`${parsed.origin}/favicon.ico`);
         const host = parsed.hostname.toLowerCase();
-        if (host) push(`https://icons.duckduckgo.com/ip3/${host}.ico`);
+        if (host && !isLocal) push(`https://icons.duckduckgo.com/ip3/${host}.ico`);
       }
     } catch {
       if (isExplicitIco) push(explicitIcon);
@@ -1949,7 +1966,7 @@ footer a:hover { color: var(--gold); }
   function normaliseUrlForDedup(rawUrl) {
     try {
       const u = new URL(String(rawUrl || "").trim());
-      const host = u.hostname.toLowerCase().replace(/^www\./, "");
+      const host = u.host.toLowerCase().replace(/^www\./, "");
       const path = u.pathname.replace(/\/+$/, "") || "/";
       const search = u.search || "";
       return `${host}${path}${search}`;
@@ -1961,7 +1978,7 @@ footer a:hover { color: var(--gold); }
   function displayDomain(rawUrl) {
     try {
       const u = new URL(rawUrl);
-      return u.hostname.replace(/^www\./i, "");
+      return u.host.replace(/^www\./i, "");
     } catch {
       return String(rawUrl || "");
     }
@@ -3493,9 +3510,11 @@ footer a:hover { color: var(--gold); }
     FUYU_DEFAULT_GROUPS,
     PRESET_SITES,
     normaliseUrlForDedup,
+    displayDomain,
     buildReorgPlan,
     rankSitesByClicks,
     matchSelfHostedIcon,
+    isPrivateOrLocalHost,
     buildIconCandidates,
     resolveGroupLabel
   };
