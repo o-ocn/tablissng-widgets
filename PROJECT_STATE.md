@@ -24,15 +24,15 @@
 
 ## 二、当前状态（做到哪里 / 运行事实）
 
-- **当前阶段**：长期维护阶段（2026-12-23 上线浮屿独立全量启动台 `apps.html`，2026-12-24 迭代至 `v5` 私人门禁与 Passkey，2026-12-25 迭代至 `v6` 全链路提速与交互加载反馈优化）
+- **当前阶段**：长期维护阶段（2026-12-23 上线浮屿独立全量启动台 `apps.html`，2026-12-24 迭代至 `v5` 私人门禁与 Passkey，2026-12-25 迭代至 `v7` 操作效率重塑与滚屏/拖拽流畅度优化）
 - **发布分支**：`main`，嵌入组件版本以 `tabliss/` 中的嵌入文件为准；书签导航页主入口为 `https://nav.o-ous.com/`（Cloudflare Worker + SQLite Durable Object 私人门禁 `fuyu-nav`），GitHub Pages 备用入口 `https://o-ocn.github.io/tablissng-widgets/apps.html` 继续并行兼容。
 - **核心组件与页面运行事实**：
-  - **浮屿导航私密书签站 (`apps.html`，`20261225-apps-v6`)**：2026-12-24 正式上线独立自有域名 `https://nav.o-ous.com/`（由 `worker/nav-worker.js` + `worker/nav-auth-do.js` + `worker/passkey-crypto.js` + `worker/nav-wrangler.toml` 托管于 Cloudflare Workers Static Assets `fuyu-nav`）；**整站开启私人门禁**——未登录访问仅展示浮屿双主题锁屏登录页，静态导航页与 `/api/sync` 全部拦截（401 / 302）；支持 **Passkey 通行密钥（1Password / Windows Hello / Apple 密码，ES256/RS256，强绑定 `nav.o-ous.com`）优先 + 管理密码（PBKDF2-SHA256 100k 次迭代 + 5 次错锁防爆破）兜底**，登录一次签发 90 天 `HttpOnly; Secure; SameSite=Lax` 自动续期会话；登录后通过 Service Binding 同源代理 `/api/sync` 直连 `tablissng-sync`，**彻底免 2FA、前端零令牌暴露、所有修改自动实时上传云端**；同步升级 `sync-model.js` 与 `worker/worker.js` 将「分组中文名与分组顺序」（`groups` / `groupsUpdatedAt`）一并纳入加密云同步（老客户端未传 `groups` 时云端自动保留原分组名防覆盖）；**2026-12-25 `v6` 完成全链路提速与交互反馈优化**——修复 `img.loading="lazy"` 赋值顺序与首登空跑预设图标，消除 `/api/auth/status` 与 `/api/sync` 串行瀑布及同版本二次重绘，合并 Durable Object 原子路由（`/challenges/with-passkeys`、`/challenges/consume-with-passkey`）并将登录成功清零限流转为按需异步，为 `tablissng-sync` 新增 GitHub `ETag` 304 缓存，为已登录主页面启用 `private, no-cache` + `Vary: Cookie`（退登发 `Clear-Site-Data: "cache"`），并为全部登录/绑定/同步按钮补齐即时加载旋转态；延续 `v4` 的卡片组内/跨组长按拖拽、分组标题左侧长按拖拽、单滚动条「管理分组」、本地服务端口隔离与图标隐私拦截；
+  - **浮屿导航私密书签站 (`apps.html`，`20261225-apps-v7`)**：2026-12-24 正式上线独立自有域名 `https://nav.o-ous.com/`（由 `worker/nav-worker.js` + `worker/nav-auth-do.js` + `worker/passkey-crypto.js` + `worker/nav-wrangler.toml` 托管于 Cloudflare Workers Static Assets `fuyu-nav`）；**整站开启私人门禁**——未登录访问仅展示浮屿双主题锁屏登录页，静态导航页与 `/api/sync` 全部拦截（401 / 302）；支持 **Passkey 通行密钥（1Password / Windows Hello / Apple 密码，ES256/RS256，强绑定 `nav.o-ous.com`）优先 + 管理密码（PBKDF2-SHA256 100k 次迭代 + 5 次错锁防爆破）兜底**，登录一次签发 90 天 `HttpOnly; Secure; SameSite=Lax` 自动续期会话；登录后通过 Service Binding 同源代理 `/api/sync` 直连 `tablissng-sync`，**彻底免 2FA、前端零令牌暴露、所有修改自动实时上传云端**；同步升级 `sync-model.js` 与 `worker/worker.js` 将「分组中文名与分组顺序」（`groups` / `groupsUpdatedAt`）一并纳入加密云同步（老客户端未传 `groups` 时云端自动保留原分组名防覆盖）；**2026-12-25 `v6` 完成全链路提速与交互反馈优化**；**同日 `v7` 完成交互效率重塑与滚屏/拖拽流畅度优化**——卡片默认保持干净、悬停显示左抓手与 `…` 菜单并支持右键唤出跨组移动/行内「新建分组并移入」/编辑/复制/删除（配撤销提示）；桌面端抓手 0ms 移动即拖、顶栏标签自动变身跨组放置区（含 `+ 分组` 拖放），拖拽全程 `requestAnimationFrame` 节流 + GPU `translate3d` 位移零回流；顶栏 `+ 分组` 行内新建与「多选整理」底部批量栏（支持 `Shift` 连选、批量换组与批量删除撤销）；移除吸顶 `backdrop-filter` 模糊、固定背景改绝对定位、搜索 `120ms` 防抖局部渲染（新增 `Ctrl/Cmd+K`）、点击次数就地增量更新、新增 24h 图标失败探测缓存（`tabliss-shortcuts-failed-icons-v1`）；
   - **快捷方式小组件 (`shortcuts.html`)**：嵌入地址版本号由 [`tabliss/shortcuts-widget.html`](tabliss/shortcuts-widget.html) 单源维护（当前 `?v=40`，2026-12-23 新增顶层独立打开深色卡片模式 `:root.is-standalone`，零滤镜兼容 TablissNG 嵌入原貌，现作兼容/备用入口保留）；
   - **VPS 监控 (`index.html`) 与搜索框 (`search.html`)**：版本号分别由 [`tabliss/vps-widget.html`](tabliss/vps-widget.html)（`?v=11`，对齐 `US-VMISS-TRI` `68.68.250.223` 主备双端高可用拉取）与 [`tabliss/search-widget.html`](tabliss/search-widget.html)（`?v=17`，仅保留 Google / 百度 / Bing，紧凑宽度）单源维护；
   - **配套 Bonjourr v22.3.0 单排配置与透标资产**：主力 Edge 新标签页已于 2026-12-23 切换为 Bonjourr（原 2026-11-30 TablissNG 嵌入核实转入历史）；已生成单排 6 项风格 A 透明悬空导入配置 `E:\Document\AI-Workspace\tablissng-widgets\bonjourr-config\bonjourr-22.3.0-oocn-2026-12-23.json`（我的主页 / ChatGPT / Gemini / 哔哩哔哩 / VPS 监控 / 全部应用 → `apps.html`），并由配套图库 [`o-ocn/icons`](https://github.com/o-ocn/icons)（提交 `fa58a26`）新增 `icons/bonjourr/` 4 枚 512×512 透标（`fuyu-home.png`、`chatgpt.png`、`vps.png`、`apps.png`）；用户原始导出备份 `e:\Download\IDM\bonjourr-22.3.0 2026-12-23 15_55_19.json` 完整保留未改动；
   - **云端同步与图库底座**：新设备在标签页直接输入六位验证码配对一次后自动同步，全局连续错 5 次锁定新设备配对并由 Windows 工具解锁（旧私密恢复口令仅作恢复用途）；线上全部 68 款预设站点已 100% 完成 512×512 Apple 连续平滑圆角高清 PNG 自托管于 `o-ocn/icons`（零外链、零 `.ico`、零通用占位图）；
-  - **自动化守护**：全套 `npm test` 102 项单元测试 100% 通过（新增 `tests/nav-auth.test.mjs` 5 项全覆盖门禁拦截、PBKDF2 密码与防爆破、WebAuthn ES256 注册/1Password 识别/登录/防重放/改名解绑、托管 `/api/sync` 代理及分组云同步合并）。
+  - **自动化守护**：全套 `npm test` 103 项单元测试 100% 通过（覆盖门禁与 Passkey、云同步与分组合入、`apps.html v7` 批量移动/批量删除与性能防回退断言、设备配对及 Service Worker 缓存）。
 - **当前采用方案与架构**：
   - 前端静态页面托管于 GitHub Pages，图标资产由独立图库 [`o-ocn/icons`](https://github.com/o-ocn/icons) 提供 `icons.o-ous.com` CORS-free 高清直链；
   - 数据模型严格区分预设站点（`ORIGINAL_PRESET_ICONS`）与自定义覆盖（`iconOverrides` / `customSites`），启动时触发无感自愈迁移；`apps.html` 点击排行独立存放于本机 `localStorage`，不改动 `data/sync.enc.json` 协议。
@@ -107,10 +107,17 @@
   - **按钮即时交互反馈**：登录页「解锁进入导航」「使用通行密钥一键登录」及管理弹窗「+ 绑定通行密钥」「立即同步」均新增实时旋转加载文案，通行密钥列表缓存复用避免重复闪烁；
   - **实测对比证据**：`npm test` **102/102** 通过；无头 Edge 实测首次冷登录加载完成由 `1,883ms` 降至 **`1,146ms`**、首屏图标下载量由 `6,358 KB` 降至 **`1,459 KB`**（-77%），日常二次打开/刷新由 `>2,000ms` 降至 **`305ms`**（0 KB 图标网络流量，控制台 0 报错，已绑定 1 枚 Passkey 完好无损）。
 
+- [x] **2026-12-25 浮屿导航 `apps.html v7` (`20261225-apps-v7`) 操作效率重塑与滚屏/拖拽流畅度优化（`fuyu-nav` Version `8a9b870c`）**：
+  - **卡片零干扰快捷菜单（悬停 `…` + 右键）**：卡片静默时不露多余图标，悬停/聚焦显示左侧 6 点抓手与右上 `…`/编辑按钮，或直接在卡片任意处右键唤出 `#cardQuickMenu`，一键移动至任意分组（支持撤销）、行内「+ 新建分组并移入」、编辑、复制网址或移入回收站；
+  - **拖拽引擎与跨组移动重构**：桌面端按住卡片或分组左侧 6 点抓手移动 `>4px` 即刻起拖（0ms 等待，触屏保留 220ms 长按）；拖起卡片时顶部吸顶标签栏自动切换为跨组放置区（拖放到任意分组标签或 `+ 分组` 即可直接跨组或新建分组并移入，免去跨屏滚拖）；拖拽全程使用单 `requestAnimationFrame` 节流与 GPU `transform: translate3d` 位移，并暂停过渡动画与 `content-visibility` 抖动；
+  - **顶栏行内 `+ 分组` 与多选批量整理**：顶部分类栏末尾新增 `+ 分组` 行内输入框（免弹窗）；顶栏新增「多选整理」开关，点击卡片支持复选与 `Shift` 区间连选，底部浮动栏 `#batchActionBar` 支持全选、一键批量移动到分组/新建分组并移入、批量移入回收站（整批可一键撤销）；
+  - **滚屏/搜索/点击流畅度与图标失败缓存**：移除吸顶栏 `backdrop-filter: blur(6px)`，将 `body::before` 由 `fixed` 改为 `absolute`；搜索输入 `120ms` 防抖且仅做局部重绘并新增 `Ctrl/Cmd+K` 快捷键；点击书签仅就地更新 TOP 5 与对应卡片计数徽章不再重建整页；新增 24h 图标失败探测缓存（`tabliss-shortcuts-failed-icons-v1`）避免重复外探死链；
+  - **实测证据**：`npm test` **103/103** 全部通过；无头 Edge 本地冒烟验证全部交互与零控制台报错通过（静默态 `.card-actions`/`.card-drag-handle` `opacity: 0`）；`fuyu-nav` 已部署生效（Version `8a9b870c-bb4f-4eee-95c9-1a4f66c1567d`），线上实测 `https://nav.o-ous.com/` 返回 `20261225-apps-v7`、门禁正常、2 枚通行密钥完好无损。
+
 ### 实测验证记录
-- **单元测试（`npm test`）**：**102/102 全部通过（0 fail, 0 skipped）**：
+- **单元测试（`npm test`）**：**103/103 全部通过（0 fail, 0 skipped）**：
   - `tests/nav-auth.test.mjs`：测试 PBKDF2 密码哈希、未登录全站拦截与 CSRF 403、连续 5 次输错 429 锁定、WebAuthn ES256 注册/1Password AAGUID 识别/签名登录/防重放/改名解绑、托管 `/api/sync` 读写代理与 `TablissSyncModel` 分组中文名/顺序合并（5 项子测试 pass）；
-  - `tests/apps-page.test.mjs`：测试浮屿视觉令牌、云同步键互通、6 大类 68 项去重自托管预设、旧 12 分组一键安全整理、TOP 5 点击降序算法、子域名高清匹配、多级图标候选链、分组中文名回退、本地/局域网端口隔离与隐私拦截，以及组内/跨组拖拽重排、分组拖拽重排与一键清理空分组算法（7 项子测试 pass）；
+  - `tests/apps-page.test.mjs`：测试浮屿视觉令牌、云同步键互通、6 大类 68 项去重自托管预设、旧 12 分组一键安全整理、TOP 5 点击降序算法、子域名高清匹配、多级图标候选链、分组中文名回退、本地/局域网端口隔离与隐私拦截、拖拽重排与空分组清理，以及 `v7` 批量移动/批量删除与无 `backdrop-filter` 性能契约（8 项子测试 pass）；
   - `tests/pairing.test.mjs`：验证器时间步、配对门禁、原子重放防护、限次、撤销和服务失败回报（8 项子测试 pass）；
   - `tests/shortcuts-features.test.mjs`：测试 Apple 磨砂样式、高清图标解析管道、Google S2 16x16 假兜底过滤、多页滑动、分组拖拽算法、全部预设图标 100% 自托管 PNG 断言、搜索框精简断言与独立深色卡片模式断言（17 项子测试 pass）；
   - `tests/sync-model.test.mjs`：测试 AES-GCM 数据模型、多版本兼容、并发合并冲突解决、站点墓碑与回收站清理（37 项子测试 pass）；

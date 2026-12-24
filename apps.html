@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="fuyu-ui" content="20261225-apps-v6">
+<meta name="fuyu-ui" content="20261225-apps-v7">
 <title>浮屿 · 书签导航</title>
 <link rel="preconnect" href="https://icons.o-ous.com" crossorigin>
 <link rel="preconnect" href="https://monitor.o-ous.com" crossorigin>
@@ -99,12 +99,12 @@ body {
 
 body::before {
   content: "";
-  position: fixed;
+  position: absolute;
   inset: 0;
   pointer-events: none;
   z-index: -2;
   background: url("https://monitor.o-ous.com/fuyu/20261218/proof-paper.png") center top / 510px repeat;
-  opacity: 0.56;
+  opacity: 0.42;
 }
 
 :root[data-theme="dark"] body::before {
@@ -443,11 +443,36 @@ main { flex: 1; }
 .toolbar-wrap {
   position: sticky;
   top: 0;
-  z-index: 10;
-  background: color-mix(in srgb, var(--paper) 95%, transparent);
-  backdrop-filter: blur(6px);
-  -webkit-backdrop-filter: blur(6px);
+  z-index: 20;
+  background: color-mix(in srgb, var(--paper) 97%, transparent);
   border-block: 1px solid var(--line);
+  transition: border-color 0.16s ease, box-shadow 0.16s ease, background 0.16s ease;
+}
+
+.toolbar-wrap.is-card-dragging {
+  border-bottom-color: var(--gilt);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+}
+
+.drag-drop-hint {
+  display: none;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--gold);
+  white-space: nowrap;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--gilt) 16%, transparent);
+}
+
+.toolbar-wrap.is-card-dragging .lookup {
+  display: none;
+}
+
+.toolbar-wrap.is-card-dragging .drag-drop-hint {
+  display: inline-flex;
 }
 
 .toolbar {
@@ -557,6 +582,90 @@ main { flex: 1; }
   display: inline-flex;
   align-items: center;
   gap: 5px;
+}
+
+.tab-btn.tab-drop-ready {
+  padding: 0 11px;
+  border-radius: 999px;
+  border: 1px dashed color-mix(in srgb, var(--gilt) 70%, transparent);
+  background: color-mix(in srgb, var(--clear) 88%, transparent);
+  min-height: 34px;
+  transition: background 0.14s ease, border-color 0.14s ease, transform 0.14s ease, color 0.14s ease;
+}
+
+.tab-btn.tab-drop-ready.is-tab-drop-hover {
+  border-style: solid;
+  border-color: var(--gold);
+  background: var(--ink);
+  color: var(--paper);
+  transform: scale(1.06);
+}
+
+.tab-btn.tab-drop-ready.is-tab-drop-hover::after {
+  display: none;
+}
+
+.tab-add-btn {
+  flex: none;
+  min-width: 28px;
+  height: 28px;
+  padding: 0 8px;
+  border-radius: 999px;
+  border: 1px dashed var(--line);
+  color: var(--soft);
+  font-size: 13px;
+  gap: 3px;
+  white-space: nowrap;
+  transition: border-color 0.16s ease, color 0.16s ease, background 0.16s ease;
+}
+
+.tab-add-btn:hover {
+  border-color: var(--gilt);
+  background: var(--clear);
+  color: var(--gold);
+}
+
+.tab-add-btn.tab-drop-ready {
+  border-color: var(--gilt);
+  background: color-mix(in srgb, var(--clear) 90%, transparent);
+  color: var(--gold);
+  height: 34px;
+  padding: 0 11px;
+}
+
+.tab-add-btn.tab-drop-ready.is-tab-drop-hover {
+  border-style: solid;
+  border-color: var(--gold);
+  background: var(--ink);
+  color: var(--paper);
+  transform: scale(1.06);
+}
+
+.tab-inline-form {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex: none;
+}
+
+.tab-inline-form input {
+  width: 118px;
+  height: 30px;
+  padding: 0 9px;
+  border-radius: 999px;
+  border: 1px solid var(--gold);
+  background: var(--clear);
+  color: var(--ink);
+  font-size: 13px;
+}
+
+.tab-inline-form button {
+  height: 28px;
+  padding: 0 9px;
+  border-radius: 999px;
+  font-size: 12px;
+  background: var(--ink);
+  color: var(--paper);
 }
 
 .tool-ops {
@@ -940,25 +1049,38 @@ body.is-dragging-active * {
   cursor: grabbing !important;
 }
 
+body.is-dragging-active .shelf {
+  content-visibility: visible !important;
+}
+
+body.is-dragging-active .site-card {
+  transition: none !important;
+}
+
 .drag-ghost-card {
   position: fixed;
+  top: 0;
+  left: 0;
   z-index: 120;
   pointer-events: none;
   border-radius: 10px;
   border: 1.5px solid var(--gilt);
   background: var(--clear);
   box-shadow: 0 18px 42px rgba(0, 0, 0, 0.24), 0 0 0 3px color-mix(in srgb, var(--gilt) 20%, transparent);
-  transform: rotate(1deg) scale(1.03);
-  will-change: left, top;
+  will-change: transform;
   opacity: 0.96;
 }
 
-.drag-ghost-card .card-actions {
+.drag-ghost-card .card-actions,
+.drag-ghost-card .card-drag-handle,
+.drag-ghost-card .card-select-check {
   display: none !important;
 }
 
 .drag-ghost-shelf {
   position: fixed;
+  top: 0;
+  left: 0;
   z-index: 120;
   pointer-events: none;
   display: inline-flex;
@@ -972,7 +1094,7 @@ body.is-dragging-active * {
   font: 600 15px/1.2 var(--serif);
   letter-spacing: 0.08em;
   box-shadow: 0 16px 38px rgba(0, 0, 0, 0.24), 0 0 0 3px color-mix(in srgb, var(--gilt) 20%, transparent);
-  will-change: left, top;
+  will-change: transform;
 }
 
 .drag-ghost-shelf small {
@@ -1070,30 +1192,118 @@ body.is-dragging-active * {
   color: var(--soft);
 }
 
+.card-drag-handle {
+  position: absolute;
+  left: 1px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 14px;
+  height: 36px;
+  border-radius: 5px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--soft);
+  opacity: 0;
+  pointer-events: none;
+  cursor: grab;
+  touch-action: none;
+  z-index: 2;
+  transition: opacity 0.14s ease, color 0.14s ease, background 0.14s ease;
+}
+
+.card-drag-handle svg {
+  width: 13px;
+  height: 13px;
+  fill: currentColor;
+}
+
+.site-card:hover .card-drag-handle,
+.site-card:focus-within .card-drag-handle {
+  opacity: 0.82;
+  pointer-events: auto;
+}
+
+.card-drag-handle:hover {
+  opacity: 1 !important;
+  color: var(--gold);
+  background: var(--thin);
+}
+
+.card-drag-handle:active {
+  cursor: grabbing;
+}
+
+body.is-select-mode .card-drag-handle,
+body.is-select-mode .card-actions {
+  display: none !important;
+}
+
+.card-select-check {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  width: 20px;
+  height: 20px;
+  border-radius: 6px;
+  border: 1.5px solid var(--gilt);
+  background: var(--clear);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  color: var(--paper);
+  font-size: 12px;
+  font-weight: 700;
+  pointer-events: none;
+  z-index: 3;
+}
+
+body.is-select-mode .site-card:not(.is-compact-card) .card-select-check {
+  display: inline-flex;
+}
+
+body.is-select-mode .site-card:not(.is-compact-card) {
+  cursor: pointer;
+}
+
+body.is-select-mode .site-card.is-selected {
+  border-color: var(--gold);
+  background: color-mix(in srgb, var(--gilt) 14%, var(--clear));
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--gilt) 26%, transparent);
+}
+
+body.is-select-mode .site-card.is-selected .card-select-check {
+  background: var(--ink);
+  border-color: var(--ink);
+}
+
 .card-actions {
   position: absolute;
   top: 6px;
   right: 6px;
   display: flex;
-  gap: 3px;
+  gap: 2px;
   opacity: 0;
   pointer-events: none;
-  background: color-mix(in srgb, var(--clear) 94%, transparent);
+  background: color-mix(in srgb, var(--clear) 95%, transparent);
   padding: 2px;
   border-radius: 7px;
-  transition: opacity 0.15s ease;
+  border: 1px solid color-mix(in srgb, var(--line) 75%, transparent);
+  transition: opacity 0.14s ease;
+  z-index: 2;
 }
 
 .site-card:hover .card-actions,
-.site-card:focus-within .card-actions {
+.site-card:focus-within .card-actions,
+.site-card.is-menu-open .card-actions {
   opacity: 1;
   pointer-events: auto;
 }
 
 .card-act-btn {
-  width: 28px;
-  height: 28px;
-  border-radius: 6px;
+  width: 26px;
+  height: 26px;
+  border-radius: 5px;
   color: var(--soft);
 }
 
@@ -1109,6 +1319,153 @@ body.is-dragging-active * {
 .card-act-btn svg.ic {
   width: 14px;
   height: 14px;
+}
+
+/* 卡片快捷菜单（悬停 … 或右键唤出） */
+.quick-menu {
+  position: fixed;
+  z-index: 160;
+  min-width: 212px;
+  max-width: 260px;
+  padding: 6px;
+  border-radius: 12px;
+  border: 1px solid var(--gilt);
+  background: var(--clear);
+  color: var(--ink);
+  box-shadow: 0 18px 46px rgba(0, 0, 0, 0.24);
+  font-size: 13.5px;
+}
+
+.quick-menu-title {
+  padding: 4px 9px 6px;
+  font-size: 11.5px;
+  color: var(--soft);
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 4px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.quick-menu-sec {
+  padding: 4px 9px 3px;
+  font-size: 11px;
+  color: var(--soft);
+  letter-spacing: 0.04em;
+}
+
+.quick-menu-groups {
+  max-height: 210px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--gilt) transparent;
+}
+
+.quick-menu-item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 7px 9px;
+  border-radius: 7px;
+  text-align: left;
+  font-size: 13px;
+  color: var(--ink);
+  transition: background 0.12s ease, color 0.12s ease;
+}
+
+.quick-menu-item:hover {
+  background: var(--thin);
+  color: var(--gold);
+}
+
+.quick-menu-item.is-current {
+  color: var(--gold);
+  font-weight: 600;
+}
+
+.quick-menu-item.is-danger {
+  color: var(--danger);
+}
+
+.quick-menu-item.is-danger:hover {
+  background: color-mix(in srgb, var(--danger) 10%, transparent);
+  color: var(--danger);
+}
+
+.quick-menu-sep {
+  height: 1px;
+  background: var(--line);
+  margin: 5px 4px;
+}
+
+.quick-menu-new-form {
+  display: flex;
+  gap: 5px;
+  padding: 4px 4px 2px;
+}
+
+.quick-menu-new-form input {
+  flex: 1;
+  min-width: 0;
+  height: 30px;
+  padding: 0 8px;
+  border-radius: 6px;
+  border: 1px solid var(--gold);
+  background: var(--paper);
+  color: var(--ink);
+  font-size: 12.5px;
+}
+
+.quick-menu-new-form button {
+  height: 30px;
+  padding: 0 9px;
+  border-radius: 6px;
+  background: var(--ink);
+  color: var(--paper);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+/* 底部浮动批量整理栏 */
+.batch-bar {
+  position: fixed;
+  left: 50%;
+  bottom: 22px;
+  transform: translateX(-50%);
+  z-index: 140;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  max-width: min(94vw, 760px);
+  padding: 10px 14px;
+  border-radius: 14px;
+  border: 1px solid var(--gilt);
+  background: var(--clear);
+  color: var(--ink);
+  box-shadow: 0 18px 46px rgba(0, 0, 0, 0.28);
+}
+
+.batch-bar-count {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--ink);
+  padding-inline: 4px;
+  white-space: nowrap;
+}
+
+.batch-bar .btn {
+  min-height: 34px;
+  padding: 0 12px;
+  font-size: 13px;
+}
+
+.btn.is-active-toggle {
+  border-color: var(--gold);
+  background: color-mix(in srgb, var(--gilt) 18%, var(--clear));
+  color: var(--gold);
 }
 
 /* ==================== 点击排行视图 ==================== */
@@ -1791,12 +2148,16 @@ footer a:hover { color: var(--gold); }
       <div class="mast">
         <div class="overline" lang="en">Personal Navigation</div>
         <h1>浮屿导航</h1>
-        <p class="mast-sub">书签与本地服务总览 · 敲字秒搜 · 长按卡片或分组左侧可自由拖拽排序</p>
+        <p class="mast-sub">书签与本地服务总览 · 敲 / 或 Ctrl+K 秒搜 · 悬停或右键卡片快速归类 · 抓左侧把手即刻拖拽</p>
       </div>
       <div class="hero-ops">
         <button type="button" class="btn btn-primary" id="addSiteBtn">
           <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
           <span>新增网站</span>
+        </button>
+        <button type="button" class="btn btn-ghost" id="batchSelectBtn" title="勾选多张卡片，批量移动到分组或清理">
+          <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="14" rx="2"/><path d="m9 12 2 2 4-4"/></svg>
+          <span id="batchSelectBtnLabel">多选整理</span>
         </button>
         <button type="button" class="btn btn-ghost" id="reorgBtn" title="新建、重命名、排序或清理分组">
           <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h10M4 18h6"/><path d="m16 14 2 2 4-4"/></svg>
@@ -1810,7 +2171,7 @@ footer a:hover { color: var(--gold); }
     </div>
   </section>
 
-  <div class="toolbar-wrap">
+  <div class="toolbar-wrap" id="toolbarWrap">
     <div class="bound toolbar">
       <label class="lookup">
         <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.8"/><path d="m15.6 15.6 5.4 5.4"/></svg>
@@ -1818,6 +2179,8 @@ footer a:hover { color: var(--gold); }
         <button type="button" class="lookup-clear" id="searchClear" aria-label="清除搜索" hidden>×</button>
         <kbd id="searchKbd">/</kbd>
       </label>
+
+      <div class="drag-drop-hint" id="dragDropHint" aria-hidden="true">拖到右侧分组松手即可移入 →</div>
 
       <div class="tabs-scroll" id="categoryTabs" role="group" aria-label="分类筛选"></div>
 
@@ -2044,6 +2407,16 @@ footer a:hover { color: var(--gold); }
   </div>
 </div>
 
+<div class="quick-menu" id="cardQuickMenu" role="menu" hidden></div>
+
+<div class="batch-bar" id="batchActionBar" hidden role="toolbar" aria-label="批量整理操作">
+  <span class="batch-bar-count" id="batchSelectedCount">已选 0 项</span>
+  <button type="button" class="btn btn-ghost" id="batchSelectAllBtn">全选当前</button>
+  <button type="button" class="btn btn-primary" id="batchMoveBtn" disabled>移动到分组 ▾</button>
+  <button type="button" class="btn btn-danger" id="batchDeleteBtn" disabled>移入回收站</button>
+  <button type="button" class="btn btn-ghost" id="batchExitBtn">完成</button>
+</div>
+
 <div class="toast" id="toast" role="status" aria-live="polite">
   <span id="toastText"></span>
   <button type="button" class="toast-act" id="toastAction" hidden></button>
@@ -2064,6 +2437,8 @@ footer a:hover { color: var(--gold); }
   const TRASH_STORAGE_KEY = "tabliss-shortcuts-trash-v1";
   const ICON_OVERRIDE_KEY = "tabliss-shortcuts-icon-overrides-v1";
   const ICON_CACHE_STORAGE_KEY = "tabliss-shortcuts-resolved-icons-v1";
+  const ICON_FAIL_CACHE_KEY = "tabliss-shortcuts-failed-icons-v1";
+  const ICON_FAIL_TTL_MS = 24 * 60 * 60 * 1000;
   const SYNC_TOKEN_STORAGE_KEY = "tabliss-shortcuts-sync-token-v1";
   const SYNC_META_STORAGE_KEY = "tabliss-shortcuts-sync-meta-v1";
   const SITE_MODEL_VERSION_KEY = "tabliss-shortcuts-site-model-version";
@@ -2394,12 +2769,19 @@ footer a:hover { color: var(--gold); }
   let trashEntries = [];
   let iconOverrides = {};
   let storedIconCache = {};
+  let failedIconCache = {};
   const iconResolutionCache = new Map();
   let clickStats = {};
 
   let activeTab = "all"; // "all" | "rank" | groupId
   let searchQuery = "";
+  let searchDebounceTimer = null;
   let freqCollapsed = false;
+  let selectMode = false;
+  const selectedSiteKeys = new Set();
+  let lastSelectedKey = "";
+  let quickMenuState = null;
+  let tabAddingGroup = false;
   let syncInFlight = false;
   let syncTimer = null;
   let useRecoveryMode = false;
@@ -2607,6 +2989,132 @@ footer a:hover { color: var(--gold); }
     return { groups: kept, removed };
   }
 
+  function moveSitesToGroup(sitesList, groupOrder, keysList, targetGroupId, nowIso = new Date().toISOString()) {
+    const keySet = new Set(Array.isArray(keysList) ? keysList.filter(Boolean) : []);
+    if (keySet.size === 0 || !targetGroupId) {
+      return { sites: [...(sitesList || [])], groupOrder: { ...(groupOrder || {}) }, movedCount: 0, changed: false, previousGroups: {} };
+    }
+    const previousGroups = {};
+    const movedKeys = [];
+    const affectedOldGroups = new Set();
+    const nextSites = (sitesList || []).map(s => {
+      if (!s || !keySet.has(s.key) || s.groupId === targetGroupId) return s;
+      previousGroups[s.key] = s.groupId;
+      affectedOldGroups.add(s.groupId);
+      movedKeys.push(s.key);
+      return { ...s, groupId: targetGroupId, updatedAt: nowIso };
+    });
+
+    if (movedKeys.length === 0) {
+      return { sites: nextSites, groupOrder: { ...(groupOrder || {}) }, movedCount: 0, changed: false, previousGroups };
+    }
+
+    const movedSet = new Set(movedKeys);
+    const nextGroupOrder = { ...(groupOrder || {}) };
+    const getGroupKeys = (gid) => {
+      const existing = Array.isArray(nextGroupOrder[gid]?.items) ? nextGroupOrder[gid].items : [];
+      const memberSet = new Set((sitesList || []).filter(s => s && s.groupId === gid).map(s => s.key));
+      const out = [];
+      for (const k of existing) {
+        if (memberSet.has(k) && !out.includes(k)) out.push(k);
+      }
+      for (const s of (sitesList || [])) {
+        if (s && s.groupId === gid && !out.includes(s.key)) out.push(s.key);
+      }
+      return out;
+    };
+
+    for (const oldGid of affectedOldGroups) {
+      const remaining = getGroupKeys(oldGid).filter(k => !movedSet.has(k));
+      nextGroupOrder[oldGid] = { items: remaining, updatedAt: nowIso };
+    }
+    const targetItems = getGroupKeys(targetGroupId).filter(k => !movedSet.has(k));
+    targetItems.push(...movedKeys);
+    nextGroupOrder[targetGroupId] = { items: targetItems, updatedAt: nowIso };
+
+    return {
+      sites: nextSites,
+      groupOrder: nextGroupOrder,
+      movedCount: movedKeys.length,
+      changed: true,
+      previousGroups
+    };
+  }
+
+  function batchDeleteSites(sitesList, trashList, groupOrder, keysList, nowIso = new Date().toISOString()) {
+    const keySet = new Set(Array.isArray(keysList) ? keysList.filter(Boolean) : []);
+    if (keySet.size === 0) {
+      return {
+        sites: [...(sitesList || [])],
+        trash: [...(trashList || [])],
+        groupOrder: { ...(groupOrder || {}) },
+        deletedSites: [],
+        changed: false
+      };
+    }
+
+    const nextSites = [];
+    const deletedSites = [];
+    const affectedGroups = new Set();
+    (sitesList || []).forEach((s, idx) => {
+      if (s && keySet.has(s.key)) {
+        deletedSites.push({ site: s, originalIndex: idx });
+        if (s.groupId) affectedGroups.add(s.groupId);
+      } else if (s) {
+        nextSites.push(s);
+      }
+    });
+
+    if (deletedSites.length === 0) {
+      return {
+        sites: nextSites,
+        trash: [...(trashList || [])],
+        groupOrder: { ...(groupOrder || {}) },
+        deletedSites: [],
+        changed: false
+      };
+    }
+
+    const deletedKeySet = new Set(deletedSites.map(d => d.site.key));
+    const newTrashEntries = deletedSites.map(({ site, originalIndex }) => ({
+      key: site.key,
+      label: site.label,
+      url: site.url,
+      groupId: site.groupId,
+      icon: site.icon || "",
+      deletedAt: nowIso,
+      originalGroupId: site.groupId,
+      originalIndex,
+      purged: false
+    }));
+    const nextTrash = [
+      ...newTrashEntries,
+      ...(trashList || []).filter(t => t && !deletedKeySet.has(t.key))
+    ];
+
+    const nextGroupOrder = { ...(groupOrder || {}) };
+    for (const gid of affectedGroups) {
+      const existing = Array.isArray(nextGroupOrder[gid]?.items) ? nextGroupOrder[gid].items : [];
+      const memberSet = new Set(nextSites.filter(s => s.groupId === gid).map(s => s.key));
+      const out = [];
+      for (const k of existing) {
+        if (memberSet.has(k) && !out.includes(k)) out.push(k);
+      }
+      for (const s of nextSites) {
+        if (s.groupId === gid && !out.includes(s.key)) out.push(s.key);
+      }
+      nextGroupOrder[gid] = { items: out, updatedAt: nowIso };
+    }
+
+    return {
+      sites: nextSites,
+      trash: nextTrash,
+      groupOrder: nextGroupOrder,
+      deletedSites: deletedSites.map(d => d.site),
+      changed: true
+    };
+  }
+
   function hasLegacyMessyGroups() {
     const legacyIds = new Set(["home", "mail", "forum", "tools", "social", "cloud", "live", "emoji"]);
     const hasLegacyId = groups.some(g => legacyIds.has(g.id));
@@ -2643,16 +3151,37 @@ footer a:hover { color: var(--gold); }
     if (!site || !site.url || isFolderSite(site)) return;
     const id = normaliseUrlForDedup(site.url);
     const prev = clickStats[id] || { count: 0, lastAt: 0 };
+    const nextCount = (Number(prev.count) || 0) + 1;
     clickStats[id] = {
-      count: (Number(prev.count) || 0) + 1,
+      count: nextCount,
       lastAt: Date.now(),
       label: site.label,
       url: site.url
     };
     saveClickStats();
     renderFrequentSection();
-    if (activeTab === "rank") renderRankPanel();
-    else renderSections();
+    const rankTab = document.querySelector('#categoryTabs [data-tab="rank"]');
+    if (rankTab) {
+      const totalClicks = Object.values(clickStats).reduce((sum, r) => sum + (Number(r?.count) || 0), 0);
+      rankTab.textContent = totalClicks > 0 ? `点击排行 (${totalClicks})` : "点击排行";
+    }
+    if (activeTab === "rank") {
+      renderRankPanel();
+    } else {
+      const cards = document.querySelectorAll(`#sectionsContainer .site-card[data-site-key="${CSS.escape(site.key)}"]`);
+      cards.forEach(cardEl => {
+        const nameRow = cardEl.querySelector(".site-name-row");
+        if (!nameRow) return;
+        let chip = nameRow.querySelector(".click-chip");
+        if (!chip) {
+          chip = document.createElement("span");
+          chip.className = "click-chip";
+          nameRow.appendChild(chip);
+        }
+        chip.title = `已点击 ${nextCount} 次`;
+        chip.textContent = String(nextCount);
+      });
+    }
   }
 
   function rankSitesByClicks(sitesList, statsMap, limit = 0) {
@@ -2692,6 +3221,20 @@ footer a:hover { color: var(--gold); }
     storedIconCache = readJsonStorage(ICON_CACHE_STORAGE_KEY, {});
     if (!storedIconCache || typeof storedIconCache !== "object" || Array.isArray(storedIconCache)) {
       storedIconCache = {};
+    }
+    const rawFailedIcons = readJsonStorage(ICON_FAIL_CACHE_KEY, {});
+    failedIconCache = {};
+    if (rawFailedIcons && typeof rawFailedIcons === "object" && !Array.isArray(rawFailedIcons)) {
+      const now = Date.now();
+      let pruned = false;
+      for (const [k, v] of Object.entries(rawFailedIcons)) {
+        if (v && typeof v.failedAt === "number" && (now - v.failedAt) < ICON_FAIL_TTL_MS) {
+          failedIconCache[k] = v;
+        } else {
+          pruned = true;
+        }
+      }
+      if (pruned) writeJsonStorage(ICON_FAIL_CACHE_KEY, failedIconCache);
     }
     groupOrderState = readJsonStorage(GROUP_ORDER_STORAGE_KEY, {});
     trashEntries = readJsonStorage(TRASH_STORAGE_KEY, []);
@@ -2840,10 +3383,31 @@ footer a:hover { color: var(--gold); }
 
   function clearCachedResolvedIcon(key) {
     iconResolutionCache.delete(key);
+    for (const k of [...iconResolutionCache.keys()]) {
+      if (k.startsWith(`${key}::`)) iconResolutionCache.delete(k);
+    }
     if (Object.prototype.hasOwnProperty.call(storedIconCache, key)) {
       delete storedIconCache[key];
       writeJsonStorage(ICON_CACHE_STORAGE_KEY, storedIconCache);
     }
+    if (Object.prototype.hasOwnProperty.call(failedIconCache, key)) {
+      delete failedIconCache[key];
+      writeJsonStorage(ICON_FAIL_CACHE_KEY, failedIconCache);
+    }
+  }
+
+  function isIconProbeFailedRecently(site) {
+    const entry = failedIconCache[site.key];
+    if (!entry || entry.signature !== iconCacheSignature(site)) return false;
+    return (Date.now() - Number(entry.failedAt || 0)) < ICON_FAIL_TTL_MS;
+  }
+
+  function markIconProbeFailed(site) {
+    failedIconCache[site.key] = {
+      signature: iconCacheSignature(site),
+      failedAt: Date.now()
+    };
+    writeJsonStorage(ICON_FAIL_CACHE_KEY, failedIconCache);
   }
 
   function resolveImmediateIconSrc(site) {
@@ -2894,14 +3458,22 @@ footer a:hover { color: var(--gold); }
     if (iconResolutionCache.has(cacheKey)) {
       return iconResolutionCache.get(cacheKey);
     }
+    if (!skipUrl && isIconProbeFailedRecently(site)) {
+      return Promise.resolve("");
+    }
     const promise = (async () => {
       const candidates = buildIconCandidates(site, iconOverrides).filter(u => u && u !== skipUrl);
       for (const candidate of candidates) {
         if (await probeIconUrl(candidate)) {
           saveCachedResolvedIcon(site, candidate);
+          if (Object.prototype.hasOwnProperty.call(failedIconCache, site.key)) {
+            delete failedIconCache[site.key];
+            writeJsonStorage(ICON_FAIL_CACHE_KEY, failedIconCache);
+          }
           return candidate;
         }
       }
+      markIconProbeFailed(site);
       return "";
     })();
     iconResolutionCache.set(cacheKey, promise);
@@ -3206,14 +3778,28 @@ footer a:hover { color: var(--gold); }
      8. 渲染视图
      ============================================================ */
   function createSiteCard(site, { showClicks = true, compact = false, rank = 0 } = {}) {
+    const isFolder = isFolderSite(site);
+    const selectable = !compact && !isFolder;
+    const isSelected = selectable && selectedSiteKeys.has(site.key);
     const card = document.createElement("article");
-    card.className = "site-card" + (rank > 0 ? " is-top-card" : "");
+    card.className = "site-card"
+      + (rank > 0 ? " is-top-card" : "")
+      + (compact ? " is-compact-card" : "")
+      + (isSelected ? " is-selected" : "");
     card.dataset.siteKey = site.key;
     card.dataset.groupId = site.groupId;
     if (rank > 0) card.dataset.rank = String(rank);
-    const isFolder = isFolderSite(site);
     const folderChildren = isFolder ? customSites.filter(c => c.groupId === site.key) : [];
     const clickRec = getClickRecord(site);
+
+    if (selectable) {
+      const handle = document.createElement("span");
+      handle.className = "card-drag-handle";
+      handle.setAttribute("aria-hidden", "true");
+      handle.title = "按住拖动排序，或拖到顶部标签栏快速换组";
+      handle.innerHTML = `<svg viewBox="0 0 16 16"><circle cx="5.5" cy="3.5" r="1.25"/><circle cx="10.5" cy="3.5" r="1.25"/><circle cx="5.5" cy="8" r="1.25"/><circle cx="10.5" cy="8" r="1.25"/><circle cx="5.5" cy="12.5" r="1.25"/><circle cx="10.5" cy="12.5" r="1.25"/></svg>`;
+      card.appendChild(handle);
+    }
 
     const link = document.createElement(isFolder ? "button" : "a");
     link.className = "site-card-link";
@@ -3226,6 +3812,12 @@ footer a:hover { color: var(--gold); }
       link.target = "_blank";
       link.rel = "noopener noreferrer";
       link.addEventListener("click", (e) => {
+        if (selectMode && selectable) {
+          e.preventDefault();
+          e.stopPropagation();
+          toggleSiteSelection(site.key, e.shiftKey);
+          return;
+        }
         if (Date.now() < suppressClickUntil) {
           e.preventDefault();
           e.stopPropagation();
@@ -3283,9 +3875,28 @@ footer a:hover { color: var(--gold); }
     link.append(iconWrap, info);
     card.appendChild(link);
 
-    if (!compact && !isFolder) {
+    if (selectable) {
+      const checkEl = document.createElement("span");
+      checkEl.className = "card-select-check";
+      checkEl.setAttribute("aria-hidden", "true");
+      checkEl.textContent = isSelected ? "✓" : "";
+      card.appendChild(checkEl);
+
       const acts = document.createElement("div");
       acts.className = "card-actions";
+
+      const menuBtn = document.createElement("button");
+      menuBtn.type = "button";
+      menuBtn.className = "card-act-btn";
+      menuBtn.dataset.menuBtn = "1";
+      menuBtn.title = `移动分组或更多操作（也可右键点击卡片）`;
+      menuBtn.setAttribute("aria-label", `更多操作 ${site.label}`);
+      menuBtn.innerHTML = `<svg class="ic" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.6" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.6" fill="currentColor" stroke="none"/><circle cx="19" cy="12" r="1.6" fill="currentColor" stroke="none"/></svg>`;
+      menuBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        e.preventDefault();
+        openCardQuickMenu(site, menuBtn.getBoundingClientRect(), card);
+      });
 
       const editBtn = document.createElement("button");
       editBtn.type = "button";
@@ -3295,23 +3906,30 @@ footer a:hover { color: var(--gold); }
       editBtn.innerHTML = `<svg class="ic" viewBox="0 0 24 24"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>`;
       editBtn.addEventListener("click", (e) => {
         e.stopPropagation();
+        closeQuickMenu();
         openSiteModal(site);
       });
 
-      const delBtn = document.createElement("button");
-      delBtn.type = "button";
-      delBtn.className = "card-act-btn del";
-      delBtn.title = `删除 ${site.label}`;
-      delBtn.setAttribute("aria-label", `删除 ${site.label}`);
-      delBtn.innerHTML = `<svg class="ic" viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></svg>`;
-      delBtn.addEventListener("click", (e) => {
-        e.stopPropagation();
-        deleteSite(site.key);
+      acts.append(menuBtn, editBtn);
+      card.appendChild(acts);
+
+      card.addEventListener("contextmenu", (e) => {
+        if (selectMode) return;
+        e.preventDefault();
+        openCardQuickMenu(site, {
+          left: e.clientX,
+          top: e.clientY,
+          right: e.clientX,
+          bottom: e.clientY,
+          width: 0,
+          height: 0
+        }, card);
       });
 
-      acts.append(editBtn, delBtn);
-      card.appendChild(acts);
-      card.addEventListener("pointerdown", (e) => startCardLongPress(e, card, site));
+      card.addEventListener("pointerdown", (e) => {
+        if (selectMode) return;
+        startCardLongPress(e, card, site);
+      });
     }
 
     return card;
@@ -3337,6 +3955,7 @@ footer a:hover { color: var(--gold); }
       btn.setAttribute("aria-pressed", String(activeTab === id));
       btn.textContent = text;
       btn.addEventListener("click", () => {
+        tabAddingGroup = false;
         activeTab = id;
         renderAll();
       });
@@ -3345,9 +3964,62 @@ footer a:hover { color: var(--gold); }
 
     wrap.appendChild(makeTab("all", "全部"));
     for (const g of groups) {
-      const count = customSites.filter(s => s.groupId === g.id).length;
-      if (count === 0 && activeTab !== g.id) continue;
-      wrap.appendChild(makeTab(g.id, g.label));
+      const btn = makeTab(g.id, g.label);
+      btn.dataset.dropGroup = g.id;
+      wrap.appendChild(btn);
+    }
+
+    if (tabAddingGroup) {
+      const form = document.createElement("form");
+      form.className = "tab-inline-form";
+      form.innerHTML = `<input type="text" placeholder="新分组名称" maxlength="30" aria-label="新分组名称" required /><button type="submit">确定</button>`;
+      const inp = form.querySelector("input");
+      form.addEventListener("submit", (e) => {
+        e.preventDefault();
+        const name = inp.value.trim().slice(0, 30);
+        if (!name) {
+          inp.focus();
+          return;
+        }
+        const id = "grp_" + Date.now().toString(36);
+        groups.push({ id, label: name, updatedAt: new Date().toISOString() });
+        tabAddingGroup = false;
+        markGroupsChanged(id);
+        persistLocal({ dirty: true });
+        renderAll();
+        showToast(`已新建分组「${name}」`);
+      });
+      inp.addEventListener("keydown", (e) => {
+        if (e.key === "Escape") {
+          e.stopPropagation();
+          tabAddingGroup = false;
+          renderTabs();
+        }
+      });
+      inp.addEventListener("blur", () => {
+        setTimeout(() => {
+          if (tabAddingGroup && !form.contains(document.activeElement) && !inp.value.trim()) {
+            tabAddingGroup = false;
+            renderTabs();
+          }
+        }, 120);
+      });
+      wrap.appendChild(form);
+      setTimeout(() => inp.focus(), 10);
+    } else {
+      const addTabBtn = document.createElement("button");
+      addTabBtn.type = "button";
+      addTabBtn.className = "tab-add-btn";
+      addTabBtn.id = "tabAddGroupBtn";
+      addTabBtn.dataset.dropNewGroup = "1";
+      addTabBtn.title = "新建分组（拖拽卡片到此处也可新建并移入）";
+      addTabBtn.textContent = "+ 分组";
+      addTabBtn.addEventListener("click", () => {
+        closeQuickMenu();
+        tabAddingGroup = true;
+        renderTabs();
+      });
+      wrap.appendChild(addTabBtn);
     }
 
     const totalClicks = Object.values(clickStats).reduce((sum, r) => sum + (Number(r?.count) || 0), 0);
@@ -3558,12 +4230,14 @@ footer a:hover { color: var(--gold); }
   }
 
   function renderAll() {
+    closeQuickMenu();
     renderTabs();
     renderReorgBanner();
     renderFrequentSection();
     renderSections();
     renderRankPanel();
     renderTrashButton();
+    if (selectMode) updateBatchBar();
   }
 
   /* ============================================================
@@ -3590,33 +4264,57 @@ footer a:hover { color: var(--gold); }
   }
 
   function startCardLongPress(e, card, site) {
-    if (e.button !== 0 || searchQuery.trim() || activeTab === "rank" || activeDragState) return;
+    if (e.button !== 0 || searchQuery.trim() || activeTab === "rank" || activeDragState || selectMode) return;
     if (e.target.closest(".card-actions")) return;
 
     const startX = e.clientX;
     const startY = e.clientY;
     const pointerId = e.pointerId;
+    const onHandle = Boolean(e.target.closest(".card-drag-handle"));
+    const isTouch = e.pointerType === "touch";
     let lastX = startX;
     let lastY = startY;
     let pressingTimer = 0;
     let activateTimer = 0;
+    let frameRaf = 0;
     let started = false;
     let ghost = null;
     let stopAutoScroll = null;
     let offsetX = 0;
     let offsetY = 0;
     let currentDropShelf = null;
+    let currentDropTab = null;
 
-    const clearDropHighlight = () => {
+    const toolbarWrap = document.getElementById("toolbarWrap");
+    const dragHint = document.getElementById("dragDropHint");
+
+    const clearDropHighlights = () => {
       if (currentDropShelf) {
         currentDropShelf.classList.remove("is-drop-target");
         currentDropShelf = null;
       }
+      if (currentDropTab) {
+        currentDropTab.classList.remove("is-tab-drop-hover");
+        currentDropTab = null;
+      }
+    };
+
+    const setTopDropBarActive = (active) => {
+      if (toolbarWrap) toolbarWrap.classList.toggle("is-card-dragging", active);
+      if (dragHint) dragHint.textContent = active ? `松手拖到顶部分组即可换组：${site.label}` : "松手即可移动到该分组";
+      document.querySelectorAll("#categoryTabs [data-drop-group], #categoryTabs [data-drop-new-group]").forEach(el => {
+        el.classList.toggle("tab-drop-ready", active);
+        if (!active) el.classList.remove("is-tab-drop-hover");
+      });
     };
 
     const cleanupPending = () => {
       clearTimeout(pressingTimer);
       clearTimeout(activateTimer);
+      if (frameRaf) {
+        cancelAnimationFrame(frameRaf);
+        frameRaf = 0;
+      }
       card.classList.remove("is-pressing");
       window.removeEventListener("pointermove", onMove);
       window.removeEventListener("pointerup", onEnd);
@@ -3625,7 +4323,11 @@ footer a:hover { color: var(--gold); }
     };
 
     const beginDrag = () => {
+      if (started) return;
       started = true;
+      clearTimeout(pressingTimer);
+      clearTimeout(activateTimer);
+      closeQuickMenu();
       card.classList.remove("is-pressing");
       const rect = card.getBoundingClientRect();
       offsetX = lastX - rect.left;
@@ -3635,31 +4337,53 @@ footer a:hover { color: var(--gold); }
       ghost.className = "site-card drag-ghost-card";
       ghost.style.width = `${rect.width}px`;
       ghost.style.height = `${rect.height}px`;
-      ghost.style.left = `${rect.left}px`;
-      ghost.style.top = `${rect.top}px`;
+      ghost.style.transform = `translate3d(${Math.round(rect.left)}px, ${Math.round(rect.top)}px, 0)`;
       document.body.appendChild(ghost);
 
       card.classList.add("is-drag-placeholder");
       document.body.classList.add("is-dragging-active");
+      setTopDropBarActive(true);
       suppressClickUntil = Date.now() + 600;
       activeDragState = { type: "card", cancel: onCancel };
       stopAutoScroll = startAutoScrollLoop(() => lastY);
       if (navigator.vibrate) { try { navigator.vibrate(12); } catch {} }
     };
 
-    const updateCardPosition = () => {
+    const flushCardFrame = () => {
+      frameRaf = 0;
       if (!ghost) return;
-      ghost.style.left = `${lastX - offsetX}px`;
-      ghost.style.top = `${lastY - offsetY}px`;
+      ghost.style.transform = `translate3d(${Math.round(lastX - offsetX)}px, ${Math.round(lastY - offsetY)}px, 0)`;
 
       const hit = document.elementFromPoint(lastX, lastY);
+      const tabTarget = hit ? hit.closest("[data-drop-group], [data-drop-new-group]") : null;
+      if (tabTarget) {
+        if (currentDropShelf) {
+          currentDropShelf.classList.remove("is-drop-target");
+          currentDropShelf = null;
+        }
+        if (currentDropTab !== tabTarget) {
+          if (currentDropTab) currentDropTab.classList.remove("is-tab-drop-hover");
+          tabTarget.classList.add("is-tab-drop-hover");
+          currentDropTab = tabTarget;
+        }
+        return;
+      }
+
+      if (currentDropTab) {
+        currentDropTab.classList.remove("is-tab-drop-hover");
+        currentDropTab = null;
+      }
+
       const targetShelf = hit ? hit.closest(".shelf") : null;
-      clearDropHighlight();
+      if (currentDropShelf && currentDropShelf !== targetShelf) {
+        currentDropShelf.classList.remove("is-drop-target");
+        currentDropShelf = null;
+      }
       if (!targetShelf) return;
 
       const targetGrid = targetShelf.querySelector(".site-grid");
       if (!targetGrid) return;
-      if (targetShelf.dataset.groupId !== site.groupId) {
+      if (targetShelf.dataset.groupId !== site.groupId && currentDropShelf !== targetShelf) {
         targetShelf.classList.add("is-drop-target");
         currentDropShelf = targetShelf;
       }
@@ -3687,9 +4411,16 @@ footer a:hover { color: var(--gold); }
       }
     };
 
+    const scheduleFrame = () => {
+      if (!frameRaf) frameRaf = requestAnimationFrame(flushCardFrame);
+    };
+
     const finishDrag = (commit) => {
+      const droppedTab = currentDropTab;
+      const droppedTabRect = droppedTab ? droppedTab.getBoundingClientRect() : null;
       cleanupPending();
-      clearDropHighlight();
+      clearDropHighlights();
+      setTopDropBarActive(false);
       if (stopAutoScroll) stopAutoScroll();
       if (ghost) ghost.remove();
       card.classList.remove("is-drag-placeholder");
@@ -3701,6 +4432,21 @@ footer a:hover { color: var(--gold); }
 
       if (!commit) {
         renderAll();
+        return;
+      }
+
+      if (droppedTab) {
+        if (droppedTab.dataset.dropNewGroup) {
+          renderAll();
+          openNewGroupPopoverForKeys([site.key], droppedTabRect, `新建分组并移入「${site.label}」`);
+          return;
+        }
+        const targetGid = droppedTab.dataset.dropGroup;
+        if (targetGid && targetGid !== site.groupId) {
+          performMoveSitesToGroup([site.key], targetGid);
+        } else {
+          renderAll();
+        }
         return;
       }
 
@@ -3729,13 +4475,20 @@ footer a:hover { color: var(--gold); }
       lastX = ev.clientX;
       lastY = ev.clientY;
       if (!started) {
-        if (Math.hypot(lastX - startX, lastY - startY) > 8) {
+        const dist = Math.hypot(lastX - startX, lastY - startY);
+        if (!isTouch && onHandle && dist > 4) {
+          ev.preventDefault();
+          beginDrag();
+          scheduleFrame();
+          return;
+        }
+        if (dist > 8) {
           cleanupPending();
         }
         return;
       }
       ev.preventDefault();
-      updateCardPosition();
+      scheduleFrame();
     };
 
     const onEnd = (ev) => {
@@ -3751,10 +4504,12 @@ footer a:hover { color: var(--gold); }
       if (ev.key === "Escape") finishDrag(false);
     };
 
-    pressingTimer = setTimeout(() => {
-      if (!started) card.classList.add("is-pressing");
-    }, 60);
-    activateTimer = setTimeout(beginDrag, 240);
+    if (!(!isTouch && onHandle)) {
+      pressingTimer = setTimeout(() => {
+        if (!started) card.classList.add("is-pressing");
+      }, 60);
+      activateTimer = setTimeout(beginDrag, isTouch ? 220 : 240);
+    }
 
     window.addEventListener("pointermove", onMove, { passive: false });
     window.addEventListener("pointerup", onEnd);
@@ -3768,10 +4523,11 @@ footer a:hover { color: var(--gold); }
     const startX = e.clientX;
     const startY = e.clientY;
     const pointerId = e.pointerId;
-    const onHandle = Boolean(e.target.closest(".shelf-drag-handle"));
+    const isTouch = e.pointerType === "touch";
     let lastX = startX;
     let lastY = startY;
     let activateTimer = 0;
+    let frameRaf = 0;
     let started = false;
     let ghost = null;
     let stopAutoScroll = null;
@@ -3779,6 +4535,10 @@ footer a:hover { color: var(--gold); }
 
     const cleanupPending = () => {
       clearTimeout(activateTimer);
+      if (frameRaf) {
+        cancelAnimationFrame(frameRaf);
+        frameRaf = 0;
+      }
       shelfEl.classList.remove("is-group-pressing");
       window.removeEventListener("pointermove", onMove);
       window.removeEventListener("pointerup", onEnd);
@@ -3790,13 +4550,15 @@ footer a:hover { color: var(--gold); }
       if (started) return;
       started = true;
       clearTimeout(activateTimer);
+      closeQuickMenu();
       shelfEl.classList.remove("is-group-pressing");
 
       ghost = document.createElement("div");
       ghost.className = "drag-ghost-shelf";
       ghost.innerHTML = `<span>${escapeHtml(groupObj.label)}</span><small>${itemCount} 项</small>`;
-      ghost.style.left = `${lastX + 14}px`;
-      ghost.style.top = `${lastY - 22}px`;
+      const gx = Math.min(window.innerWidth - 180, Math.max(12, lastX + 14));
+      const gy = Math.min(window.innerHeight - 54, Math.max(12, lastY - 22));
+      ghost.style.transform = `translate3d(${Math.round(gx)}px, ${Math.round(gy)}px, 0)`;
       document.body.appendChild(ghost);
 
       shelfEl.classList.add("is-group-placeholder");
@@ -3806,10 +4568,12 @@ footer a:hover { color: var(--gold); }
       if (navigator.vibrate) { try { navigator.vibrate(12); } catch {} }
     };
 
-    const updateGroupPosition = () => {
+    const flushGroupFrame = () => {
+      frameRaf = 0;
       if (!ghost || !container) return;
-      ghost.style.left = `${Math.min(window.innerWidth - 180, Math.max(12, lastX + 14))}px`;
-      ghost.style.top = `${Math.min(window.innerHeight - 54, Math.max(12, lastY - 22))}px`;
+      const gx = Math.min(window.innerWidth - 180, Math.max(12, lastX + 14));
+      const gy = Math.min(window.innerHeight - 54, Math.max(12, lastY - 22));
+      ghost.style.transform = `translate3d(${Math.round(gx)}px, ${Math.round(gy)}px, 0)`;
 
       const siblings = [...container.querySelectorAll(":scope > .shelf")].filter(el => el !== shelfEl);
       let insertBeforeEl = null;
@@ -3822,6 +4586,10 @@ footer a:hover { color: var(--gold); }
       }
       if (insertBeforeEl) container.insertBefore(shelfEl, insertBeforeEl);
       else container.appendChild(shelfEl);
+    };
+
+    const scheduleFrame = () => {
+      if (!frameRaf) frameRaf = requestAnimationFrame(flushGroupFrame);
     };
 
     const finishDrag = (commit) => {
@@ -3865,16 +4633,17 @@ footer a:hover { color: var(--gold); }
       lastY = ev.clientY;
       if (!started) {
         const dist = Math.hypot(lastX - startX, lastY - startY);
-        if (onHandle && dist > 5) {
+        if (!isTouch && dist > 4) {
+          ev.preventDefault();
           beginDrag();
-          updateGroupPosition();
-        } else if (!onHandle && dist > 8) {
+          scheduleFrame();
+        } else if (isTouch && dist > 8) {
           cleanupPending();
         }
         return;
       }
       ev.preventDefault();
-      updateGroupPosition();
+      scheduleFrame();
     };
 
     const onEnd = (ev) => {
@@ -3888,12 +4657,401 @@ footer a:hover { color: var(--gold); }
     };
 
     shelfEl.classList.add("is-group-pressing");
-    activateTimer = setTimeout(beginDrag, 220);
+    if (isTouch) {
+      activateTimer = setTimeout(beginDrag, 220);
+    }
 
     window.addEventListener("pointermove", onMove, { passive: false });
     window.addEventListener("pointerup", onEnd);
     window.addEventListener("pointercancel", onCancel);
     window.addEventListener("keydown", onKeyDown);
+  }
+
+  /* ============================================================
+     8.6 快捷菜单（悬停 … / 右键）、行内新建分组与多选批量整理
+     ============================================================ */
+  function closeQuickMenu() {
+    const menu = document.getElementById("cardQuickMenu");
+    if (menu) {
+      menu.hidden = true;
+      menu.innerHTML = "";
+    }
+    if (quickMenuState?.cardEl) {
+      quickMenuState.cardEl.classList.remove("is-menu-open");
+    }
+    quickMenuState = null;
+  }
+
+  function positionQuickMenu(menu, anchorRect, preferAbove = false) {
+    menu.hidden = false;
+    const vw = window.innerWidth;
+    const vh = window.innerHeight;
+    const rect = anchorRect || { left: vw / 2 - 110, top: 80, right: vw / 2 + 110, bottom: 100 };
+    const mw = menu.offsetWidth || 224;
+    const mh = menu.offsetHeight || 260;
+
+    let left = rect.left;
+    if (left + mw > vw - 10) left = Math.max(10, (rect.right || vw - 10) - mw);
+    left = Math.max(10, Math.min(left, vw - mw - 10));
+
+    let top = preferAbove ? (rect.top - mh - 8) : (rect.bottom + 6);
+    if (top + mh > vh - 10) top = Math.max(10, rect.top - mh - 6);
+    if (top < 10) top = Math.max(10, vh - mh - 10);
+
+    menu.style.left = `${Math.round(left)}px`;
+    menu.style.top = `${Math.round(top)}px`;
+  }
+
+  function undoMoveSites(previousGroups) {
+    const entries = Object.entries(previousGroups || {});
+    if (entries.length === 0) return;
+    const nowIso = new Date().toISOString();
+    const byTarget = new Map();
+    for (const [k, oldGid] of entries) {
+      if (!groups.some(g => g.id === oldGid)) continue;
+      if (!byTarget.has(oldGid)) byTarget.set(oldGid, []);
+      byTarget.get(oldGid).push(k);
+    }
+    let changed = false;
+    for (const [oldGid, keys] of byTarget.entries()) {
+      const r = moveSitesToGroup(customSites, groupOrderState, keys, oldGid, nowIso);
+      if (r.changed) {
+        customSites = r.sites;
+        groupOrderState = r.groupOrder;
+        changed = true;
+      }
+    }
+    if (changed) {
+      persistLocal({ dirty: true });
+      renderAll();
+      showToast("已撤销移动");
+    }
+  }
+
+  function performMoveSitesToGroup(keysList, targetGroupId, { clearSelection = false } = {}) {
+    const res = moveSitesToGroup(customSites, groupOrderState, keysList, targetGroupId);
+    if (!res.changed) {
+      closeQuickMenu();
+      return;
+    }
+    customSites = res.sites;
+    groupOrderState = res.groupOrder;
+    if (clearSelection) {
+      selectedSiteKeys.clear();
+      lastSelectedKey = "";
+    }
+    closeQuickMenu();
+    persistLocal({ dirty: true });
+    renderAll();
+    const gName = groups.find(g => g.id === targetGroupId)?.label || targetGroupId;
+    const labelText = res.movedCount === 1
+      ? `已将「${customSites.find(s => s.key === keysList[0])?.label || "网站"}」移至「${gName}」`
+      : `已将 ${res.movedCount} 项移至「${gName}」`;
+    showToast(labelText, "撤销", () => undoMoveSites(res.previousGroups));
+  }
+
+  function createGroupAndMoveKeys(rawName, keysList, { clearSelection = false } = {}) {
+    const name = String(rawName || "").trim().slice(0, 30);
+    if (!name) return;
+    const nowIso = new Date().toISOString();
+    const id = "grp_" + Date.now().toString(36);
+    groups.push({ id, label: name, updatedAt: nowIso });
+    markGroupsChanged(id);
+    const res = moveSitesToGroup(customSites, groupOrderState, keysList, id, nowIso);
+    if (res.changed) {
+      customSites = res.sites;
+      groupOrderState = res.groupOrder;
+    }
+    if (clearSelection) {
+      selectedSiteKeys.clear();
+      lastSelectedKey = "";
+    }
+    closeQuickMenu();
+    persistLocal({ dirty: true });
+    renderAll();
+    showToast(`已新建分组「${name}」并移入 ${res.movedCount} 项`);
+  }
+
+  function mountQuickMenuNewGroupRow(menu, keysList, { clearSelection = false, autoOpen = false } = {}) {
+    const container = document.createElement("div");
+    const openForm = () => {
+      container.innerHTML = "";
+      const form = document.createElement("form");
+      form.className = "quick-menu-new-form";
+      form.innerHTML = `<input type="text" placeholder="输入新分组名…" maxlength="30" required /><button type="submit">创建</button>`;
+      const inp = form.querySelector("input");
+      form.addEventListener("submit", (e) => {
+        e.preventDefault();
+        createGroupAndMoveKeys(inp.value, keysList, { clearSelection });
+      });
+      container.appendChild(form);
+      setTimeout(() => inp.focus(), 10);
+    };
+
+    if (autoOpen) {
+      openForm();
+    } else {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "quick-menu-item";
+      btn.innerHTML = `<span>+ 新建分组并移入…</span>`;
+      btn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        openForm();
+      });
+      container.appendChild(btn);
+    }
+    menu.appendChild(container);
+  }
+
+  function openNewGroupPopoverForKeys(keysList, anchorRect, titleText) {
+    closeQuickMenu();
+    const menu = document.getElementById("cardQuickMenu");
+    menu.innerHTML = `<div class="quick-menu-title">${escapeHtml(titleText || "新建分组并移入")}</div>`;
+    mountQuickMenuNewGroupRow(menu, keysList, { clearSelection: false, autoOpen: true });
+    quickMenuState = { type: "new-group", cardEl: null, keys: [...keysList] };
+    positionQuickMenu(menu, anchorRect, false);
+  }
+
+  function openCardQuickMenu(site, anchorRect, cardEl) {
+    closeQuickMenu();
+    const menu = document.getElementById("cardQuickMenu");
+    menu.innerHTML = "";
+
+    const title = document.createElement("div");
+    title.className = "quick-menu-title";
+    title.textContent = site.label;
+    menu.appendChild(title);
+
+    const sec = document.createElement("div");
+    sec.className = "quick-menu-sec";
+    sec.textContent = "移动到分组";
+    menu.appendChild(sec);
+
+    const groupBox = document.createElement("div");
+    groupBox.className = "quick-menu-groups";
+    for (const g of groups) {
+      const isCurrent = g.id === site.groupId;
+      const item = document.createElement("button");
+      item.type = "button";
+      item.className = "quick-menu-item" + (isCurrent ? " is-current" : "");
+      item.innerHTML = `<span>${escapeHtml(g.label)}</span><span>${isCurrent ? "✓" : ""}</span>`;
+      item.addEventListener("click", () => {
+        if (isCurrent) {
+          closeQuickMenu();
+          return;
+        }
+        performMoveSitesToGroup([site.key], g.id);
+      });
+      groupBox.appendChild(item);
+    }
+    menu.appendChild(groupBox);
+
+    mountQuickMenuNewGroupRow(menu, [site.key], { clearSelection: false, autoOpen: false });
+
+    const sep = document.createElement("div");
+    sep.className = "quick-menu-sep";
+    menu.appendChild(sep);
+
+    const editItem = document.createElement("button");
+    editItem.type = "button";
+    editItem.className = "quick-menu-item";
+    editItem.textContent = "编辑网站";
+    editItem.addEventListener("click", () => {
+      closeQuickMenu();
+      openSiteModal(site);
+    });
+
+    const copyItem = document.createElement("button");
+    copyItem.type = "button";
+    copyItem.className = "quick-menu-item";
+    copyItem.textContent = "复制网址";
+    copyItem.addEventListener("click", async () => {
+      closeQuickMenu();
+      try {
+        await navigator.clipboard.writeText(site.url);
+        showToast("已复制网址");
+      } catch {
+        showToast(site.url);
+      }
+    });
+
+    const delItem = document.createElement("button");
+    delItem.type = "button";
+    delItem.className = "quick-menu-item is-danger";
+    delItem.textContent = "移入回收站";
+    delItem.addEventListener("click", () => {
+      closeQuickMenu();
+      deleteSite(site.key);
+    });
+
+    menu.append(editItem, copyItem, delItem);
+
+    if (cardEl) cardEl.classList.add("is-menu-open");
+    quickMenuState = { type: "card", cardEl, keys: [site.key] };
+    positionQuickMenu(menu, anchorRect, false);
+  }
+
+  function openBatchMoveMenu(anchorBtn) {
+    const keys = [...selectedSiteKeys];
+    if (keys.length === 0) return;
+    closeQuickMenu();
+    const menu = document.getElementById("cardQuickMenu");
+    menu.innerHTML = "";
+
+    const title = document.createElement("div");
+    title.className = "quick-menu-title";
+    title.textContent = `移动已选 ${keys.length} 项到分组`;
+    menu.appendChild(title);
+
+    const groupBox = document.createElement("div");
+    groupBox.className = "quick-menu-groups";
+    for (const g of groups) {
+      const item = document.createElement("button");
+      item.type = "button";
+      item.className = "quick-menu-item";
+      item.innerHTML = `<span>${escapeHtml(g.label)}</span>`;
+      item.addEventListener("click", () => {
+        performMoveSitesToGroup(keys, g.id, { clearSelection: true });
+      });
+      groupBox.appendChild(item);
+    }
+    menu.appendChild(groupBox);
+
+    const sep = document.createElement("div");
+    sep.className = "quick-menu-sep";
+    menu.appendChild(sep);
+
+    mountQuickMenuNewGroupRow(menu, keys, { clearSelection: true, autoOpen: false });
+    quickMenuState = { type: "batch", cardEl: null, keys };
+    positionQuickMenu(menu, anchorBtn.getBoundingClientRect(), true);
+  }
+
+  function getVisibleSelectableKeys() {
+    return [...document.querySelectorAll("#sectionsContainer .site-card:not(.is-compact-card)[data-site-key]")]
+      .map(el => el.dataset.siteKey)
+      .filter(Boolean);
+  }
+
+  function syncSelectionDOM() {
+    document.querySelectorAll("#sectionsContainer .site-card:not(.is-compact-card)[data-site-key]").forEach(el => {
+      const checked = selectedSiteKeys.has(el.dataset.siteKey);
+      el.classList.toggle("is-selected", checked);
+      const box = el.querySelector(".card-select-check");
+      if (box) box.textContent = checked ? "✓" : "";
+    });
+  }
+
+  function updateBatchBar() {
+    const bar = document.getElementById("batchActionBar");
+    const countEl = document.getElementById("batchSelectedCount");
+    const selectAllBtn = document.getElementById("batchSelectAllBtn");
+    const moveBtn = document.getElementById("batchMoveBtn");
+    const delBtn = document.getElementById("batchDeleteBtn");
+    if (!bar) return;
+
+    bar.hidden = !selectMode;
+    const validKeySet = new Set(customSites.map(s => s.key));
+    for (const k of [...selectedSiteKeys]) {
+      if (!validKeySet.has(k)) selectedSiteKeys.delete(k);
+    }
+    const count = selectedSiteKeys.size;
+    countEl.textContent = `已选 ${count} 项`;
+    moveBtn.disabled = count === 0;
+    delBtn.disabled = count === 0;
+
+    const visibleKeys = getVisibleSelectableKeys();
+    const allVisibleSelected = visibleKeys.length > 0 && visibleKeys.every(k => selectedSiteKeys.has(k));
+    selectAllBtn.textContent = allVisibleSelected ? "取消全选" : "全选当前";
+  }
+
+  function toggleSelectMode(forceState) {
+    const next = typeof forceState === "boolean" ? forceState : !selectMode;
+    selectMode = next;
+    closeQuickMenu();
+    if (!selectMode) {
+      selectedSiteKeys.clear();
+      lastSelectedKey = "";
+    } else if (activeTab === "rank") {
+      activeTab = "all";
+      renderAll();
+    }
+    document.body.classList.toggle("is-select-mode", selectMode);
+    const btn = document.getElementById("batchSelectBtn");
+    if (btn) {
+      btn.classList.toggle("is-active-toggle", selectMode);
+      btn.textContent = selectMode ? "退出多选" : "多选整理";
+    }
+    syncSelectionDOM();
+    updateBatchBar();
+  }
+
+  function toggleSiteSelection(key, shiftKey = false) {
+    const visibleKeys = getVisibleSelectableKeys();
+    if (shiftKey && lastSelectedKey && visibleKeys.includes(lastSelectedKey) && visibleKeys.includes(key)) {
+      const a = visibleKeys.indexOf(lastSelectedKey);
+      const b = visibleKeys.indexOf(key);
+      const [lo, hi] = a < b ? [a, b] : [b, a];
+      const shouldSelect = !selectedSiteKeys.has(key);
+      for (let i = lo; i <= hi; i += 1) {
+        if (shouldSelect) selectedSiteKeys.add(visibleKeys[i]);
+        else selectedSiteKeys.delete(visibleKeys[i]);
+      }
+    } else {
+      if (selectedSiteKeys.has(key)) selectedSiteKeys.delete(key);
+      else selectedSiteKeys.add(key);
+    }
+    lastSelectedKey = key;
+    syncSelectionDOM();
+    updateBatchBar();
+  }
+
+  function restoreMultipleFromTrash(keysList) {
+    const keySet = new Set(keysList || []);
+    if (keySet.size === 0) return;
+    const nowIso = new Date().toISOString();
+    let restoredCount = 0;
+    const remainingTrash = [];
+    for (const item of trashEntries) {
+      if (keySet.has(item.key) && !item.purged) {
+        const targetGroup = groups.some(g => g.id === item.groupId) ? item.groupId : (groups[0]?.id || "ai");
+        if (!customSites.some(s => s.key === item.key)) {
+          customSites.push({
+            key: item.key,
+            label: item.label,
+            url: item.url,
+            groupId: targetGroup,
+            icon: item.icon || "",
+            updatedAt: nowIso
+          });
+        }
+        restoredCount += 1;
+      } else {
+        remainingTrash.push(item);
+      }
+    }
+    if (restoredCount === 0) return;
+    trashEntries = remainingTrash;
+    groupOrderState = buildGroupOrderFromCurrent(nowIso);
+    persistLocal({ dirty: true });
+    renderAll();
+    showToast(`已恢复 ${restoredCount} 项网站`);
+  }
+
+  function batchDeleteSelected() {
+    const keys = [...selectedSiteKeys];
+    if (keys.length === 0) return;
+    const res = batchDeleteSites(customSites, trashEntries, groupOrderState, keys);
+    if (!res.changed) return;
+    customSites = res.sites;
+    trashEntries = res.trash;
+    groupOrderState = res.groupOrder;
+    selectedSiteKeys.clear();
+    lastSelectedKey = "";
+    persistLocal({ dirty: true });
+    renderAll();
+    const deletedKeys = res.deletedSites.map(s => s.key);
+    showToast(`已将 ${deletedKeys.length} 项移入回收站`, "撤销", () => restoreMultipleFromTrash(deletedKeys));
   }
 
   /* ============================================================
@@ -4650,46 +5808,109 @@ footer a:hover { color: var(--gold); }
       try { localStorage.setItem(THEME_STORAGE_KEY, next); } catch {}
     });
 
-    /* 搜索框与快捷键 `/` */
+    /* 搜索框与快捷键 `/` / `Ctrl+K`（120ms 防抖 + 局部渲染） */
     const searchInput = document.getElementById("searchInput");
     const searchClear = document.getElementById("searchClear");
     const searchKbd = document.getElementById("searchKbd");
 
-    const syncSearchUI = () => {
+    const applySearchPartialRender = () => {
       searchQuery = searchInput.value;
-      const hasVal = searchQuery.length > 0;
-      searchClear.hidden = !hasVal;
-      searchKbd.hidden = hasVal;
-      if (hasVal && activeTab === "rank") activeTab = "all";
-      renderAll();
+      const switchedFromRank = searchQuery.length > 0 && activeTab === "rank";
+      if (switchedFromRank) {
+        activeTab = "all";
+        renderTabs();
+        renderRankPanel();
+      }
+      renderFrequentSection();
+      renderSections();
+      if (selectMode) updateBatchBar();
     };
 
-    searchInput.addEventListener("input", syncSearchUI);
+    const syncSearchUI = ({ immediate = false } = {}) => {
+      const hasVal = searchInput.value.length > 0;
+      searchClear.hidden = !hasVal;
+      searchKbd.hidden = hasVal;
+      clearTimeout(searchDebounceTimer);
+      if (immediate) {
+        applySearchPartialRender();
+      } else {
+        searchDebounceTimer = setTimeout(applySearchPartialRender, 120);
+      }
+    };
+
+    searchInput.addEventListener("input", () => syncSearchUI({ immediate: false }));
     searchClear.addEventListener("click", () => {
       searchInput.value = "";
-      syncSearchUI();
+      syncSearchUI({ immediate: true });
       searchInput.focus();
     });
 
     document.addEventListener("keydown", (e) => {
       const tag = document.activeElement?.tagName;
       const inInput = tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT";
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        closeQuickMenu();
+        searchInput.focus();
+        searchInput.select();
+        return;
+      }
       if (e.key === "/" && !inInput) {
         e.preventDefault();
         searchInput.focus();
       } else if (e.key === "Escape") {
+        if (quickMenuState) {
+          closeQuickMenu();
+          return;
+        }
         const anyOpen = [...document.querySelectorAll(".modal-backdrop")].some(m => !m.hidden);
         if (anyOpen) {
           closeAllModals();
+        } else if (selectMode) {
+          toggleSelectMode(false);
         } else if (searchInput.value) {
           searchInput.value = "";
-          syncSearchUI();
+          syncSearchUI({ immediate: true });
         }
       }
     });
 
-    /* 工具栏按钮 */
+    /* 快捷菜单外部点击 / 页面滚动关闭 */
+    document.addEventListener("pointerdown", (e) => {
+      if (!quickMenuState) return;
+      const menu = document.getElementById("cardQuickMenu");
+      if (menu && menu.contains(e.target)) return;
+      if (e.target.closest("[data-menu-btn]") || e.target.closest("#batchMoveBtn")) return;
+      closeQuickMenu();
+    });
+
+    window.addEventListener("scroll", (e) => {
+      if (!quickMenuState) return;
+      const menu = document.getElementById("cardQuickMenu");
+      if (menu && e.target && menu.contains(e.target)) return;
+      closeQuickMenu();
+    }, { passive: true });
+
+    /* 工具栏与多选批量整理按钮 */
     document.getElementById("addSiteBtn").addEventListener("click", () => openSiteModal());
+    document.getElementById("batchSelectBtn").addEventListener("click", () => toggleSelectMode());
+    document.getElementById("batchSelectAllBtn").addEventListener("click", () => {
+      const visibleKeys = getVisibleSelectableKeys();
+      const allSelected = visibleKeys.length > 0 && visibleKeys.every(k => selectedSiteKeys.has(k));
+      if (allSelected) {
+        visibleKeys.forEach(k => selectedSiteKeys.delete(k));
+      } else {
+        visibleKeys.forEach(k => selectedSiteKeys.add(k));
+      }
+      syncSelectionDOM();
+      updateBatchBar();
+    });
+    document.getElementById("batchMoveBtn").addEventListener("click", (e) => {
+      e.stopPropagation();
+      openBatchMoveMenu(e.currentTarget);
+    });
+    document.getElementById("batchDeleteBtn").addEventListener("click", batchDeleteSelected);
+    document.getElementById("batchExitBtn").addEventListener("click", () => toggleSelectMode(false));
     document.getElementById("reorgBtn").addEventListener("click", openReorgModal);
     document.getElementById("reorgBannerOpen").addEventListener("click", openReorgModal);
     document.getElementById("reorgBannerDismiss").addEventListener("click", () => {
@@ -4880,6 +6101,8 @@ footer a:hover { color: var(--gold); }
     reorderSiteByDrag,
     reorderGroupsList,
     removeEmptyGroupsList,
+    moveSitesToGroup,
+    batchDeleteSites,
     rankSitesByClicks,
     matchSelfHostedIcon,
     isPrivateOrLocalHost,

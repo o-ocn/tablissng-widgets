@@ -29,7 +29,7 @@ function bootPureFuyuHelpers() {
     script.slice(start, end),
     script.slice(fnStart, fnEnd),
     script.slice(rankStart, rankEnd),
-    "module.exports = { FUYU_DEFAULT_GROUPS, KNOWN_GROUP_META, PRESET_SITES, normaliseUrlForDedup, displayDomain, buildReorgPlan, reorderSiteByDrag, reorderGroupsList, removeEmptyGroupsList, rankSitesByClicks, matchSelfHostedIcon, isPrivateOrLocalHost, buildIconCandidates, resolveGroupLabel };"
+    "module.exports = { FUYU_DEFAULT_GROUPS, KNOWN_GROUP_META, PRESET_SITES, normaliseUrlForDedup, displayDomain, buildReorgPlan, reorderSiteByDrag, reorderGroupsList, removeEmptyGroupsList, moveSitesToGroup, batchDeleteSites, rankSitesByClicks, matchSelfHostedIcon, isPrivateOrLocalHost, buildIconCandidates, resolveGroupLabel };"
   ].join("\n");
 
   const sandbox = { module: { exports: {} }, URL };
@@ -251,4 +251,51 @@ test("drag reordering helpers support same-group, cross-group, group list reorde
   const cleaned = removeEmptyGroupsList(gRes.groups, cross.sites);
   assert.deepEqual(Array.from(cleaned.removed, g => g.id), ["work"]);
   assert.deepEqual(Array.from(cleaned.groups, g => g.id), ["local", "ai"]);
+});
+
+test("v7 batch move, batch delete, quick menu, and scroll/perf invariants hold", () => {
+  const { moveSitesToGroup, batchDeleteSites } = bootPureFuyuHelpers();
+
+  const sites = [
+    { key: "s1", label: "One", url: "https://one.example/", groupId: "ai", icon: "" },
+    { key: "s2", label: "Two", url: "https://two.example/", groupId: "work", icon: "" },
+    { key: "s3", label: "Three", url: "https://three.example/", groupId: "local", icon: "" }
+  ];
+  const order = {
+    ai: { items: ["s1"], updatedAt: "2026-12-25T00:00:00.000Z" },
+    work: { items: ["s2"], updatedAt: "2026-12-25T00:00:00.000Z" },
+    local: { items: ["s3"], updatedAt: "2026-12-25T00:00:00.000Z" }
+  };
+
+  // Batch move s1 & s2 into local; s3 already in local should not be counted as moved
+  const moved = moveSitesToGroup(sites, order, ["s1", "s2", "s3"], "local", "2026-12-25T01:00:00.000Z");
+  assert.equal(moved.changed, true);
+  assert.equal(moved.movedCount, 2);
+  assert.deepEqual({ ...moved.previousGroups }, { s1: "ai", s2: "work" });
+  assert.equal(moved.sites.find(s => s.key === "s1").groupId, "local");
+  assert.equal(moved.sites.find(s => s.key === "s2").groupId, "local");
+  assert.deepEqual(Array.from(moved.groupOrder.ai.items), []);
+  assert.deepEqual(Array.from(moved.groupOrder.work.items), []);
+  assert.deepEqual(Array.from(moved.groupOrder.local.items), ["s3", "s1", "s2"]);
+
+  // No-op move returns changed: false
+  const noop = moveSitesToGroup(moved.sites, moved.groupOrder, ["s1", "s2"], "local", "2026-12-25T02:00:00.000Z");
+  assert.equal(noop.changed, false);
+  assert.equal(noop.movedCount, 0);
+
+  // Batch delete s1 & s3 moves both into trash atomically
+  const del = batchDeleteSites(moved.sites, [], moved.groupOrder, ["s1", "s3"], "2026-12-25T03:00:00.000Z");
+  assert.equal(del.changed, true);
+  assert.equal(del.deletedSites.length, 2);
+  assert.deepEqual(Array.from(del.sites, s => s.key), ["s2"]);
+  assert.deepEqual(Array.from(del.trash, t => t.key), ["s1", "s3"]);
+  assert.deepEqual(Array.from(del.groupOrder.local.items), ["s2"]);
+
+  // v7 markup & perf contract checks
+  assert.ok(appsHtml.includes('content="20261225-apps-v7"'), "apps.html should declare v7 UI meta tag");
+  assert.ok(appsHtml.includes('id="cardQuickMenu"'), "apps.html should include floating quick menu");
+  assert.ok(appsHtml.includes('id="batchActionBar"'), "apps.html should include batch action bar");
+  assert.ok(appsHtml.includes("tabliss-shortcuts-failed-icons-v1"), "apps.html should include icon failure cache key");
+  assert.ok(!appsHtml.includes("backdrop-filter"), "apps.html should avoid sticky backdrop-filter GPU blur");
+  assert.ok(appsHtml.includes("translate3d("), "drag ghost should use GPU translate3d positioning");
 });
