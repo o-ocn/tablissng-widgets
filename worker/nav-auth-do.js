@@ -184,6 +184,43 @@ export class NavAuthStore {
         return json({ ok: true }, 201);
       }
 
+      // 5b. 原子合并：一次往返同时读取通行密钥列表并写入 challenge（省去 1 次 DO RTT）
+      if (path === "/challenges/with-passkeys" && method === "POST") {
+        this.sql.exec("DELETE FROM challenges WHERE expires_at <= ?", now);
+        const body = await request.json();
+        const challenge = String(body.challenge || "").trim();
+        const kind = body.kind === "register" ? "register" : "login";
+        const requirePasskeys = Boolean(body.requirePasskeys);
+        if (!challenge) return json({ error: "缺少 challenge" }, 400);
+
+        const rows = this.sql.exec(
+          "SELECT id, alg, public_key_jwk, sign_count, aaguid, provider, label, created_at, last_used_at FROM passkeys ORDER BY created_at ASC"
+        ).toArray();
+        const passkeys = rows.map(r => ({
+          id: r.id,
+          alg: Number(r.alg),
+          publicKeyJwk: JSON.parse(r.public_key_jwk),
+          signCount: Number(r.sign_count || 0),
+          aaguid: r.aaguid || "",
+          provider: r.provider || "",
+          label: r.label || "",
+          createdAt: r.created_at,
+          lastUsedAt: r.last_used_at || ""
+        }));
+
+        if (requirePasskeys && passkeys.length === 0) {
+          return json({ ok: false, passkeys: [] }, 200);
+        }
+
+        this.sql.exec(
+          "INSERT OR REPLACE INTO challenges (challenge, kind, expires_at) VALUES (?, ?, ?)",
+          challenge,
+          kind,
+          now + CHALLENGE_TTL_MS
+        );
+        return json({ ok: true, passkeys }, 201);
+      }
+
       // 6. 原子消费 challenge（验证即删）
       if (path === "/challenges/consume" && method === "POST") {
         this.sql.exec("DELETE FROM challenges WHERE expires_at <= ?", now);
@@ -203,6 +240,50 @@ export class NavAuthStore {
         return json({ valid: true }, 200);
       }
 
+      // 6b. 原子合并：一次往返消费 login challenge 并读取目标通行密钥（省去 1 次 DO RTT）
+      if (path === "/challenges/consume-with-passkey" && method === "POST") {
+        this.sql.exec("DELETE FROM challenges WHERE expires_at <= ?", now);
+        const body = await request.json();
+        const challenge = String(body.challenge || "").trim();
+        const kind = body.kind === "register" ? "register" : "login";
+        const credId = String(body.credId || "").trim();
+        const cRows = this.sql.exec(
+          "SELECT challenge FROM challenges WHERE challenge = ? AND kind = ? AND expires_at > ?",
+          challenge,
+          kind,
+          now
+        ).toArray();
+        if (cRows.length === 0) {
+          return json({ valid: false, passkey: null }, 200);
+        }
+        this.sql.exec("DELETE FROM challenges WHERE challenge = ?", challenge);
+        if (!credId) {
+          return json({ valid: true, passkey: null }, 200);
+        }
+        const pRows = this.sql.exec(
+          "SELECT id, alg, public_key_jwk, sign_count, aaguid, provider, label, created_at, last_used_at FROM passkeys WHERE id = ?",
+          credId
+        ).toArray();
+        if (pRows.length === 0) {
+          return json({ valid: true, passkey: null }, 200);
+        }
+        const r = pRows[0];
+        return json({
+          valid: true,
+          passkey: {
+            id: r.id,
+            alg: Number(r.alg),
+            publicKeyJwk: JSON.parse(r.public_key_jwk),
+            signCount: Number(r.sign_count || 0),
+            aaguid: r.aaguid || "",
+            provider: r.provider || "",
+            label: r.label || "",
+            createdAt: r.created_at,
+            lastUsedAt: r.last_used_at || ""
+          }
+        }, 200);
+      }
+
       // 7. 密码登录防爆破检查与记录
       if (path === "/login-attempts/check" && method === "POST") {
         const body = await request.json();
@@ -211,15 +292,16 @@ export class NavAuthStore {
           "SELECT fail_count, locked_until, updated_at FROM login_attempts WHERE ip = ?",
           ip
         ).toArray();
-        if (rows.length === 0) return json({ locked: false, retryAfter: 0 });
+        if (rows.length === 0) return json({ locked: false, retryAfter: 0, failCount: 0 });
         const row = rows[0];
         if (Number(row.locked_until) > now) {
           return json({
             locked: true,
-            retryAfter: Math.ceil((Number(row.locked_until) - now) / 1000)
+            retryAfter: Math.ceil((Number(row.locked_until) - now) / 1000),
+            failCount: Number(row.fail_count || 0)
           });
         }
-        return json({ locked: false, retryAfter: 0 });
+        return json({ locked: false, retryAfter: 0, failCount: Number(row.fail_count || 0) });
       }
 
       if (path === "/login-attempts/fail" && method === "POST") {

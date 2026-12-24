@@ -12,6 +12,8 @@ export function renderNavLoginHtml({ passkeyCount = 0 } = {}) {
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="robots" content="noindex, nofollow">
 <title>浮屿 · 书签导航 · 验证进入</title>
+<link rel="preconnect" href="https://icons.o-ous.com" crossorigin>
+<link rel="preconnect" href="https://monitor.o-ous.com" crossorigin>
 <link rel="icon" type="image/png" href="https://icons.o-ous.com/icons/bonjourr/fuyu-home.png">
 <script>
 (function(){
@@ -81,8 +83,21 @@ export function renderNavLoginHtml({ passkeyCount = 0 } = {}) {
     border-radius: 22px;
     padding: 32px 28px 26px;
     box-shadow: var(--shadow);
-    backdrop-filter: blur(18px);
-    -webkit-backdrop-filter: blur(18px);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+  }
+  .spin {
+    width: 14px;
+    height: 14px;
+    border: 2px solid currentColor;
+    border-top-color: transparent;
+    border-radius: 50%;
+    display: inline-block;
+    animation: gate-spin 0.7s linear infinite;
+    flex-shrink: 0;
+  }
+  @keyframes gate-spin {
+    to { transform: rotate(360deg); }
   }
   .brand {
     display: flex;
@@ -224,7 +239,7 @@ export function renderNavLoginHtml({ passkeyCount = 0 } = {}) {
   <main class="gate-card">
     <div class="brand">
       <div class="brand-icon">
-        <img src="https://icons.o-ous.com/icons/bonjourr/fuyu-home.png" alt="" draggable="false">
+        <img src="https://icons.o-ous.com/icons/bonjourr/fuyu-home.png" width="30" height="30" decoding="async" alt="" draggable="false">
       </div>
       <div>
         <div class="brand-title">浮屿 · 书签导航</div>
@@ -308,7 +323,17 @@ export function renderNavLoginHtml({ passkeyCount = 0 } = {}) {
     try { localStorage.setItem("fuyu_long_scroll_theme", next); } catch {}
   });
 
+  var passkeyIdleHtml = passkeyBtn ? passkeyBtn.innerHTML : "";
+  var pwIdleText = pwBtn ? pwBtn.textContent : "解锁进入导航";
+
+  function setBtnBusy(btn, text) {
+    if (!btn) return;
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spin" aria-hidden="true"></span><span>' + text + '</span>';
+  }
+
   async function submitAssertion(cred) {
+    setBtnBusy(passkeyBtn, "正在验证身份…");
     var resp = await fetch("/api/auth/passkeys/login/verify", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -324,7 +349,9 @@ export function renderNavLoginHtml({ passkeyCount = 0 } = {}) {
     });
     var data = await resp.json().catch(function() { return {}; });
     if (!resp.ok) throw new Error(data.error || "通行密钥验证失败");
+    setBtnBusy(passkeyBtn, "验证通过，正在进入…");
     location.replace("/");
+    return true;
   }
 
   async function loginWithPasskey() {
@@ -333,7 +360,8 @@ export function renderNavLoginHtml({ passkeyCount = 0 } = {}) {
       showError("当前浏览器不支持通行密钥，请使用管理密码登录");
       return;
     }
-    passkeyBtn.disabled = true;
+    var navigated = false;
+    setBtnBusy(passkeyBtn, "正在唤起通行密钥…");
     try {
       var optResp = await fetch("/api/auth/passkeys/login/options", { method: "POST" });
       var opts = await optResp.json().catch(function() { return {}; });
@@ -349,7 +377,7 @@ export function renderNavLoginHtml({ passkeyCount = 0 } = {}) {
       };
       var cred = await navigator.credentials.get({ publicKey: pubKey });
       if (!cred) throw new Error("未获取到通行密钥响应");
-      await submitAssertion(cred);
+      navigated = await submitAssertion(cred);
     } catch (err) {
       if (err && err.name === "AbortError") return;
       if (err && err.name === "NotAllowedError") {
@@ -358,7 +386,10 @@ export function renderNavLoginHtml({ passkeyCount = 0 } = {}) {
         showError(err && err.message ? err.message : "通行密钥登录失败");
       }
     } finally {
-      passkeyBtn.disabled = false;
+      if (!navigated && passkeyBtn) {
+        passkeyBtn.disabled = false;
+        passkeyBtn.innerHTML = passkeyIdleHtml;
+      }
     }
   }
 
@@ -371,7 +402,8 @@ export function renderNavLoginHtml({ passkeyCount = 0 } = {}) {
     clearError();
     var password = pwInput.value;
     if (!password) return;
-    pwBtn.disabled = true;
+    var navigated = false;
+    setBtnBusy(pwBtn, "正在验证密码…");
     try {
       var resp = await fetch("/api/auth/login", {
         method: "POST",
@@ -380,12 +412,17 @@ export function renderNavLoginHtml({ passkeyCount = 0 } = {}) {
       });
       var data = await resp.json().catch(function() { return {}; });
       if (!resp.ok) throw new Error(data.error || "密码不正确，请重试");
+      setBtnBusy(pwBtn, "验证通过，正在进入…");
+      navigated = true;
       location.replace("/");
     } catch (err) {
       showError(err && err.message ? err.message : "登录失败");
       pwInput.select();
     } finally {
-      pwBtn.disabled = false;
+      if (!navigated && pwBtn) {
+        pwBtn.disabled = false;
+        pwBtn.textContent = pwIdleText;
+      }
     }
   });
 

@@ -6,6 +6,7 @@ const decoder = new TextDecoder();
 
 let cachedInstallationToken = null;
 let cachedInstallationTokenExpiresAt = 0;
+let cachedSyncSnapshot = null;
 
 export default {
   async fetch(request, env) {
@@ -63,7 +64,7 @@ export default {
         return json({ error: "Unauthorised" }, 401, corsHeaders);
       }
       if (request.method === "GET") {
-        const stored = await readEncryptedDocument(env);
+        const stored = await readDecryptedSnapshot(env);
 
         if (!stored) {
           return json(
@@ -79,11 +80,9 @@ export default {
           );
         }
 
-        const document = await decryptDocument(stored.payload, env);
-
         return json(
           {
-            ...document,
+            ...stored.document,
             revision: stored.sha,
           },
           200,
@@ -613,11 +612,25 @@ async function importEncryptionKey(base64Key) {
   ]);
 }
 
-async function readEncryptedDocument(env) {
+async function readDecryptedSnapshot(env) {
   const token = await getInstallationToken(env);
-  const response = await githubFetch(contentUrl(env), token);
+  const url = contentUrl(env);
+  const headers = {};
+  if (cachedSyncSnapshot && cachedSyncSnapshot.url === url && cachedSyncSnapshot.etag) {
+    headers["If-None-Match"] = cachedSyncSnapshot.etag;
+  }
+
+  const response = await githubFetch(url, token, { headers });
+
+  if (response.status === 304 && cachedSyncSnapshot && cachedSyncSnapshot.url === url) {
+    return {
+      sha: cachedSyncSnapshot.sha,
+      document: cachedSyncSnapshot.document,
+    };
+  }
 
   if (response.status === 404) {
+    cachedSyncSnapshot = null;
     return null;
   }
 
@@ -627,10 +640,20 @@ async function readEncryptedDocument(env) {
 
   const file = await response.json();
   const text = decoder.decode(fromBase64(String(file.content || "").replace(/\s/g, "")));
+  const payload = JSON.parse(text);
+  const document = await decryptDocument(payload, env);
+  const etag = response.headers.get("ETag") || "";
+
+  cachedSyncSnapshot = {
+    url,
+    etag,
+    sha: file.sha,
+    document,
+  };
 
   return {
     sha: file.sha,
-    payload: JSON.parse(text),
+    document,
   };
 }
 
@@ -672,6 +695,7 @@ async function writeEncryptedDocument(payload, env) {
   }
 
   const result = await response.json();
+  cachedSyncSnapshot = null;
 
   return { sha: result.content?.sha || "" };
 }
@@ -738,6 +762,7 @@ async function writeWithOptimisticLock(incoming, env) {
   }
 
   const result = await response.json();
+  cachedSyncSnapshot = null;
 
   return {
     status: 200,

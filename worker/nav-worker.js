@@ -28,7 +28,7 @@ const encoder = new TextEncoder();
 const decoder = new TextDecoder();
 
 export default {
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
     const url = new URL(request.url);
     const path = url.pathname;
     const method = request.method;
@@ -61,12 +61,13 @@ export default {
       }
 
       if (path === "/api/auth/login" && method === "POST") {
-        return handlePasswordLogin(request, env, isHttps);
+        return handlePasswordLogin(request, env, isHttps, ctx);
       }
 
       if (path === "/api/auth/logout" && method === "POST") {
         return json({ ok: true }, 200, {
-          "Set-Cookie": buildClearCookie(isHttps)
+          "Set-Cookie": buildClearCookie(isHttps),
+          "Clear-Site-Data": "\"cache\""
         });
       }
 
@@ -167,13 +168,21 @@ export default {
         return json({ error: "接口不存在" }, 404, extraHeaders);
       }
 
-      // 7. 已登录放行静态页面与脚本（私有不缓存，退出登录即失效）
+      // 7. 已登录放行静态页面与脚本：
+      // - /sync-model.js（纯逻辑脚本）允许 1 小时私有缓存
+      // - 主页面 HTML 强制每次回源验 Cookie（private, no-cache）并配合 ETag 返回 304，
+      //   避免每次刷新重复传输 44KB 正文；退出登录时由 Clear-Site-Data 立即清空浏览器缓存
       if (!env.ASSETS) {
         return json({ error: "静态资产未绑定" }, 500, extraHeaders);
       }
       const assetRes = await env.ASSETS.fetch(request);
       const outHeaders = new Headers(assetRes.headers);
-      outHeaders.set("Cache-Control", "private, no-store");
+      if (path === "/sync-model.js") {
+        outHeaders.set("Cache-Control", "private, max-age=3600");
+      } else {
+        outHeaders.set("Cache-Control", "private, no-cache");
+        outHeaders.set("Vary", "Cookie");
+      }
       for (const [k, v] of Object.entries(securityHeaders())) {
         outHeaders.set(k, v);
       }
@@ -402,7 +411,7 @@ async function verifySessionCookie(request, env) {
   };
 }
 
-async function handlePasswordLogin(request, env, isHttps) {
+async function handlePasswordLogin(request, env, isHttps, ctx) {
   if (!env.ADMIN_PASSWORD_HASH || !env.SESSION_SECRET) {
     return json({ error: "登录服务尚未完成初始化" }, 503);
   }
@@ -414,7 +423,7 @@ async function handlePasswordLogin(request, env, isHttps) {
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ ip })
   });
-  const check = await checkRes.json().catch(() => ({ locked: false }));
+  const check = await checkRes.json().catch(() => ({ locked: false, failCount: 0 }));
   if (check.locked) {
     return json({ error: `尝试次数过多，请 ${check.retryAfter || 300} 秒后再试` }, 429);
   }
@@ -435,27 +444,35 @@ async function handlePasswordLogin(request, env, isHttps) {
     return json({ error: "管理员密码不正确" }, 401);
   }
 
-  await store.fetch("https://auth-store/login-attempts/clear", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ ip })
-  });
+  if (Number(check.failCount || 0) > 0) {
+    const clearPromise = store.fetch("https://auth-store/login-attempts/clear", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ ip })
+    });
+    if (ctx && typeof ctx.waitUntil === "function") {
+      ctx.waitUntil(clearPromise);
+    } else {
+      await clearPromise;
+    }
+  }
 
   const cookie = await createSessionCookie(env, isHttps);
   return json({ ok: true }, 200, { "Set-Cookie": cookie });
 }
 
 async function handlePasskeyLoginOptions(url, env) {
-  const passkeys = await getPasskeys(env);
-  if (passkeys.length === 0) {
-    return json({ error: "尚未绑定任何通行密钥，请先用管理密码登录" }, 400);
-  }
   const challenge = randomBase64Url(32);
-  await authStore(env).fetch("https://auth-store/challenges", {
+  const res = await authStore(env).fetch("https://auth-store/challenges/with-passkeys", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ challenge, kind: "login" })
+    body: JSON.stringify({ challenge, kind: "login", requirePasskeys: true })
   });
+  const data = await res.json().catch(() => ({ ok: false, passkeys: [] }));
+  const passkeys = Array.isArray(data.passkeys) ? data.passkeys : [];
+  if (!data.ok || passkeys.length === 0) {
+    return json({ error: "尚未绑定任何通行密钥，请先用管理密码登录" }, 400);
+  }
   return json({
     challenge,
     rpId: url.hostname,
@@ -485,21 +502,19 @@ async function handlePasskeyLoginVerify(request, url, env, isHttps) {
   }
 
   const store = authStore(env);
-  const consumeRes = await store.fetch("https://auth-store/challenges/consume", {
+  const combinedRes = await store.fetch("https://auth-store/challenges/consume-with-passkey", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ challenge, kind: "login" })
+    body: JSON.stringify({ challenge, kind: "login", credId })
   });
-  const consumed = await consumeRes.json().catch(() => ({ valid: false }));
-  if (!consumed.valid) {
+  const combined = await combinedRes.json().catch(() => ({ valid: false, passkey: null }));
+  if (!combined.valid) {
     return json({ error: "登录请求已过期或重复提交，请重试" }, 400);
   }
-
-  const pkRes = await store.fetch(`https://auth-store/passkeys/${encodeURIComponent(credId)}`);
-  if (!pkRes.ok) {
+  if (!combined.passkey) {
     return json({ error: "未识别的通行密钥" }, 401);
   }
-  const { passkey } = await pkRes.json();
+  const passkey = combined.passkey;
 
   try {
     const verified = await verifyAuthenticationResponse({
@@ -526,13 +541,14 @@ async function handlePasskeyLoginVerify(request, url, env, isHttps) {
 }
 
 async function handlePasskeyRegisterOptions(url, env, extraHeaders) {
-  const passkeys = await getPasskeys(env);
   const challenge = randomBase64Url(32);
-  await authStore(env).fetch("https://auth-store/challenges", {
+  const res = await authStore(env).fetch("https://auth-store/challenges/with-passkeys", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ challenge, kind: "register" })
   });
+  const data = await res.json().catch(() => ({ passkeys: [] }));
+  const passkeys = Array.isArray(data.passkeys) ? data.passkeys : [];
   return json({
     challenge,
     rp: { name: "浮屿书签导航", id: url.hostname },

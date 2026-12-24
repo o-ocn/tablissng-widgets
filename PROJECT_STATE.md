@@ -24,10 +24,10 @@
 
 ## 二、当前状态（做到哪里 / 运行事实）
 
-- **当前阶段**：长期维护阶段（2026-12-23 上线浮屿独立全量启动台 `apps.html`，2026-12-24 迭代至 `v5`：上线独立私密子域名 `https://nav.o-ous.com/`、Passkey 通行密钥/密码门禁、免 2FA 自动云同步及分组中文名/顺序上云）
+- **当前阶段**：长期维护阶段（2026-12-23 上线浮屿独立全量启动台 `apps.html`，2026-12-24 迭代至 `v5` 私人门禁与 Passkey，2026-12-25 迭代至 `v6` 全链路提速与交互加载反馈优化）
 - **发布分支**：`main`，嵌入组件版本以 `tabliss/` 中的嵌入文件为准；书签导航页主入口为 `https://nav.o-ous.com/`（Cloudflare Worker + SQLite Durable Object 私人门禁 `fuyu-nav`），GitHub Pages 备用入口 `https://o-ocn.github.io/tablissng-widgets/apps.html` 继续并行兼容。
 - **核心组件与页面运行事实**：
-  - **浮屿导航私密书签站 (`apps.html`，`20261224-apps-v5`)**：2026-12-24 正式上线独立自有域名 `https://nav.o-ous.com/`（由 `worker/nav-worker.js` + `worker/nav-auth-do.js` + `worker/passkey-crypto.js` + `worker/nav-wrangler.toml` 托管于 Cloudflare Workers Static Assets `fuyu-nav`）；**整站开启私人门禁**——未登录访问仅展示浮屿双主题锁屏登录页，静态导航页与 `/api/sync` 全部拦截（401 / 302）；支持 **Passkey 通行密钥（1Password / Windows Hello / Apple 密码，ES256/RS256，强绑定 `nav.o-ous.com`）优先 + 管理密码（PBKDF2-SHA256 100k 次迭代 + 5 次错锁防爆破）兜底**，登录一次签发 90 天 `HttpOnly; Secure; SameSite=Lax` 自动续期会话；登录后通过 Service Binding 同源代理 `/api/sync` 直连 `tablissng-sync`，**彻底免 2FA、前端零令牌暴露、所有修改自动实时上传云端**；同步升级 `sync-model.js` 与 `worker/worker.js` 将「分组中文名与分组顺序」（`groups` / `groupsUpdatedAt`）一并纳入加密云同步（老客户端未传 `groups` 时云端自动保留原分组名防覆盖）；延续 `v4` 的卡片组内/跨组长按拖拽、分组标题左侧长按拖拽、单滚动条「管理分组」、本地服务端口隔离与图标隐私拦截；
+  - **浮屿导航私密书签站 (`apps.html`，`20261225-apps-v6`)**：2026-12-24 正式上线独立自有域名 `https://nav.o-ous.com/`（由 `worker/nav-worker.js` + `worker/nav-auth-do.js` + `worker/passkey-crypto.js` + `worker/nav-wrangler.toml` 托管于 Cloudflare Workers Static Assets `fuyu-nav`）；**整站开启私人门禁**——未登录访问仅展示浮屿双主题锁屏登录页，静态导航页与 `/api/sync` 全部拦截（401 / 302）；支持 **Passkey 通行密钥（1Password / Windows Hello / Apple 密码，ES256/RS256，强绑定 `nav.o-ous.com`）优先 + 管理密码（PBKDF2-SHA256 100k 次迭代 + 5 次错锁防爆破）兜底**，登录一次签发 90 天 `HttpOnly; Secure; SameSite=Lax` 自动续期会话；登录后通过 Service Binding 同源代理 `/api/sync` 直连 `tablissng-sync`，**彻底免 2FA、前端零令牌暴露、所有修改自动实时上传云端**；同步升级 `sync-model.js` 与 `worker/worker.js` 将「分组中文名与分组顺序」（`groups` / `groupsUpdatedAt`）一并纳入加密云同步（老客户端未传 `groups` 时云端自动保留原分组名防覆盖）；**2026-12-25 `v6` 完成全链路提速与交互反馈优化**——修复 `img.loading="lazy"` 赋值顺序与首登空跑预设图标，消除 `/api/auth/status` 与 `/api/sync` 串行瀑布及同版本二次重绘，合并 Durable Object 原子路由（`/challenges/with-passkeys`、`/challenges/consume-with-passkey`）并将登录成功清零限流转为按需异步，为 `tablissng-sync` 新增 GitHub `ETag` 304 缓存，为已登录主页面启用 `private, no-cache` + `Vary: Cookie`（退登发 `Clear-Site-Data: "cache"`），并为全部登录/绑定/同步按钮补齐即时加载旋转态；延续 `v4` 的卡片组内/跨组长按拖拽、分组标题左侧长按拖拽、单滚动条「管理分组」、本地服务端口隔离与图标隐私拦截；
   - **快捷方式小组件 (`shortcuts.html`)**：嵌入地址版本号由 [`tabliss/shortcuts-widget.html`](tabliss/shortcuts-widget.html) 单源维护（当前 `?v=40`，2026-12-23 新增顶层独立打开深色卡片模式 `:root.is-standalone`，零滤镜兼容 TablissNG 嵌入原貌，现作兼容/备用入口保留）；
   - **VPS 监控 (`index.html`) 与搜索框 (`search.html`)**：版本号分别由 [`tabliss/vps-widget.html`](tabliss/vps-widget.html)（`?v=11`，对齐 `US-VMISS-TRI` `68.68.250.223` 主备双端高可用拉取）与 [`tabliss/search-widget.html`](tabliss/search-widget.html)（`?v=17`，仅保留 Google / 百度 / Bing，紧凑宽度）单源维护；
   - **配套 Bonjourr v22.3.0 单排配置与透标资产**：主力 Edge 新标签页已于 2026-12-23 切换为 Bonjourr（原 2026-11-30 TablissNG 嵌入核实转入历史）；已生成单排 6 项风格 A 透明悬空导入配置 `E:\Document\AI-Workspace\tablissng-widgets\bonjourr-config\bonjourr-22.3.0-oocn-2026-12-23.json`（我的主页 / ChatGPT / Gemini / 哔哩哔哩 / VPS 监控 / 全部应用 → `apps.html`），并由配套图库 [`o-ocn/icons`](https://github.com/o-ocn/icons)（提交 `fa58a26`）新增 `icons/bonjourr/` 4 枚 512×512 透标（`fuyu-home.png`、`chatgpt.png`、`vps.png`、`apps.png`）；用户原始导出备份 `e:\Download\IDM\bonjourr-22.3.0 2026-12-23 15_55_19.json` 完整保留未改动；
@@ -101,6 +101,12 @@
     - 线上 10 项端到端验证通过：未登录 `GET /` 返回锁屏门禁页（不泄露应用）、`GET /api/sync` 返回 `401`、`GET /sync-model.js` 返回 `302`、跨站 POST 返回 `403`；密码登录签发 `HttpOnly; Secure` Cookie；登录后 `GET /api/sync` 免 2FA 直接拉回 87 项书签、`PUT /api/sync` 写回 8 个中文分组并读回核验一致；`POST /api/auth/passkeys/register/options` 返回 `200`（`rpId: nav.o-ous.com`）；退登清空 Cookie；
     - 无头 Edge 实机登录 `https://nav.o-ous.com/`：未登录展示门禁页，密码登录后自动跳回导航页并免 2FA 拉回 87 张卡片与 8 个中文分组（「网络代理」「本地服务」全部正确），顶栏提示「已同步 · 绑指纹」，弹窗正常显示通行密钥绑定与退登入口，控制台 0 报错。
 
+- [x] **2026-12-25 浮屿导航 `apps.html v6` (`20261225-apps-v6`) 全链路性能提速与按钮即时加载反馈（`fuyu-nav` Version `483205c8`，`tablissng-sync` Version `ea0a0deb`）**：
+  - **前端加载与渲染提速**：修复 `mountSiteIcon()` 中 `img.loading="lazy"` 写在 `img.src` 之后导致首屏瞬间并发下载 66 张大图（6.36 MB）的缺陷；新增 `<link rel="preconnect">` 与章节 `content-visibility: auto`；消除首次登录空跑 68 项预设图标的问题；改为并行拉取 `/api/sync` 与 `/api/auth/status`，并在云端 `revision` 未变时跳过整页 `renderAll()` 零闪屏重绘；
+  - **边缘后端与缓存提速**：`NavAuthStore` 新增原子合并端点 `/challenges/with-passkeys` 与 `/challenges/consume-with-passkey`（削减 Passkey 流程 50% DO 往返），密码登录无失败历史时跳过 `/login-attempts/clear`；`tablissng-sync` 新增 GitHub `If-None-Match` 304 内存缓存；`fuyu-nav` 对 `/sync-model.js?v=41` 启用 `private, max-age=3600`，对已登录主页面改用 `private, no-cache` + `Vary: Cookie`（退出登录发送 `Clear-Site-Data: "cache"` 清空缓存）；
+  - **按钮即时交互反馈**：登录页「解锁进入导航」「使用通行密钥一键登录」及管理弹窗「+ 绑定通行密钥」「立即同步」均新增实时旋转加载文案，通行密钥列表缓存复用避免重复闪烁；
+  - **实测对比证据**：`npm test` **102/102** 通过；无头 Edge 实测首次冷登录加载完成由 `1,883ms` 降至 **`1,146ms`**、首屏图标下载量由 `6,358 KB` 降至 **`1,459 KB`**（-77%），日常二次打开/刷新由 `>2,000ms` 降至 **`305ms`**（0 KB 图标网络流量，控制台 0 报错，已绑定 1 枚 Passkey 完好无损）。
+
 ### 实测验证记录
 - **单元测试（`npm test`）**：**102/102 全部通过（0 fail, 0 skipped）**：
   - `tests/nav-auth.test.mjs`：测试 PBKDF2 密码哈希、未登录全站拦截与 CSRF 403、连续 5 次输错 429 锁定、WebAuthn ES256 注册/1Password AAGUID 识别/签名登录/防重放/改名解绑、托管 `/api/sync` 读写代理与 `TablissSyncModel` 分组中文名/顺序合并（5 项子测试 pass）；
@@ -170,7 +176,8 @@
 ### 2. 待核实与下一阶段事项 (Open Questions / Unverified)
 > 注：2026-11-30 记录的「主力 Edge TablissNG 三组件对齐」属于历史核验结果；主力 Edge 新标签页已于 2026-12-23 切换为 **Bonjourr v22.3.0**。用户实机截图已证实主力 Edge 打开 `apps.html` 能自动继承同域云同步（81 项网站 / 15 分组 / 回收站 11），但以下环节尚未完成最终实机核验，统一标为**待核实**：
 
-- [ ] **[待核实] 主力 Edge 首次访问 `https://nav.o-ous.com/` 用管理密码解锁并绑定 1Password / Windows Hello 通行密钥**：首次在 `nav.o-ous.com` 用管理密码登录（登录即自动拉下全部 87 个书签与 8 个中文分组，免 2FA），然后点右上角「已同步 · 绑指纹」绑定 1Password 与 Windows Hello 通行密钥；同时确认实机鼠标长按卡片/分组标题左侧拖拽手感。
+- [x] **主力 Edge 首次访问 `https://nav.o-ous.com/` 用管理密码解锁并绑定通行密钥**：用户已在主力 Edge 完成解锁并成功绑定 1 枚通行密钥（线上 `NavAuthStore` 已确认存有 1 枚凭据）。
+- [ ] **[待核实] 主力 Edge 强刷体验 `v6` 提速效果及通行密钥一键登录**：刷新 `https://nav.o-ous.com/` 确认日常秒开、按钮即时反馈，以及在退出/新窗口中测试 1Password 通行密钥一键登录与长按拖拽手感。
 - [ ] **[待核实] 主力 Edge Bonjourr 链接更新**：在 Bonjourr 中将「全部应用」链接更新为 `https://nav.o-ous.com/`（或导入已同步的 `bonjourr-22.3.0-oocn-2026-12-23.json`）。
 - [ ] **[待按需评估] 移动端窄屏实测与点击排行是否跨设备同步**：当前 TOP 5 仅存单机浏览器 `localStorage`，尚未在手机真机实测窄屏排版，后续按实际使用反馈决定是否微调布局或扩展。
 

@@ -3,8 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="fuyu-ui" content="20261224-apps-v5">
+<meta name="fuyu-ui" content="20261225-apps-v6">
 <title>浮屿 · 书签导航</title>
+<link rel="preconnect" href="https://icons.o-ous.com" crossorigin>
+<link rel="preconnect" href="https://monitor.o-ous.com" crossorigin>
 <link rel="icon" href="https://monitor.o-ous.com/fuyu/20261218/favicon-32x32.png">
 <script>
 (() => {
@@ -442,9 +444,9 @@ main { flex: 1; }
   position: sticky;
   top: 0;
   z-index: 10;
-  background: color-mix(in srgb, var(--paper) 92%, transparent);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
+  background: color-mix(in srgb, var(--paper) 95%, transparent);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
   border-block: 1px solid var(--line);
 }
 
@@ -720,6 +722,11 @@ main { flex: 1; }
   display: flex;
   flex-direction: column;
   gap: 34px;
+}
+
+.shelf {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 240px;
 }
 
 .shelf-head {
@@ -1749,8 +1756,8 @@ footer a:hover { color: var(--gold); }
 <header>
   <div class="bound">
     <a class="brand" href="https://o-ous.com/" aria-label="浮屿首页">
-      <img class="sun-logo" src="https://monitor.o-ous.com/fuyu/20261218/social-logo-light-512.png" width="46" height="46" alt="">
-      <img class="night-logo" src="https://monitor.o-ous.com/fuyu/20261218/social-logo-dark-512.png" width="46" height="46" alt="">
+      <img class="sun-logo" src="https://monitor.o-ous.com/fuyu/20261218/social-logo-light-512.png" width="46" height="46" loading="lazy" decoding="async" alt="">
+      <img class="night-logo" src="https://monitor.o-ous.com/fuyu/20261218/social-logo-dark-512.png" width="46" height="46" loading="lazy" decoding="async" alt="">
       <span>浮屿</span>
     </a>
 
@@ -2042,7 +2049,7 @@ footer a:hover { color: var(--gold); }
   <button type="button" class="toast-act" id="toastAction" hidden></button>
 </div>
 
-<script src="./sync-model.js"></script>
+<script src="./sync-model.js?v=41"></script>
 <script>
 (() => {
   "use strict";
@@ -2398,6 +2405,8 @@ footer a:hover { color: var(--gold); }
   let useRecoveryMode = false;
   let managedAuthMode = isManagedAuthOrigin();
   let managedPasskeyCount = -1;
+  let managedPasskeysCache = null;
+  let awaitingInitialCloudLoad = false;
   let toastTimer = null;
   let toastActionHandler = null;
 
@@ -2709,6 +2718,13 @@ footer a:hover { color: var(--gold); }
       }
       groupsUpdatedAt = readSyncMeta().groupsUpdatedAt || "";
       ensureGroupsCoverSites();
+    } else if (managedAuthMode) {
+      /* 托管站首次登录且本机尚无缓存：先等云端返回，避免先下 66 张预设图标再被云端覆盖 */
+      awaitingInitialCloudLoad = true;
+      groups = [];
+      groupsUpdatedAt = "";
+      customSites = [];
+      groupOrderState = {};
     } else {
       /* 首次纯净访问：直接给用户 6 大清晰分类 + 68 款去重站点 */
       const nowIso = new Date().toISOString();
@@ -2844,7 +2860,7 @@ footer a:hover { color: var(--gold); }
     return "";
   }
 
-  function probeIconUrl(url, timeoutMs = 6000) {
+  function probeIconUrl(url, timeoutMs = 2500) {
     return new Promise((resolve) => {
       if (!url) { resolve(false); return; }
       let settled = false;
@@ -2899,9 +2915,10 @@ footer a:hover { color: var(--gold); }
     const renderImg = (src, allowFallbackProbe) => {
       iconWrap.innerHTML = "";
       const img = document.createElement("img");
-      img.src = src;
       img.alt = "";
       img.draggable = false;
+      img.width = 24;
+      img.height = 24;
       img.loading = "lazy";
       img.decoding = "async";
       img.addEventListener("load", () => {
@@ -2914,6 +2931,7 @@ footer a:hover { color: var(--gold); }
         if (allowFallbackProbe) runFallback(src);
         else renderLetter();
       });
+      img.src = src;
       iconWrap.appendChild(img);
     };
     const runFallback = (failedUrl = "") => {
@@ -3060,6 +3078,16 @@ footer a:hover { color: var(--gold); }
     renderAll();
   }
 
+  function hydrateDefaultPresetsIfEmpty() {
+    if (customSites.length > 0) return;
+    const nowIso = new Date().toISOString();
+    groups = FUYU_DEFAULT_GROUPS.map(g => ({ id: g.id, label: g.label, updatedAt: nowIso }));
+    groupsUpdatedAt = "";
+    customSites = PRESET_SITES.map(s => ({ ...s, updatedAt: nowIso }));
+    groupOrderState = buildGroupOrderFromCurrent(nowIso);
+    renderAll();
+  }
+
   async function pullCloudSync({ notify = false } = {}) {
     const token = getSyncToken();
     if ((!managedAuthMode && !token) || syncInFlight) return false;
@@ -3068,8 +3096,16 @@ footer a:hover { color: var(--gold); }
     try {
       const cloud = await syncFetch("GET", token);
       const rev = typeof cloud.revision === "string" ? cloud.revision : "";
+      awaitingInitialCloudLoad = false;
       if (Array.isArray(cloud.customSites) && cloud.customSites.length > 0) {
         const meta = readSyncMeta();
+        if (!meta.dirty && rev && rev === meta.revision && customSites.length > 0) {
+          meta.lastSyncedAt = new Date().toISOString();
+          writeSyncMeta(meta);
+          updateManagedSyncedPill();
+          if (notify) showToast("已是最新云端书签");
+          return true;
+        }
         if (meta.dirty && window.TablissSyncModel) {
           const merged = window.TablissSyncModel.mergeSyncDocuments(buildCurrentSyncDoc(), cloud);
           applyCloudDocument(merged.document, rev);
@@ -3082,11 +3118,16 @@ footer a:hover { color: var(--gold); }
         meta.revision = rev;
         meta.lastSyncedAt = new Date().toISOString();
         writeSyncMeta(meta);
+        hydrateDefaultPresetsIfEmpty();
       }
       updateManagedSyncedPill();
       if (notify) showToast("已从云端拉取最新书签");
       return true;
     } catch (err) {
+      if (awaitingInitialCloudLoad) {
+        awaitingInitialCloudLoad = false;
+        hydrateDefaultPresetsIfEmpty();
+      }
       setSyncPill("error", err.status === 401 ? "需要验证" : "同步离线");
       if (notify) showToast(err.message || "拉取同步失败");
       return false;
@@ -3489,9 +3530,11 @@ footer a:hover { color: var(--gold); }
 
     emptyBox.hidden = visibleTotal > 0;
     if (visibleTotal === 0) {
-      document.getElementById("emptyMsg").textContent = q
-        ? `没有找到包含「${searchQuery.trim()}」的网站`
-        : "这个分类下暂时没有网站";
+      document.getElementById("emptyMsg").textContent = awaitingInitialCloudLoad
+        ? "正在从云端加载你的私人书签…"
+        : q
+          ? `没有找到包含「${searchQuery.trim()}」的网站`
+          : "这个分类下暂时没有网站";
     }
   }
 
@@ -4344,81 +4387,92 @@ footer a:hover { color: var(--gold); }
     return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
   }
 
-  async function refreshPasskeyList() {
+  function renderPasskeyList(list) {
+    const listEl = document.getElementById("passkeyList");
+    if (!listEl) return;
+    if (!Array.isArray(list) || list.length === 0) {
+      listEl.innerHTML = `<div class="passkey-empty">尚未绑定通行密钥。点击上方「+ 绑定通行密钥」，即可用 1Password、Windows Hello 指纹或面容 ID 一键进入。</div>`;
+      return;
+    }
+    listEl.innerHTML = "";
+    list.forEach(item => {
+      const row = document.createElement("div");
+      row.className = "passkey-row";
+      const usedText = item.lastUsedAt
+        ? `最近使用：${formatRelativeTime(item.lastUsedAt)}`
+        : `绑定于：${formatRelativeTime(item.createdAt)}`;
+      const providerBadge = item.provider ? `<span class="passkey-badge">${escapeHtml(item.provider)}</span>` : "";
+      row.innerHTML = `
+        <div class="passkey-meta">
+          <div class="passkey-title"><span>${escapeHtml(item.label || item.provider || "通行密钥")}</span>${providerBadge}</div>
+          <div class="passkey-sub">${escapeHtml(usedText)}</div>
+        </div>
+        <div class="passkey-actions">
+          <button type="button" class="btn btn-ghost" style="padding:5px 9px;font-size:12px;" data-rename>改名</button>
+          <button type="button" class="btn btn-danger" style="padding:5px 9px;font-size:12px;" data-remove>解绑</button>
+        </div>
+      `;
+
+      row.querySelector("[data-rename]").addEventListener("click", async () => {
+        const next = prompt("修改通行密钥备注名称：", item.label || item.provider || "");
+        if (!next || !next.trim()) return;
+        const r = await fetch(`/api/auth/passkeys/${encodeURIComponent(item.id)}`, {
+          method: "PATCH",
+          credentials: "same-origin",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ label: next.trim().slice(0, 48) })
+        });
+        if (r.ok) {
+          showToast("已更新通行密钥备注");
+          refreshPasskeyList({ silentIfCached: true });
+        } else {
+          const d = await r.json().catch(() => ({}));
+          showToast(d.error || "修改失败");
+        }
+      });
+
+      row.querySelector("[data-remove]").addEventListener("click", async () => {
+        if (!confirm(`确定解绑「${item.label || "此通行密钥"}」吗？解绑后仍可使用其他通行密钥或备用密码登录。`)) return;
+        const r = await fetch(`/api/auth/passkeys/${encodeURIComponent(item.id)}`, {
+          method: "DELETE",
+          credentials: "same-origin"
+        });
+        if (r.ok) {
+          showToast("已解绑通行密钥");
+          refreshPasskeyList({ silentIfCached: true });
+        } else {
+          const d = await r.json().catch(() => ({}));
+          showToast(d.error || "解绑失败");
+        }
+      });
+
+      listEl.appendChild(row);
+    });
+  }
+
+  async function refreshPasskeyList({ silentIfCached = false } = {}) {
     const listEl = document.getElementById("passkeyList");
     const errEl = document.getElementById("passkeyError");
     if (!listEl) return;
     if (errEl) errEl.hidden = true;
-    listEl.innerHTML = `<div class="passkey-empty">正在读取已绑定通行密钥…</div>`;
+    if (silentIfCached && Array.isArray(managedPasskeysCache)) {
+      renderPasskeyList(managedPasskeysCache);
+    } else {
+      listEl.innerHTML = `<div class="passkey-empty">正在读取已绑定通行密钥…</div>`;
+    }
     try {
       const resp = await fetch("/api/auth/passkeys", { credentials: "same-origin", cache: "no-store" });
       if (resp.status === 401) { location.replace("/"); return; }
       const data = await resp.json().catch(() => ({ passkeys: [] }));
       const list = Array.isArray(data.passkeys) ? data.passkeys : [];
+      managedPasskeysCache = list;
       managedPasskeyCount = list.length;
-      updateManagedSyncedPill();
-
-      if (list.length === 0) {
-        listEl.innerHTML = `<div class="passkey-empty">尚未绑定通行密钥。点击上方「+ 绑定通行密钥」，即可用 1Password、Windows Hello 指纹或面容 ID 一键进入。</div>`;
-        return;
-      }
-
-      listEl.innerHTML = "";
-      list.forEach(item => {
-        const row = document.createElement("div");
-        row.className = "passkey-row";
-        const usedText = item.lastUsedAt
-          ? `最近使用：${formatRelativeTime(item.lastUsedAt)}`
-          : `绑定于：${formatRelativeTime(item.createdAt)}`;
-        const providerBadge = item.provider ? `<span class="passkey-badge">${escapeHtml(item.provider)}</span>` : "";
-        row.innerHTML = `
-          <div class="passkey-meta">
-            <div class="passkey-title"><span>${escapeHtml(item.label || item.provider || "通行密钥")}</span>${providerBadge}</div>
-            <div class="passkey-sub">${escapeHtml(usedText)}</div>
-          </div>
-          <div class="passkey-actions">
-            <button type="button" class="btn btn-ghost" style="padding:5px 9px;font-size:12px;" data-rename>改名</button>
-            <button type="button" class="btn btn-danger" style="padding:5px 9px;font-size:12px;" data-remove>解绑</button>
-          </div>
-        `;
-
-        row.querySelector("[data-rename]").addEventListener("click", async () => {
-          const next = prompt("修改通行密钥备注名称：", item.label || item.provider || "");
-          if (!next || !next.trim()) return;
-          const r = await fetch(`/api/auth/passkeys/${encodeURIComponent(item.id)}`, {
-            method: "PATCH",
-            credentials: "same-origin",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ label: next.trim().slice(0, 48) })
-          });
-          if (r.ok) {
-            showToast("已更新通行密钥备注");
-            refreshPasskeyList();
-          } else {
-            const d = await r.json().catch(() => ({}));
-            showToast(d.error || "修改失败");
-          }
-        });
-
-        row.querySelector("[data-remove]").addEventListener("click", async () => {
-          if (!confirm(`确定解绑「${item.label || "此通行密钥"}」吗？解绑后仍可使用其他通行密钥或备用密码登录。`)) return;
-          const r = await fetch(`/api/auth/passkeys/${encodeURIComponent(item.id)}`, {
-            method: "DELETE",
-            credentials: "same-origin"
-          });
-          if (r.ok) {
-            showToast("已解绑通行密钥");
-            refreshPasskeyList();
-          } else {
-            const d = await r.json().catch(() => ({}));
-            showToast(d.error || "解绑失败");
-          }
-        });
-
-        listEl.appendChild(row);
-      });
+      if (!syncInFlight) updateManagedSyncedPill();
+      renderPasskeyList(list);
     } catch {
-      listEl.innerHTML = `<div class="passkey-empty">读取通行密钥列表失败，请稍后重试。</div>`;
+      if (!Array.isArray(managedPasskeysCache)) {
+        listEl.innerHTML = `<div class="passkey-empty">读取通行密钥列表失败，请稍后重试。</div>`;
+      }
     }
   }
 
@@ -4427,6 +4481,7 @@ footer a:hover { color: var(--gold); }
     const errEl = document.getElementById("passkeyError");
     const btn = document.getElementById("passkeyRegisterBtn");
     const inp = document.getElementById("passkeyLabelInput");
+    const idleText = "+ 绑定通行密钥";
     errEl.hidden = true;
     if (!window.PublicKeyCredential) {
       errEl.textContent = "当前浏览器不支持通行密钥（WebAuthn）";
@@ -4434,6 +4489,7 @@ footer a:hover { color: var(--gold); }
       return;
     }
     btn.disabled = true;
+    btn.textContent = "正在发起绑定…";
     try {
       const optRes = await fetch("/api/auth/passkeys/register/options", {
         method: "POST",
@@ -4443,6 +4499,7 @@ footer a:hover { color: var(--gold); }
       const opts = await optRes.json().catch(() => ({}));
       if (!optRes.ok) throw new Error(opts.error || "无法发起绑定");
 
+      btn.textContent = "等待 1Password / 浏览器确认…";
       const cred = await navigator.credentials.create({
         publicKey: {
           challenge: b64uToArrayBuffer(opts.challenge),
@@ -4464,6 +4521,7 @@ footer a:hover { color: var(--gold); }
       });
       if (!cred) throw new Error("未收到通行密钥响应");
 
+      btn.textContent = "正在保存通行密钥…";
       const verifyRes = await fetch("/api/auth/passkeys/register/verify", {
         method: "POST",
         credentials: "same-origin",
@@ -4482,7 +4540,7 @@ footer a:hover { color: var(--gold); }
 
       if (inp) inp.value = "";
       showToast(`已绑定通行密钥「${verified.passkey?.label || "新设备"}」`);
-      await refreshPasskeyList();
+      await refreshPasskeyList({ silentIfCached: true });
     } catch (err) {
       if (err && err.name === "NotAllowedError") {
         errEl.textContent = "已取消通行密钥绑定，可随时重试";
@@ -4492,6 +4550,7 @@ footer a:hover { color: var(--gold); }
       errEl.hidden = false;
     } finally {
       btn.disabled = false;
+      btn.textContent = idleText;
     }
   }
 
@@ -4510,7 +4569,7 @@ footer a:hover { color: var(--gold); }
       legacyForm.hidden = true;
       const domainHint = document.getElementById("passkeyDomainHint");
       if (domainHint) domainHint.textContent = `绑定域名：${location.hostname}`;
-      refreshPasskeyList();
+      refreshPasskeyList({ silentIfCached: true });
       openModal("syncModal");
       return;
     }
@@ -4781,10 +4840,21 @@ footer a:hover { color: var(--gold); }
     /* 托管站通行密钥与退出登录 */
     document.getElementById("passkeyRegisterForm").addEventListener("submit", registerNewPasskey);
     document.getElementById("managedSyncNowBtn").addEventListener("click", async () => {
-      const meta = readSyncMeta();
-      if (meta.dirty) await pushCloudSync({ notify: true });
-      else await pullCloudSync({ notify: true });
-      openSyncModal();
+      const btn = document.getElementById("managedSyncNowBtn");
+      btn.disabled = true;
+      btn.textContent = "同步中…";
+      try {
+        const meta = readSyncMeta();
+        if (meta.dirty) await pushCloudSync({ notify: true });
+        else await pullCloudSync({ notify: true });
+        const nextMeta = readSyncMeta();
+        const last = nextMeta.lastSyncedAt ? `（上次同步：${formatRelativeTime(nextMeta.lastSyncedAt)}）` : "";
+        document.getElementById("syncModalStatus").textContent =
+          `已通过私人门禁登录，所有书签与分组修改自动实时上传云端 ${last}`;
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "立即同步";
+      }
     });
     document.getElementById("managedLogoutBtn").addEventListener("click", async () => {
       if (!confirm("确定退出当前登录吗？退出后需要用通行密钥或管理密码重新解锁。")) return;
@@ -4821,21 +4891,21 @@ footer a:hover { color: var(--gold); }
   bindEvents();
   renderAll();
 
-  /* 自动拉取云端同步（托管站免 2FA 自动直连；旧页沿用已配对凭证） */
+  /* 自动拉取云端同步（托管站并发查状态与拉云端，彻底消除串行瀑布） */
   if (managedAuthMode) {
+    const meta = readSyncMeta();
+    if (meta.dirty) pushCloudSync();
+    else pullCloudSync();
+
     fetch("/api/auth/status", { credentials: "same-origin", cache: "no-store" })
       .then(r => r.json())
       .then(st => {
         if (st && typeof st.passkeyCount === "number") {
           managedPasskeyCount = st.passkeyCount;
+          if (!syncInFlight) updateManagedSyncedPill();
         }
       })
-      .catch(() => {})
-      .finally(() => {
-        const meta = readSyncMeta();
-        if (meta.dirty) pushCloudSync();
-        else pullCloudSync();
-      });
+      .catch(() => {});
   } else if (getSyncToken()) {
     const meta = readSyncMeta();
     if (meta.dirty) pushCloudSync();

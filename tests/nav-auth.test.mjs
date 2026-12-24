@@ -65,6 +65,14 @@ function createMemoryAuthStore() {
         challenges.set(body.challenge, { kind: body.kind, expiresAt: now + 300000 });
         return json({ ok: true }, 201);
       }
+      if (path === "/challenges/with-passkeys" && method === "POST") {
+        const list = [...passkeys.values()];
+        if (body.requirePasskeys && list.length === 0) {
+          return json({ ok: false, passkeys: [] }, 200);
+        }
+        challenges.set(body.challenge, { kind: body.kind, expiresAt: now + 300000 });
+        return json({ ok: true, passkeys: list }, 201);
+      }
       if (path === "/challenges/consume" && method === "POST") {
         const item = challenges.get(body.challenge);
         if (!item || item.kind !== body.kind || item.expiresAt <= now) {
@@ -73,12 +81,20 @@ function createMemoryAuthStore() {
         challenges.delete(body.challenge);
         return json({ valid: true });
       }
+      if (path === "/challenges/consume-with-passkey" && method === "POST") {
+        const item = challenges.get(body.challenge);
+        if (!item || item.kind !== body.kind || item.expiresAt <= now) {
+          return json({ valid: false, passkey: null });
+        }
+        challenges.delete(body.challenge);
+        return json({ valid: true, passkey: passkeys.get(body.credId) || null });
+      }
       if (path === "/login-attempts/check" && method === "POST") {
         const item = attempts.get(body.ip);
         if (item && item.lockedUntil > now) {
-          return json({ locked: true, retryAfter: Math.ceil((item.lockedUntil - now) / 1000) });
+          return json({ locked: true, retryAfter: Math.ceil((item.lockedUntil - now) / 1000), failCount: item.failCount || 0 });
         }
-        return json({ locked: false, retryAfter: 0 });
+        return json({ locked: false, retryAfter: 0, failCount: item ? (item.failCount || 0) : 0 });
       }
       if (path === "/login-attempts/fail" && method === "POST") {
         const prev = attempts.get(body.ip) || { failCount: 0, lockedUntil: 0 };
@@ -232,13 +248,20 @@ test("未登录访问 nav.o-ous.com 被彻底拦截，登录一次后免 2FA 直
   assert.ok(setCookie.includes("SameSite=Lax"));
   const cookieHeader = extractCookie(loginRes);
 
-  // 5. 带 Cookie 访问首页 -> 放行真实书签导航页，且 no-store
+  // 5. 带 Cookie 访问首页 -> 放行真实书签导航页，强制每次回源验 Cookie（private, no-cache + Vary: Cookie）；/sync-model.js 允许私有短缓存提速
   const appRes = await navWorker.fetch(new Request("https://nav.o-ous.com/", {
     headers: { Cookie: cookieHeader }
   }), env);
   assert.equal(appRes.status, 200);
-  assert.equal(appRes.headers.get("Cache-Control"), "private, no-store");
+  assert.equal(appRes.headers.get("Cache-Control"), "private, no-cache");
+  assert.equal(appRes.headers.get("Vary"), "Cookie");
   assert.ok((await appRes.text()).includes("PRIVATE_APP:/"));
+
+  const jsAuthed = await navWorker.fetch(new Request("https://nav.o-ous.com/sync-model.js", {
+    headers: { Cookie: cookieHeader }
+  }), env);
+  assert.equal(jsAuthed.status, 200);
+  assert.equal(jsAuthed.headers.get("Cache-Control"), "private, max-age=3600");
 
   // 6. 带 Cookie 免 2FA 直接 GET/PUT /api/sync
   const syncGet = await navWorker.fetch(new Request("https://nav.o-ous.com/api/sync", {
@@ -257,13 +280,14 @@ test("未登录访问 nav.o-ous.com 被彻底拦截，登录一次后免 2FA 直
   assert.equal(syncPut.status, 200);
   assert.equal((await syncPut.json()).revision, "rev-next-2");
 
-  // 7. 退出登录清空 Cookie
+  // 7. 退出登录清空 Cookie 并通知浏览器清理私有缓存
   const logoutRes = await navWorker.fetch(new Request("https://nav.o-ous.com/api/auth/logout", {
     method: "POST",
     headers: { Origin: "https://nav.o-ous.com", Cookie: cookieHeader }
   }), env);
   assert.equal(logoutRes.status, 200);
   assert.ok((logoutRes.headers.get("Set-Cookie") || "").includes("Max-Age=0"));
+  assert.equal(logoutRes.headers.get("Clear-Site-Data"), "\"cache\"");
 });
 
 test("连续输错 5 次管理密码触发 429 锁定", async () => {
