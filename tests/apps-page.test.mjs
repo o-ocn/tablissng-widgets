@@ -144,8 +144,7 @@ test("matchSelfHostedIcon and buildIconCandidates resolve subdomains and custom 
     "https://muse.ai/apple-touch-icon.png",
     "https://muse.ai/favicon.svg",
     "https://www.google.com/s2/favicons?sz=128&domain_url=https%3A%2F%2Fmuse.ai%2F",
-    "https://muse.ai/favicon.ico",
-    "https://icons.duckduckgo.com/ip3/muse.ai.ico"
+    "https://muse.ai/favicon.ico"
   ]);
 
   assert.equal(resolveGroupLabel("work", "work"), "效率与网盘");
@@ -436,13 +435,14 @@ test("subdomain icon probing falls back to parent domain before DuckDuckGo and s
   assert.deepEqual(Array.from(resolveParentIconOrigins(new URL("https://demo.pages.dev/"))), []);
   assert.deepEqual(Array.from(resolveParentIconOrigins(new URL("https://team.notion.site/"))), []);
   assert.deepEqual(Array.from(resolveParentIconOrigins(new URL("http://192.168.50.2:9090/"))), []);
-  assert.ok(appsHtml.includes("const ICON_PROBE_VERSION = 2;"), "icon cache signature should include probe version to invalidate stale placeholders");
+  assert.ok(appsHtml.includes("const ICON_PROBE_VERSION = 3;"), "icon cache signature should include probe version to invalidate stale placeholders");
+  assert.ok(appsHtml.includes('const DEFAULT_FALLBACK_ICON = ICON_BASE + "default-fallback.png";'), "apps.html should use default-fallback.png as final missing-icon fallback");
+  assert.ok(appsHtml.includes("renderDefaultFallback()"), "mountSiteIcon should render default-fallback.png when all probes fail");
 
   const candidates = Array.from(buildIconCandidates({ key: "s-ui", label: "UI 风格图鉴", url: "https://ui.nite07.com/", icon: "" }));
   const parentAtiIdx = candidates.indexOf("https://nite07.com/apple-touch-icon.png");
   const parentSvgIdx = candidates.indexOf("https://nite07.com/favicon.svg");
-  const ddgIdx = candidates.indexOf("https://icons.duckduckgo.com/ip3/ui.nite07.com.ico");
   assert.ok(parentAtiIdx > -1, "should include parent domain apple-touch-icon.png");
   assert.ok(parentSvgIdx > parentAtiIdx, "should include parent domain favicon.svg");
-  assert.ok(ddgIdx > parentSvgIdx, "parent domain icons should be probed before DuckDuckGo fallback");
+  assert.ok(!candidates.some(u => u.includes("icons.duckduckgo.com")), "should not include DuckDuckGo 404 arrow fallback");
 });

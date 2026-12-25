@@ -3032,6 +3032,7 @@ footer a:hover { color: var(--gold); }
   };
 
   const ICON_BASE = "https://icons.o-ous.com/icons/";
+  const DEFAULT_FALLBACK_ICON = ICON_BASE + "default-fallback.png";
 
   const PRESET_SITES = [
     /* 01 AI 智能 */
@@ -3243,7 +3244,7 @@ footer a:hover { color: var(--gold); }
     return false;
   }
 
-  const ICON_PROBE_VERSION = 2;
+  const ICON_PROBE_VERSION = 3;
 
   const NON_PARENT_ICON_SUFFIXES = new Set([
     "github.io", "gitlab.io", "pages.dev", "workers.dev",
@@ -3313,8 +3314,6 @@ footer a:hover { color: var(--gold); }
           }
           push(`${parentOrigin}/favicon.ico`);
         }
-        const host = parsed.hostname.toLowerCase();
-        if (host && !isLocal && !noThirdParty) push(`https://icons.duckduckgo.com/ip3/${host}.ico`);
       }
     } catch {
       if (isExplicitIco) push(explicitIcon);
@@ -4168,7 +4167,7 @@ footer a:hover { color: var(--gold); }
     if (!entry || typeof entry.src !== "string" || entry.signature !== iconCacheSignature(site)) {
       return "";
     }
-    if (entry.src.includes("default-fallback.png")) return "";
+    if (entry.src.includes("default-fallback.png") || entry.src.includes("icons.duckduckgo.com")) return "";
     return normaliseIconUrl(entry.src);
   }
 
@@ -4287,6 +4286,19 @@ footer a:hover { color: var(--gold); }
     const renderLetter = () => {
       iconWrap.innerHTML = `<span class="site-icon-fallback">${escapeHtml((site.label || "?").slice(0, 1))}</span>`;
     };
+    const renderDefaultFallback = () => {
+      iconWrap.innerHTML = "";
+      const img = document.createElement("img");
+      img.alt = "";
+      img.draggable = false;
+      img.width = 24;
+      img.height = 24;
+      img.loading = "lazy";
+      img.decoding = "async";
+      img.addEventListener("error", renderLetter);
+      img.src = DEFAULT_FALLBACK_ICON;
+      iconWrap.appendChild(img);
+    };
     const renderImg = (src, allowFallbackProbe) => {
       iconWrap.innerHTML = "";
       const img = document.createElement("img");
@@ -4299,21 +4311,28 @@ footer a:hover { color: var(--gold); }
       img.addEventListener("load", () => {
         if (src.includes("google.com/s2/favicons") && img.naturalWidth <= 16 && img.naturalHeight <= 16) {
           if (allowFallbackProbe) runFallback(src);
-          else renderLetter();
+          else renderDefaultFallback();
         }
       });
       img.addEventListener("error", () => {
         if (allowFallbackProbe) runFallback(src);
-        else renderLetter();
+        else renderDefaultFallback();
       });
       img.src = src;
       iconWrap.appendChild(img);
     };
     const runFallback = (failedUrl = "") => {
+      if (!failedUrl && isIconProbeFailedRecently(site)) {
+        renderDefaultFallback();
+        return;
+      }
       renderLetter();
       resolveIconAsync(site, { skipUrl: failedUrl }).then((resolved) => {
-        if (resolved && iconWrap.isConnected) {
+        if (!iconWrap.isConnected) return;
+        if (resolved) {
           renderImg(resolved, false);
+        } else {
+          renderDefaultFallback();
         }
       });
     };
