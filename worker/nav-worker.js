@@ -55,9 +55,20 @@ export default {
     const isHttps = url.protocol === "https:";
 
     try {
-      // 1. 基础健康检查与轻量 PWA 清单（均不含任何私人信息）
+      // 1. 基础健康检查、robots.txt 与轻量 PWA 清单（均不含任何私人信息）
       if (path === "/health" && method === "GET") {
         return json({ ok: true, service: "fuyu-nav" }, 200);
+      }
+
+      if (path === "/robots.txt" && (method === "GET" || method === "HEAD")) {
+        return new Response(method === "HEAD" ? null : "User-agent: *\nDisallow: /\n", {
+          status: 200,
+          headers: {
+            "Content-Type": "text/plain; charset=utf-8",
+            "Cache-Control": "public, max-age=86400",
+            ...securityHeaders(isHttps)
+          }
+        });
       }
 
       if (path === "/manifest.webmanifest" && method === "GET") {
@@ -248,6 +259,7 @@ function securityHeaders(isHttps = true) {
     "X-Content-Type-Options": "nosniff",
     "Referrer-Policy": "same-origin",
     "X-Frame-Options": "DENY",
+    "X-Robots-Tag": "noindex, nofollow, noarchive",
     "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
     "Content-Security-Policy": "base-uri 'self'; form-action 'self'; frame-ancestors 'none'; object-src 'none'"
   };
