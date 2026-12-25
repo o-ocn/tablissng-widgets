@@ -3243,6 +3243,38 @@ footer a:hover { color: var(--gold); }
     return false;
   }
 
+  const ICON_PROBE_VERSION = 2;
+
+  const NON_PARENT_ICON_SUFFIXES = new Set([
+    "github.io", "gitlab.io", "pages.dev", "workers.dev",
+    "vercel.app", "netlify.app", "onrender.com", "herokuapp.com",
+    "web.app", "firebaseapp.com", "appspot.com", "eu.org",
+    "sslip.io", "nip.io", "xip.io",
+    "blogspot.com", "wordpress.com", "notion.site", "myshopify.com",
+    "readthedocs.io", "azurewebsites.net", "cloudfront.net", "amazonaws.com"
+  ]);
+
+  const PUBLIC_CCTLD_SECOND_LEVEL_RE = /^(com|co|net|org|gov|edu|ac|mil|ne|or|go|gr|ad|ed|lg)\.[a-z]{2}$/i;
+
+  function resolveParentIconOrigins(parsedUrl) {
+    if (!parsedUrl) return [];
+    const host = String(parsedUrl.hostname || "").replace(/^www\./i, "").toLowerCase();
+    if (!host || isPrivateOrLocalHost(host) || /^\d{1,3}(\.\d{1,3}){3}$/.test(host) || host.includes(":")) {
+      return [];
+    }
+    const parts = host.split(".").filter(Boolean);
+    if (parts.length < 3) return [];
+    const origins = [];
+    for (let i = 1; i <= parts.length - 2 && origins.length < 2; i++) {
+      const parentHost = parts.slice(i).join(".");
+      if (NON_PARENT_ICON_SUFFIXES.has(parentHost) || PUBLIC_CCTLD_SECOND_LEVEL_RE.test(parentHost)) {
+        break;
+      }
+      origins.push(`https://${parentHost}`);
+    }
+    return origins;
+  }
+
   function buildIconCandidates(site, overrides = {}, opts = {}) {
     if (!site) return [];
     const noThirdParty = Boolean(opts && opts.noThirdParty);
@@ -3266,11 +3298,21 @@ footer a:hover { color: var(--gold); }
         const isLocal = isPrivateOrLocalHost(parsed.hostname);
         const bust = parsed.origin.includes("o-ous.com") ? "?v=20261030" : "";
         push(`${parsed.origin}/apple-touch-icon.png${bust}`);
+        push(`${parsed.origin}/favicon.svg`);
         if (!isLocal && !noThirdParty) {
           push(`https://www.google.com/s2/favicons?sz=128&domain_url=${encodeURIComponent(site.url)}`);
         }
         if (isExplicitIco) push(explicitIcon);
         push(`${parsed.origin}/favicon.ico`);
+        const parentOrigins = resolveParentIconOrigins(parsed);
+        for (const parentOrigin of parentOrigins) {
+          push(`${parentOrigin}/apple-touch-icon.png`);
+          push(`${parentOrigin}/favicon.svg`);
+          if (!noThirdParty) {
+            push(`https://www.google.com/s2/favicons?sz=128&domain_url=${encodeURIComponent(parentOrigin + "/")}`);
+          }
+          push(`${parentOrigin}/favicon.ico`);
+        }
         const host = parsed.hostname.toLowerCase();
         if (host && !isLocal && !noThirdParty) push(`https://icons.duckduckgo.com/ip3/${host}.ico`);
       }
@@ -4113,6 +4155,7 @@ footer a:hover { color: var(--gold); }
 
   function iconCacheSignature(site) {
     return JSON.stringify([
+      ICON_PROBE_VERSION,
       iconOverrides[site.key] || "",
       site.customIcon || "",
       site.icon || "",

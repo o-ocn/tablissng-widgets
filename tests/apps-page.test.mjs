@@ -29,7 +29,7 @@ function bootPureFuyuHelpers() {
     script.slice(start, end),
     script.slice(fnStart, fnEnd),
     script.slice(rankStart, rankEnd),
-    "module.exports = { FUYU_DEFAULT_GROUPS, KNOWN_GROUP_META, PRESET_SITES, normaliseUrlForDedup, displayDomain, buildReorgPlan, reorderSiteByDrag, reorderGroupsList, removeEmptyGroupsList, moveSitesToGroup, batchDeleteSites, cleanTrackingParams, guessLabelFromUrl, insertKeyAtOriginalIndex, shouldClearDirtyAfterPush, parseBrowserBookmarksHtml, filterSitesByDormancy, computeRecentScore, rankSitesByClicks, matchSelfHostedIcon, isPrivateOrLocalHost, buildIconCandidates, resolveGroupLabel, guessGroupEn, resolveGroupEn };"
+    "module.exports = { FUYU_DEFAULT_GROUPS, KNOWN_GROUP_META, PRESET_SITES, normaliseUrlForDedup, displayDomain, buildReorgPlan, reorderSiteByDrag, reorderGroupsList, removeEmptyGroupsList, moveSitesToGroup, batchDeleteSites, cleanTrackingParams, guessLabelFromUrl, insertKeyAtOriginalIndex, shouldClearDirtyAfterPush, parseBrowserBookmarksHtml, filterSitesByDormancy, computeRecentScore, rankSitesByClicks, matchSelfHostedIcon, isPrivateOrLocalHost, resolveParentIconOrigins, buildIconCandidates, resolveGroupLabel, guessGroupEn, resolveGroupEn };"
   ].join("\n");
 
   const sandbox = { module: { exports: {} }, URL };
@@ -142,6 +142,7 @@ test("matchSelfHostedIcon and buildIconCandidates resolve subdomains and custom 
   );
   assert.deepEqual(customCandidates, [
     "https://muse.ai/apple-touch-icon.png",
+    "https://muse.ai/favicon.svg",
     "https://www.google.com/s2/favicons?sz=128&domain_url=https%3A%2F%2Fmuse.ai%2F",
     "https://muse.ai/favicon.ico",
     "https://icons.duckduckgo.com/ip3/muse.ai.ico"
@@ -420,4 +421,28 @@ test("group English subtitles auto-match custom groups, respect overrides, and m
   assert.equal(matchSelfHostedIcon({ key: "s-ai", url: "https://ai.monitor.o-ous.com/" }), "https://icons.o-ous.com/icons/gemini.png");
   assert.equal(matchSelfHostedIcon({ key: "s-mon", url: "https://monitor.o-ous.com/" }), "https://icons.o-ous.com/fuyu/20261218/observe-384.webp");
   assert.equal(matchSelfHostedIcon({ key: "s-rules", url: "https://rules.o-ous.com/" }), "https://icons.o-ous.com/fuyu/20261218/connect-384.webp");
+});
+
+test("subdomain icon probing falls back to parent domain before DuckDuckGo and skips public/hosting suffixes", () => {
+  const { resolveParentIconOrigins, buildIconCandidates } = bootPureFuyuHelpers();
+
+  assert.deepEqual(Array.from(resolveParentIconOrigins(new URL("https://ui.nite07.com/"))), ["https://nite07.com"]);
+  assert.deepEqual(Array.from(resolveParentIconOrigins(new URL("https://sub.foo.co.uk/"))), ["https://foo.co.uk"]);
+  assert.deepEqual(Array.from(resolveParentIconOrigins(new URL("https://www.nite07.com/"))), []);
+  assert.deepEqual(Array.from(resolveParentIconOrigins(new URL("https://foo.co.uk/"))), []);
+  assert.deepEqual(Array.from(resolveParentIconOrigins(new URL("https://x.co.in/"))), []);
+  assert.deepEqual(Array.from(resolveParentIconOrigins(new URL("https://x.com.mx/"))), []);
+  assert.deepEqual(Array.from(resolveParentIconOrigins(new URL("https://o-ocn.github.io/"))), []);
+  assert.deepEqual(Array.from(resolveParentIconOrigins(new URL("https://demo.pages.dev/"))), []);
+  assert.deepEqual(Array.from(resolveParentIconOrigins(new URL("https://team.notion.site/"))), []);
+  assert.deepEqual(Array.from(resolveParentIconOrigins(new URL("http://192.168.50.2:9090/"))), []);
+  assert.ok(appsHtml.includes("const ICON_PROBE_VERSION = 2;"), "icon cache signature should include probe version to invalidate stale placeholders");
+
+  const candidates = Array.from(buildIconCandidates({ key: "s-ui", label: "UI 风格图鉴", url: "https://ui.nite07.com/", icon: "" }));
+  const parentAtiIdx = candidates.indexOf("https://nite07.com/apple-touch-icon.png");
+  const parentSvgIdx = candidates.indexOf("https://nite07.com/favicon.svg");
+  const ddgIdx = candidates.indexOf("https://icons.duckduckgo.com/ip3/ui.nite07.com.ico");
+  assert.ok(parentAtiIdx > -1, "should include parent domain apple-touch-icon.png");
+  assert.ok(parentSvgIdx > parentAtiIdx, "should include parent domain favicon.svg");
+  assert.ok(ddgIdx > parentSvgIdx, "parent domain icons should be probed before DuckDuckGo fallback");
 });
