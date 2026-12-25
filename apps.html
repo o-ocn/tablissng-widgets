@@ -308,6 +308,27 @@ header .bound {
 .sync-pill[data-state="syncing"] .sync-dot { background: var(--gilt); }
 .sync-pill[data-state="error"] .sync-dot { background: var(--danger); }
 
+.sub-badge-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0 11px;
+  border-radius: 999px;
+  border: 1px solid var(--gilt);
+  background: var(--lift);
+  font: 500 12.5px/1 var(--ui);
+  letter-spacing: 0.02em;
+  color: var(--gold);
+  text-decoration: none;
+  white-space: nowrap;
+  transition: border-color 0.18s ease, background 0.18s ease, color 0.18s ease;
+}
+.sub-badge-pill[hidden] { display: none; }
+.sub-badge-pill:hover { background: var(--clear); color: var(--ink); }
+.sub-badge-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--gilt); flex: none; }
+.sub-badge-pill[data-urgent="true"] .sub-badge-dot { background: var(--danger); }
+
 .theme-btn {
   min-width: var(--fy-hit);
   height: 36px;
@@ -2425,6 +2446,10 @@ footer a:hover { color: var(--gold); }
         <span class="sync-dot" aria-hidden="true"></span>
         <span id="syncPillText">本地模式</span>
       </button>
+      <a href="https://sub.o-ous.com/admin" target="_blank" rel="noopener noreferrer" class="sub-badge-pill" id="subBadgePill" hidden title="前往订阅管家查看近 7 天待续订阅">
+        <span class="sub-badge-dot" aria-hidden="true"></span>
+        <span id="subBadgeText">待续</span>
+      </a>
       <a href="https://o-ous.com/" target="_blank" rel="noopener noreferrer">返回首页</a>
       <span class="header-divider" aria-hidden="true"></span>
       <button type="button" class="theme-btn" id="themeToggle" aria-label="切换主题（跟随系统 / 白昼 / 夜色）" title="切换主题（跟随系统 / 白昼 / 夜色）">
@@ -7610,6 +7635,22 @@ footer a:hover { color: var(--gold); }
           managedPasskeyCount = st.passkeyCount;
           if (!syncInFlight) updateManagedSyncedPill();
         }
+      })
+      .catch(() => {});
+
+    fetch("/api/sub-badge", { credentials: "same-origin", cache: "no-store" })
+      .then(r => (r.ok ? r.json() : null))
+      .then(d => {
+        const pill = document.getElementById("subBadgePill");
+        const txt = document.getElementById("subBadgeText");
+        if (!pill || !txt || !d || !d.ok || !(d.totalAttention > 0)) return;
+        txt.textContent = `待续 ${d.totalAttention}`;
+        if (d.overdueCount > 0) pill.dataset.urgent = "true";
+        const parts = [];
+        if (d.overdueCount > 0) parts.push(`已逾期 ${d.overdueCount} 项`);
+        if (d.dueSoonCount > 0) parts.push(`7 天内到期 ${d.dueSoonCount} 项`);
+        pill.title = parts.length ? `订阅管家：${parts.join(" · ")}` : "前往订阅管家查看待续订阅";
+        pill.hidden = false;
       })
       .catch(() => {});
   } else if (getSyncToken()) {

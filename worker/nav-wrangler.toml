@@ -16,6 +16,10 @@ custom_domain = true
 binding = "SYNC_SERVICE"
 service = "tablissng-sync"
 
+[[services]]
+binding = "SUBSCRIPTION_MANAGER"
+service = "subscription-manager"
+
 [[durable_objects.bindings]]
 name = "NAV_AUTH_STORE"
 class_name = "NavAuthStore"
@@ -28,3 +32,4 @@ new_sqlite_classes = ["NavAuthStore"]
 # ADMIN_PASSWORD_HASH
 # SESSION_SECRET
 # SYNC_SECRET
+# INTERNAL_NAV_TOKEN

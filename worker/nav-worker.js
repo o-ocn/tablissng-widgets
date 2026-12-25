@@ -212,6 +212,11 @@ export default {
         return proxySyncRequest(request, url, env, extraHeaders);
       }
 
+      // 6.5 已登录订阅管家近 7 天待续角标（仅汇总计数，经内部 Service Binding 鉴权拉取）
+      if (path === "/api/sub-badge" && method === "GET") {
+        return fetchSubBadgeSummary(env, extraHeaders, isHttps);
+      }
+
       if (path.startsWith("/api/")) {
         return json({ error: "接口不存在" }, 404, extraHeaders);
       }
@@ -252,6 +257,41 @@ export default {
 
 function authStore(env) {
   return env.NAV_AUTH_STORE.getByName("owner");
+}
+
+async function fetchSubBadgeSummary(env, extraHeaders, isHttps) {
+  const token = typeof env?.INTERNAL_NAV_TOKEN === "string" ? env.INTERNAL_NAV_TOKEN.trim() : "";
+  if (!env?.SUBSCRIPTION_MANAGER || !token) {
+    return json({ ok: false, configured: false, totalAttention: 0 }, 200, extraHeaders, isHttps);
+  }
+  try {
+    const res = await env.SUBSCRIPTION_MANAGER.fetch("https://sub-internal/internal/due-summary", {
+      method: "GET",
+      headers: {
+        "X-Internal-Service-Token": token,
+        "X-Internal-Caller": "fuyu-nav"
+      }
+    });
+    if (!res.ok) {
+      return json({ ok: false, totalAttention: 0 }, 200, extraHeaders, isHttps);
+    }
+    const data = await res.json().catch(() => null);
+    const overdueCount = Number.isFinite(Number(data?.overdueCount)) ? Math.max(0, Math.trunc(Number(data.overdueCount))) : 0;
+    const dueSoonCount = Number.isFinite(Number(data?.dueSoonCount)) ? Math.max(0, Math.trunc(Number(data.dueSoonCount))) : 0;
+    return json(
+      {
+        ok: true,
+        overdueCount,
+        dueSoonCount,
+        totalAttention: overdueCount + dueSoonCount
+      },
+      200,
+      extraHeaders,
+      isHttps
+    );
+  } catch {
+    return json({ ok: false, totalAttention: 0 }, 200, extraHeaders, isHttps);
+  }
 }
 
 function securityHeaders(isHttps = true) {
