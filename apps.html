@@ -9,15 +9,21 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <title>浮屿 · 书签导航</title>
 <link rel="preconnect" href="https://icons.o-ous.com" crossorigin>
-<link rel="preconnect" href="https://monitor.o-ous.com" crossorigin>
+<link rel="preconnect" href="https://icons.o-ous.com" crossorigin>
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="apple-touch-icon" href="https://icons.o-ous.com/icons/bonjourr/fuyu-home.png">
-<link rel="icon" href="https://monitor.o-ous.com/fuyu/20261218/favicon-32x32.png">
+<link rel="icon" href="https://icons.o-ous.com/fuyu/20261218/favicon-32x32.png">
 <script>
 (() => {
   const qsTheme = new URLSearchParams(location.search).get("theme");
   let saved = "";
-  try { saved = localStorage.getItem("fuyu_long_scroll_theme") || ""; } catch {}
+  try {
+    const cm = document.cookie.match(/(?:^|;\s*)fuyu_theme=(dark|light)(?:;|$)/);
+    if (cm) saved = cm[1];
+  } catch {}
+  if (!saved) {
+    try { saved = localStorage.getItem("fuyu_long_scroll_theme") || ""; } catch {}
+  }
   const prefersDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
   const resolved = (qsTheme === "dark" || qsTheme === "light")
     ? qsTheme
@@ -111,7 +117,7 @@ body::before {
   inset: 0;
   pointer-events: none;
   z-index: -2;
-  background: url("https://monitor.o-ous.com/fuyu/20261218/proof-paper.png") center top / 510px repeat;
+  background: url("https://icons.o-ous.com/fuyu/20261218/proof-paper.png") center top / 510px repeat;
   opacity: 0.42;
 }
 
@@ -400,7 +406,7 @@ body.is-modal-open {
   inset: 0;
   pointer-events: none;
   z-index: -1;
-  background: url("https://monitor.o-ous.com/fuyu/20261218/peaks-1920.webp") 72% 44% / cover no-repeat;
+  background: url("https://icons.o-ous.com/fuyu/20261218/peaks-1920.webp") 72% 44% / cover no-repeat;
   opacity: 0.52;
   mask-image:
     linear-gradient(transparent 0%, #000 22%, #000 70%, transparent 100%),
@@ -1838,7 +1844,7 @@ body.is-select-mode .site-card.is-selected .card-select-check {
   height: clamp(68px, 8vw, 128px);
   margin-top: 40px;
   pointer-events: none;
-  background: url("https://monitor.o-ous.com/fuyu/20261218/lake-1600.webp") 55% 74% / cover no-repeat;
+  background: url("https://icons.o-ous.com/fuyu/20261218/lake-1600.webp") 55% 74% / cover no-repeat;
   opacity: 0.36;
   mask-image: linear-gradient(transparent, #000 58%, transparent);
   -webkit-mask-image: linear-gradient(transparent, #000 58%, transparent);
@@ -2400,8 +2406,8 @@ footer a:hover { color: var(--gold); }
 <header>
   <div class="bound">
     <a class="brand" href="https://o-ous.com/" aria-label="浮屿首页">
-      <img class="sun-logo" src="https://monitor.o-ous.com/fuyu/20261218/social-logo-light-512.png" width="46" height="46" decoding="async" fetchpriority="high" alt="">
-      <img class="night-logo" src="https://monitor.o-ous.com/fuyu/20261218/social-logo-dark-512.png" width="46" height="46" decoding="async" fetchpriority="high" alt="">
+      <img class="sun-logo" src="https://icons.o-ous.com/fuyu/20261218/social-logo-light-512.png" width="46" height="46" decoding="async" fetchpriority="high" alt="">
+      <img class="night-logo" src="https://icons.o-ous.com/fuyu/20261218/social-logo-dark-512.png" width="46" height="46" decoding="async" fetchpriority="high" alt="">
       <span>浮屿</span>
     </a>
 
@@ -2887,7 +2893,7 @@ footer a:hover { color: var(--gold); }
     { key: "gmail",           groupId: "work", label: "Gmail",        url: "https://gmail.com/",                                     icon: ICON_BASE + "gmail.png" },
     { key: "qqmail",          groupId: "work", label: "QQ邮箱",       url: "https://mail.qq.com/",                                   icon: ICON_BASE + "qqmail.png" },
     { key: "netease",         groupId: "work", label: "网易邮箱",     url: "https://email.163.com/",                                 icon: ICON_BASE + "netease.png" },
-    { key: "googleTranslate", groupId: "work", label: "Google翻译",   url: "https://translate.google.com/",                          icon: ICON_BASE + "googleTranslate.png" },
+    { key: "googleTranslate", groupId: "work", label: "Google翻译",   url: "https://translate.google.com/",                          icon: ICON_BASE + "google-translate.png" },
     { key: "deepl",           groupId: "work", label: "DeepL",        url: "https://www.deepl.com/zh/translator",                    icon: ICON_BASE + "deepl.png" },
     { key: "speedtest",       groupId: "work", label: "Speedtest",    url: "https://www.speedtest.net/",                             icon: ICON_BASE + "speedtest.png" },
     { key: "localsend",       groupId: "work", label: "LocalSend",    url: "https://web.localsend.org/zh-CN",                        icon: ICON_BASE + "localsend.png" },
@@ -6856,7 +6862,13 @@ footer a:hover { color: var(--gold); }
      ============================================================ */
   function getThemeMode() {
     let saved = "";
-    try { saved = localStorage.getItem(THEME_STORAGE_KEY) || ""; } catch {}
+    try {
+      const cm = document.cookie.match(/(?:^|;\s*)fuyu_theme=(dark|light)(?:;|$)/);
+      if (cm) saved = cm[1];
+    } catch {}
+    if (!saved) {
+      try { saved = localStorage.getItem(THEME_STORAGE_KEY) || ""; } catch {}
+    }
     return saved === "dark" || saved === "light" ? saved : "auto";
   }
 
@@ -7030,6 +7042,13 @@ footer a:hover { color: var(--gold); }
       try {
         if (next === "auto") localStorage.removeItem(THEME_STORAGE_KEY);
         else localStorage.setItem(THEME_STORAGE_KEY, next);
+      } catch {}
+      try {
+        if (location.hostname === "o-ous.com" || location.hostname.endsWith(".o-ous.com")) {
+          document.cookie = next === "auto"
+            ? "fuyu_theme=; Domain=.o-ous.com; Path=/; Max-Age=0; Secure; SameSite=Lax"
+            : `fuyu_theme=${next}; Domain=.o-ous.com; Path=/; Max-Age=31536000; Secure; SameSite=Lax`;
+        }
       } catch {}
       updateThemeUI(next);
       showToast(next === "auto" ? "主题：跟随系统" : next === "light" ? "主题：白昼" : "主题：夜色");
