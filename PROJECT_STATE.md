@@ -202,7 +202,7 @@
 > 注：2026-11-30 记录的「主力 Edge TablissNG 三组件对齐」属于历史核验结果；主力 Edge 新标签页已于 2026-12-23 切换为 **Bonjourr v22.3.0**。以下环节留待日常使用顺手核验：
 
 - [x] **主力 Edge 首次访问 `https://nav.o-ous.com/` 用管理密码解锁并绑定通行密钥**：用户已在主力 Edge 完成解锁并成功绑定通行密钥（线上 `NavAuthStore` 保持完好无损）。
-- [ ] **[待核实] 主力 Edge 与手机真机体验 `v8` 升级及订阅待续轻角标**：刷新 `https://nav.o-ous.com/` 登录后确认顶栏 `#subBadgePill` 订阅近 7 天待续轻角标显示、跨子域 `fuyu_theme` 昼夜同步，以及搜索键盘直达、`Ctrl+V` 贴网址收藏、分组折叠/打开全部、沉睡书签体检、JSON/HTML 备份导入、极简视图与手机端防误触拖拽及添加到主屏幕（PWA）。
+- [ ] **[待核实] 主力 Edge 与手机真机体验 `v8` 升级、订阅待续轻角标与新加入口**：刷新 `https://nav.o-ous.com/` 登录后确认顶栏 `#subBadgePill` 订阅近 7 天待续轻角标显示、「主页」分组新加的「浮屿私房菜谱」「家庭音乐库」两枚入口（总计 90 项）点击与图标展示、跨子域 `fuyu_theme=system` 昼夜实时同步，以及搜索键盘直达、`Ctrl+V` 贴网址收藏、分组折叠/打开全部、沉睡书签体检、JSON/HTML 备份导入、极简视图与手机端防误触拖拽及添加到主屏幕（PWA）。
 - [ ] **[待核实] 主力 Edge Bonjourr 链接更新**：在 Bonjourr 中将「全部应用」链接更新为 `https://nav.o-ous.com/`（或导入已同步的 `bonjourr-22.3.0-oocn-2026-12-23.json`）。
 
 ### 3. 边界约束与潜在风险
@@ -211,8 +211,10 @@
 - **Git 历史铁律**：严禁 `git reset --hard`、严禁强推（force push）。推送前务必先 `git fetch origin main` 并 `git rebase origin/main`（或快进拉取）以保留远端 Worker 的同步提交。
 
 ### 4. 恢复起点与具体回退办法
+- **仅撤回 2026-12-25 晚间图标映射与持久化 `fuyu_theme=system` 同步（恢复起点：`b1e67d3` / `fuyu-nav` Version `46fd5b2c-70a5-42c0-8bc3-992fcfbe7141`）**：
+  - 执行 `git revert 4512bd2` 并推送 `main`，再运行 `npm run nav:deploy`（或直接在 Cloudflare Workers 回滚 `fuyu-nav` 至 `46fd5b2c-70a5-42c0-8bc3-992fcfbe7141`）；云端书签中新增的 2 条入口可在页面回收站移除，不影响原 88 条书签与通行密钥。
 - **仅撤回 2026-12-25 全子域名协同改造与订阅轻角标（恢复起点：`51ee137` / `fuyu-nav` Version `a197fe73-2134-472c-a961-621efa7c4aa1`）**：
-  - 执行 `git revert 9ccd7d1 94e798d 0f7d7fc` 并推送 `main`，再运行 `npm run nav:deploy`（或直接在 Cloudflare Workers 回滚 `fuyu-nav` 至 `a197fe73-2134-472c-a961-621efa7c4aa1`）；不影响云端书签密文与通行密钥。
+  - 倒序执行 `git revert 4512bd2 9ccd7d1 94e798d 0f7d7fc` 并推送 `main`，再运行 `npm run nav:deploy`（或直接在 Cloudflare Workers 回滚 `fuyu-nav` 至 `a197fe73-2134-472c-a961-621efa7c4aa1`）；不影响云端书签密文与通行密钥。
 - **仅撤回 `apps.html v8` 全面加固与六大新功能（恢复起点：`ec2403f` / `v7` 代码基线 `6c27b59`）**：
   - 执行 `git revert 395eac1` 并推送 `main`，再运行 `npm run nav:deploy`；云端加密书签（`data/sync.enc.json`）与线上已绑定的通行密钥均不受任何影响。
 - **仅撤回 `apps.html v7` 交互与性能改动（退回 `v6` `350fa2b`）**：
