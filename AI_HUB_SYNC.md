@@ -17,8 +17,8 @@
 
 ## 二、提议 Hub 变更内容 (Proposed Hub Changes)
 - **PROJECT_INDEX.md 拟更新项**：
-  - 维护状态：生产稳定（长期维护）
-  - 核心特征：覆盖 TablissNG 嵌入组件与 Bonjourr 配套的浮屿美学独立全量启动台（`apps.html`，6 大场景 + 本机 TOP 5 点击排行 + 同域云同步互通）；新设备用 Google Authenticator 六位码配对一次后自动同步书签。组件版本与待核实项以项目正式状态为准。
+  - 维护状态：生产稳定（长期维护 · 2026-12-25 `nav.o-ous.com` v8）
+  - 核心特征：覆盖 TablissNG 嵌入组件、GitHub Pages 备用页与独立私密书签导航站 `https://nav.o-ous.com/`（`apps.html` v8 + `fuyu-nav` 边缘私人门禁，Passkey 优先 + 管理密码兜底，登录后免 2FA 自动读写云端；具备同步防丢、键盘直达、粘贴收藏、触屏防误触与 PWA、JSON/HTML 备份导入、分组折叠/打开全部、沉睡书签体检、3 态主题与极简视图）。组件版本、验证与待核实项以项目正式状态为准。
 - **Hub 内项目状态指针 / 档案更新**：
   - 详细状态查阅项目根目录 [`PROJECT_STATE.md`](PROJECT_STATE.md)，同步入口为本文件。
 

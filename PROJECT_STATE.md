@@ -119,7 +119,7 @@
   - **底层 Bug 与门禁安全加固**：修复 `pullCloudSync`/`pushCloudSync` 409 合并与并发编辑清 `dirty` 丢改动风险、空云端/首登失败不误灌预设并支持一键重连、新增 15s 超时与 `online`/`visibilitychange`/跨标签页 `storage` 同步；退登与 401 自动清除全部私密 `localStorage`（保留主题）；修复 `#batchSelectBtn` 切换丢失 SVG 图标、回收站恢复原位与自定义图标、分组管理 `pointercancel` 回滚；边缘门禁新增严格 CSRF（要求 `Origin` 或 `Sec-Fetch-Site: same-origin`）、`__Host-fuyu_nav_session`（无缝兼容旧 Cookie）、`POST /api/auth/logout-all`（`session_epoch` 全端下线）、IPv6 `/64` 限流与全局防爆破、DO 异常闭锁 `503`、Passkey 接口限流、注册随机 `user.id`、未登录隐藏 `passkeyCount`、`/sync-model.js` `Vary: Cookie` 及 HSTS/CSP/Permissions-Policy；
   - **交互、键盘、移动端与 PWA**：搜索支持 `↑`/`↓`/`Enter`/`Alt+1..9` 直达与本机别名检索、屏蔽弹窗与 IME 误触 `/`、任意处 `Ctrl+V` 贴入网址自动去 `utm_*` 追踪参数并唤起新增弹窗、网址实时查重跳转、中键点击计数、弹窗焦点环与滚动锁定；触屏仅从左侧抓手起拖、长按卡片正文 420ms 唤快捷菜单、TOP 5 窄屏横滑与安全区适配、新增轻量化 `/manifest.webmanifest`；TOP 5 支持「总次数 / 近期常用」衰减切换与本机置顶/隐藏、10 步 `Ctrl/Cmd+Z` 撤销栈、7.5s 撤销提示与隐私图标模式开关；
   - **六大新功能落地**：① 本地明文 JSON 备份导出 + JSON/Chrome/Edge HTML 书签预览合并导入；② 分组一键「打开全部」（>4 项二次确认并提醒弹窗拦截）；③ 分组一键折叠与本机状态记忆；④ 排行榜升级三标签洞察面板（点击排行含单条复制/编辑/清零、最近新增、90 天沉睡书签及一键全选整理）；⑤ 3 态主题切换（跟随系统 / 白昼 / 夜色，同步 `<meta name="theme-color">`）；⑥ 「极简直达视图」（`#focusModeBtn` + `?focus=1`）；
-  - **实测证据**：`npm test` **105/105** 全通过；无头 Edge 本地实测 11 项 v8 核心交互（多选图标保留、极简模式、3 态主题、折叠分组、键盘搜索、粘贴去参弹框、实时查重、洞察三页、别名检索与 `Ctrl+Z` 撤销）全部通过且控制台 0 报错；`fuyu-nav` 已部署上线（Version `a197fe73-2134-472c-a961-621efa7c4aa1`），线上实测 `https://nav.o-ous.com/` 的 `/health` 200、`/manifest.webmanifest` 200、未登录门禁隔离与 HSTS/CSP/Permissions-Policy 生效、未登录 `/api/auth/status` 保持 `passkeyEnabled: true` 且隐藏 `passkeyCount`、无 Origin POST 返回 `403`、未登录 `/api/sync` 返回 `401`。
+  - **实测证据**：`npm test` **105/105** 全通过；无头 Edge 本地实测 11 项 v8 核心交互（多选图标保留、极简模式、3 态主题、折叠分组、键盘搜索、粘贴去参弹框、实时查重、洞察三页、别名检索与 `Ctrl+Z` 撤销）全部通过且控制台 0 报错；`fuyu-nav` 已部署上线（Version `a197fe73-2134-472c-a961-621efa7c4aa1`），线上实测 `https://nav.o-ous.com/` 的 `/health` 200、`/manifest.webmanifest` 200、未登录门禁隔离与 HSTS/CSP/Permissions-Policy 生效、未登录 `/api/auth/status` 保持 `passkeyEnabled: true` 且隐藏 `passkeyCount`、无 Origin POST 返回 `403`、未登录 `/api/sync` 返回 `401`；GitHub Actions `pages build and deployment`（Run `51746758945`，对应 `395eac1`）跑绿，备用入口 `https://o-ocn.github.io/tablissng-widgets/apps.html` 实测 `HTTP 200` 且生效 `20261225-apps-v8`，仓库无草稿或残缺 Releases（0 Tags / 0 Releases）。
 
 ### 实测验证记录
 - **单元测试（`npm test`）**：**105/105 全部通过（0 fail, 0 skipped）**：
@@ -166,8 +166,13 @@
   -> **原因**：默认网站圆形/白底 favicon 在 Bonjourr 模糊壁纸上杂乱割裂；去掉分组仅留最高频 5 项 +「全部应用」入口，统一透标画风更耐看。
 - **决定 11：`apps.html v2` 采用「107 枚自托管域名优先 + 共享解析缓存 + 异步多级探测」混合找图管道 (2026-12-23)**  
   -> **原因**：`v1` 仅认显式图标地址和预设 key，导致用户同步下来的自建/子域名书签（如 `DeepSeek API`、`Muse`、`Anyrouter`）退化为单字母占位；`v2` 既保证 107 枚已有个人图库资产零外链直出（含子域名继承），又为图库外自建站点提供去假地球的高清图标自动探测与本机缓存。
+- **决定 12：`apps.html v8` 坚守平滑兼容红线（保留 `userVerification: "preferred"`、新增本机偏好零污染 v3 同步协议、`__Host-` Cookie 双名平滑升级）(2026-12-25)**  
+  -> **原因**：线上已绑定多枚通行密钥且与旧版 `shortcuts.html` 共享 `data/sync.enc.json`；保留 `preferred` 与旧 Cookie 兼容读取可保证升级零锁号、零踢下线；别名/折叠/置顶/极简/隐私图标开关全部存在本机 `localStorage`，不扩改云端 v3 协议，确保旧客户端零冲突。
 
 ### 2. 已尝试但已放弃的方案（★ 严禁后续 AI 重复踩坑）
+
+- **放弃 HTTPS 页面自动探测局域网 HTTP 书签在线状态 (2026-12-25)**：
+  - *背景与原因*：在 `v8` 多模型会诊中曾有提案为所有书签做自动存活检测；经核查，`nav.o-ous.com` 为 HTTPS 站点，前端直接探测 `http://127.0.0.1` / 局域网地址及跨域公网网站会被 Mixed-Content 与 CORS 拦截产生大量假离线误报，故明确放弃。同时经源码交叉核实排除了多模型审查中与现状不符的误报（`sync-model.js` 已内置 30 天回收站/180 天墓碑清理、`passkey-crypto.js` 已恒定时间比对、`.shelf` 已有 `content-visibility: auto`）。
 
 - **放弃手机管理页与五分钟开窗（v37）**：使用者要求可直接输入验证码。线上复现 Wrangler 打包注入未定义的客户端辅助函数，导致旧管理页停在加载中。Windows 旧工具的 Python urllib 请求在 Workers 域名收到 Cloudflare 1010，改用本机已验证的 Node 客户端。
 - **放弃方案 1：带有应用文字排版的官方横版/带字 Logo**  
@@ -200,12 +205,14 @@
 - **Git 历史铁律**：严禁 `git reset --hard`、严禁强推（force push）。推送前务必先 `git fetch origin main` 并 `git rebase origin/main`（或快进拉取）以保留远端 Worker 的同步提交。
 
 ### 4. 恢复起点与具体回退办法
-- **仅撤回 `apps.html v8` 全面加固与六大新功能（退回 `v7` `40b9430`）**：
-  - 执行 `git revert <v8提交>` 并推送 `main`，再运行 `npm run nav:deploy`；云端加密书签（`data/sync.enc.json`）与线上已绑定的通行密钥均不受任何影响。
+- **仅撤回 `apps.html v8` 全面加固与六大新功能（恢复起点：`ec2403f` / `v7` 代码基线 `6c27b59`）**：
+  - 执行 `git revert 395eac1` 并推送 `main`，再运行 `npm run nav:deploy`；云端加密书签（`data/sync.enc.json`）与线上已绑定的通行密钥均不受任何影响。
+- **仅撤回 `apps.html v7` 交互与性能改动（退回 `v6` `350fa2b`）**：
+  - 执行 `git revert 395eac1 6c27b59` 并推送 `main`，再运行 `npm run nav:deploy`。
 - **仅撤回 `apps.html v5` 私人门禁与 Passkey 认证（退回 `v4` `144aff7`）**：
-  - 执行 `git revert <v5提交>` 并推送 `main`，再分别运行 `npm run worker:deploy` 与 `npm run nav:deploy`；旧地址 `https://o-ocn.github.io/tablissng-widgets/apps.html` 与云端加密书签始终不受影响。
+  - 执行 `git revert 3e1b6fc`（若已包含 v6–v8 需一并按倒序 revert `395eac1 6c27b59 350fa2b 3e1b6fc`）并推送 `main`，再分别运行 `npm run worker:deploy` 与 `npm run nav:deploy`；旧地址 `https://o-ocn.github.io/tablissng-widgets/apps.html` 与云端加密书签始终不受影响。
 - **仅撤回 `apps.html v4` 长按拖拽与新版分组弹窗（退回 `v3` `feb114e`）**：
-  - 执行 `git revert <v4提交>` 并推送 `main`；如需同步回退 `nav.o-ous.com` 线上页面再运行 `npm run nav:deploy`；如需下线 `nav.o-ous.com` 在 Cloudflare 删除 `fuyu-nav` Worker 即可，不影响 `https://o-ocn.github.io/tablissng-widgets/apps.html`。
+  - 按倒序 revert 至 `144aff7` 之前并推送 `main`；如需同步回退 `nav.o-ous.com` 线上页面再运行 `npm run nav:deploy`；如需下线 `nav.o-ous.com` 在 Cloudflare 删除 `fuyu-nav` Worker 即可，不影响 `https://o-ocn.github.io/tablissng-widgets/apps.html`。
 - **仅撤回 `apps.html v3` 本地服务端口与分组优化（退回 `v2`）**：
   - 执行 `git revert feb114e` 并推送 `main`；云端本地服务条目可直接在 `apps.html` 删除（移入回收站）或通过官方同步接口恢复。
 - **仅撤回 `apps.html v2` 图标探测与分组名修复（退回 `v1`）**：
@@ -229,11 +236,11 @@
    git status
    npm test
    ```
-   先对齐远端 Worker 可能新增的 `data/sync.enc.json` 提交，确认 94 项测试全部通过后再展开改动。
-2. **优先完成本阶段 2 项实机待核实闭环**：
-   核对主力 Edge 强刷 `apps.html v2` 后的全量图标与分组名表现（若仍有极冷门小站无图标则补图入 `o-ocn/icons`），并确认 Bonjourr 单排导入效果、一键预览整理为 6 大类写回及 TOP 5 点击排行实机体验。
+   先对齐远端 Worker 可能新增的 `data/sync.enc.json` 提交，确认 105 项测试全部通过后再展开改动。
+2. **优先完成本阶段 2 项真机待核实闭环**：
+   在主力 Edge 与手机真机刷新 `https://nav.o-ous.com/` 实测 `v8` 升级（键盘搜索直达、`Ctrl+V` 贴网址收藏、分组折叠/打开全部、沉睡书签体检、JSON/HTML 备份导入、极简视图、触屏抓手防误触与 PWA 添加到主屏幕），并确认主力 Edge Bonjourr 中「全部应用」已指向 `https://nav.o-ous.com/`。
 3. **日常维护与新图标收录规范**：
-   若后续在 `apps.html` / `shortcuts.html` 新增预设快捷方式，优先通过 iTunes Search API 查询官方 512×512 原画（无官方 App 时矢量绘制 512×512 Apple 连续平滑圆角透明 PNG），入库至 [`o-ocn/icons`](https://github.com/o-ocn/icons)，再同步更新前端预设字典与单测（修改 `shortcuts.html` 时同步递增 `tabliss/shortcuts-widget.html` 版本号）。
+   若后续在 `apps.html` / `shortcuts.html` 新增预设快捷方式，优先通过 iTunes Search API 查询官方 512×512 原画（无官方 App 时矢量绘制 512×512 Apple 连续平滑圆角透明 PNG），入库至 [`o-ocn/icons`](https://github.com/o-ocn/icons)，再同步更新前端预设字典与单测（修改 `shortcuts.html` 时同步递增 `tabliss/shortcuts-widget.html` 版本号）；改动 `nav.o-ous.com` 前后端后务必执行 `npm test` 与 `npm run nav:deploy`。
 
 ---
 
@@ -242,16 +249,21 @@
 ### 1. 关键文件与配置清单
 | 路径 | 宿主 / 仓库 | 用途说明 |
 | :--- | :---: | :--- |
-| `apps.html` | 本地 / GitHub Pages | 浮屿美学独立全量应用启动台（6 大类去重、实时搜索、本机 TOP 5 点击降序、云同步互通） |
-| `tests/apps-page.test.mjs` | 本地 / GitHub | 浮屿页视觉令牌、同步键互通、6 大类 68 项与 TOP 5 降序自动化测试 |
-| `shortcuts.html` | 本地 / GitHub Pages | TablissNG 快捷方式小组件与独立深色兼容页（`?v=40`） |
-| `tabliss/shortcuts-widget.html` | 本地 / GitHub Pages | 宿主 Tabliss 嵌入代码（单源维护 `?v=40`） |
+| `apps.html` | 本地 / `nav.o-ous.com` / GitHub Pages | 浮屿私密书签导航主页面（`v8`：6 大类去重、键盘直达、粘贴收藏、折叠/打开全部、三页洞察、备份导入、极简模式与 PWA） |
+| `worker/nav-worker.js` | 本地 / Cloudflare Worker (`fuyu-nav`) | `nav.o-ous.com` 边缘私人门禁网关（`__Host-` 会话、全端下线、严格 CSRF、安全头、Passkey 路由与 `/api/sync` 代理） |
+| `worker/nav-auth-do.js` | 本地 / Cloudflare SQLite DO (`NavAuthStore`) | 通行密钥元数据、一次性 Challenge 防重放、IPv6 `/64` 与全局防爆破限流、`session_epoch` 强一致存储 |
+| `worker/passkey-crypto.js` | 本地 / Cloudflare Worker (`fuyu-nav`) | 零依赖 WebAuthn ES256/RS256 签名验签、CBOR 解析与 AAGUID 厂商识别 |
+| `worker/nav-login-html.js` | 本地 / Cloudflare Worker (`fuyu-nav`) | `nav.o-ous.com` 未登录锁屏门禁页（3 态主题、PWA 清单与 Passkey/密码双解锁） |
+| `worker/nav-wrangler.toml` / `scripts/prepare-nav-dist.mjs` | 本地 / GitHub | `fuyu-nav` 部署配置与静态产物打包脚本（含 `/manifest.webmanifest` 生成） |
+| `tests/nav-auth.test.mjs` / `tests/apps-page.test.mjs` | 本地 / GitHub | 门禁安全加固、Passkey 闭环与 `apps.html v8` 交互/纯逻辑/防回退自动化测试 |
+| `shortcuts.html` / `tabliss/shortcuts-widget.html` | 本地 / GitHub Pages | TablissNG 快捷方式小组件与独立深色兼容页（单源维护 `?v=40`） |
 | `search.html` / `tabliss/search-widget.html` | 本地 / GitHub Pages | Apple 风格紧凑搜索框小组件及宿主嵌入代码（`?v=17`） |
 | `index.html` / `tabliss/vps-widget.html` | 本地 / GitHub Pages | VPS 监控器主页面及宿主嵌入代码（`?v=11`，双端高可用直连） |
-| `sync-model.js` | 本地 / GitHub Pages | 书签数据模型与墓碑合并逻辑（`shortcuts.html` 与 `apps.html` 共用） |
-| `worker/worker.js` | 本地 / Cloudflare Worker | 跨设备同步后端网关，负责鉴权、TOTP 配对与 SHA 乐观锁控制 |
+| `sync-model.js` | 本地 / `nav.o-ous.com` / GitHub Pages | 书签数据模型与墓碑合并逻辑（`shortcuts.html` 与 `apps.html` 共用，v3 协议含 `groups`） |
+| `worker/worker.js` | 本地 / Cloudflare Worker (`tablissng-sync`) | 跨设备加密同步后端网关，负责 AES-256-GCM 加解密、TOTP 配对与 SHA 乐观锁控制 |
 | `data/sync.enc.json` | 本地 / GitHub | AES-256-GCM 书签存储密文（Worker 自动提交，严禁人工篡改） |
 | `AI_HUB_SYNC.md` | 本地工程根目录 | AI-Project-Hub 标准同步申请入口文件 |
+| `E:\Document\AI-Workspace\tablissng-widgets\2026-12-25_nav-multi-ai-review\` | 本机工作区（非 Git） | 2026-12-25 DSH 四模型（6.3a / Kimi / Qwen / GLM）独立审查留档（保留 30 天） |
 | `E:\Document\AI-Workspace\tablissng-widgets\bonjourr-config\bonjourr-22.3.0-oocn-2026-12-23.json` | 本机工作区（非 Git） | Bonjourr v22.3.0 单排 6 项风格 A 导入配置（原始备份保留于 `e:\Download\IDM\bonjourr-22.3.0 2026-12-23 15_55_19.json`） |
 
 ### 2. 安全与凭据管理
