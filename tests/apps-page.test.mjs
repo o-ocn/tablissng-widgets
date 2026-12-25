@@ -29,7 +29,7 @@ function bootPureFuyuHelpers() {
     script.slice(start, end),
     script.slice(fnStart, fnEnd),
     script.slice(rankStart, rankEnd),
-    "module.exports = { FUYU_DEFAULT_GROUPS, KNOWN_GROUP_META, PRESET_SITES, normaliseUrlForDedup, displayDomain, buildReorgPlan, reorderSiteByDrag, reorderGroupsList, removeEmptyGroupsList, moveSitesToGroup, batchDeleteSites, cleanTrackingParams, guessLabelFromUrl, insertKeyAtOriginalIndex, shouldClearDirtyAfterPush, parseBrowserBookmarksHtml, filterSitesByDormancy, computeRecentScore, rankSitesByClicks, matchSelfHostedIcon, isPrivateOrLocalHost, buildIconCandidates, resolveGroupLabel };"
+    "module.exports = { FUYU_DEFAULT_GROUPS, KNOWN_GROUP_META, PRESET_SITES, normaliseUrlForDedup, displayDomain, buildReorgPlan, reorderSiteByDrag, reorderGroupsList, removeEmptyGroupsList, moveSitesToGroup, batchDeleteSites, cleanTrackingParams, guessLabelFromUrl, insertKeyAtOriginalIndex, shouldClearDirtyAfterPush, parseBrowserBookmarksHtml, filterSitesByDormancy, computeRecentScore, rankSitesByClicks, matchSelfHostedIcon, isPrivateOrLocalHost, buildIconCandidates, resolveGroupLabel, guessGroupEn, resolveGroupEn };"
   ].join("\n");
 
   const sandbox = { module: { exports: {} }, URL };
@@ -382,6 +382,8 @@ test("v8 pure helpers: tracking param cleanup, HTML bookmark import, dormancy, r
     'id="privacyIconToggle"',
     'id="siteAliasInput"',
     'id="siteDupWarn"',
+    'id="newGroupEnInput"',
+    'class="group-en-input"',
     "clearPrivateLocalData()",
     "auxclick",
     "is-collapsed",
@@ -389,4 +391,33 @@ test("v8 pure helpers: tracking param cleanup, HTML bookmark import, dormancy, r
   ]) {
     assert.ok(appsHtml.includes(anchor), `apps.html v8 should include ${anchor}`);
   }
+});
+
+test("group English subtitles auto-match custom groups, respect overrides, and map o-ous subdomain icons", () => {
+  const { guessGroupEn, resolveGroupEn, matchSelfHostedIcon } = bootPureFuyuHelpers();
+
+  // Exact & keyword Chinese label auto-matching
+  assert.equal(guessGroupEn("主页"), "Home");
+  assert.equal(guessGroupEn("网络代理"), "Network & Proxy");
+  assert.equal(guessGroupEn("我的网站"), "My Sites");
+  assert.equal(guessGroupEn("AI 参考"), "AI Reference");
+  assert.equal(guessGroupEn("前端开发工具"), "Development");
+  assert.equal(guessGroupEn("奇思妙想"), "Collection");
+  assert.equal(guessGroupEn("DevOps"), "");
+
+  // Resolution priority: explicit en > KNOWN_GROUP_META[id] > Chinese auto-match
+  assert.equal(resolveGroupEn({ id: "grp_my1vjctx", label: "主页" }), "Home");
+  assert.equal(resolveGroupEn({ id: "g_muqommfz", label: "网络代理" }), "Network & Proxy");
+  assert.equal(resolveGroupEn({ id: "grp_custom", label: "主页", en: "Fuyu Home" }), "Fuyu Home");
+  assert.equal(resolveGroupEn({ id: "ai", label: "AI 智能" }), "Intelligence");
+  assert.equal(resolveGroupEn({ id: "grp_new", label: "随便建的组" }), "Collection");
+
+  // Self-hosted o-ous.com subdomain icons resolve specifically instead of falling back to root o-ous.com
+  assert.equal(matchSelfHostedIcon({ key: "s-sub", url: "https://sub.o-ous.com/" }), "https://sub.o-ous.com/icon.svg");
+  assert.equal(matchSelfHostedIcon({ key: "s-cook", url: "https://cook.o-ous.com/" }), "https://cook.o-ous.com/icon.svg");
+  assert.equal(matchSelfHostedIcon({ key: "s-music", url: "https://music.o-ous.com:45333/" }), "https://icons.o-ous.com/icons/apple-music.png");
+  assert.equal(matchSelfHostedIcon({ key: "s-vps", url: "https://vps.monitor.o-ous.com/" }), "https://icons.o-ous.com/icons/bonjourr/vps.png");
+  assert.equal(matchSelfHostedIcon({ key: "s-ai", url: "https://ai.monitor.o-ous.com/" }), "https://icons.o-ous.com/icons/gemini.png");
+  assert.equal(matchSelfHostedIcon({ key: "s-mon", url: "https://monitor.o-ous.com/" }), "https://icons.o-ous.com/fuyu/20261218/observe-384.webp");
+  assert.equal(matchSelfHostedIcon({ key: "s-rules", url: "https://rules.o-ous.com/" }), "https://icons.o-ous.com/fuyu/20261218/connect-384.webp");
 });

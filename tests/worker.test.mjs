@@ -450,3 +450,28 @@ test("ALLOWED_ORIGIN 支持逗号分隔多来源并严格拦截未授权来源",
   assert.equal(resEvil.status, 403);
   assert.equal(resEvil.headers.get("access-control-allow-origin"), null);
 });
+
+test("版本 3 文档的 groups 英文副标题 en 正确校验与往返", async () => {
+  const env = makeEnv();
+  const state = makeGithubState();
+
+  const body = v3Document({
+    expectedRevision: "",
+    groups: [
+      { id: "mysite", label: "我的网站", en: "My Sites", updatedAt: "2026-12-25T14:00:00.000Z" },
+      { id: "ai_ref", label: "AI 参考", en: "AI Reference", updatedAt: "2026-12-25T14:00:00.000Z" },
+      { id: "legacy_grp", label: "旧分组", updatedAt: "2026-12-25T14:00:00.000Z" }
+    ],
+    groupsUpdatedAt: "2026-12-25T14:00:00.000Z"
+  });
+
+  const putRes = await readJson(await callWorker(syncRequest("PUT", { body }), env, state));
+  assert.equal(putRes.status, 200);
+
+  const getRes = await readJson(await callWorker(syncRequest("GET"), env, state));
+  assert.equal(getRes.status, 200);
+  assert.equal(getRes.body.groups.length, 3);
+  assert.equal(getRes.body.groups[0].en, "My Sites");
+  assert.equal(getRes.body.groups[1].en, "AI Reference");
+  assert.equal("en" in getRes.body.groups[2], false);
+});

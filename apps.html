@@ -2055,12 +2055,13 @@ footer a:hover { color: var(--gold); }
 
 .add-group-form {
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
   margin-bottom: 16px;
 }
 
 .add-group-form input {
-  flex: 1;
+  flex: 1.2 1 160px;
   min-width: 0;
   min-height: 38px;
   padding: 7px 12px;
@@ -2069,6 +2070,11 @@ footer a:hover { color: var(--gold); }
   background: var(--paper);
   color: var(--ink);
   font: 400 14px/1.3 var(--ui);
+}
+
+.add-group-form input.add-group-en-input {
+  flex: 0.95 1 140px;
+  font-size: 13px;
 }
 
 .add-group-form input:focus {
@@ -2147,10 +2153,22 @@ footer a:hover { color: var(--gold); }
   font: 500 14px/1.3 var(--ui);
 }
 
+.group-manage-row input.group-en-input {
+  flex: 0.78;
+  max-width: 155px;
+  color: var(--soft);
+  font: 500 12px/1.3 var(--ui);
+  letter-spacing: 0.04em;
+}
+
 .group-manage-row input:focus {
   border-color: var(--gold);
   background: var(--clear);
   outline: none;
+}
+
+.group-manage-row input.group-en-input:focus {
+  color: var(--ink);
 }
 
 .group-count-pill {
@@ -2408,6 +2426,9 @@ footer a:hover { color: var(--gold); }
   .card-actions [data-edit-btn] { display: none; }
   .lookup { max-width: none; }
   .theme-btn .theme-label { display: none; }
+  .group-manage-row { flex-wrap: wrap; }
+  .group-manage-row input.group-name-input { flex: 1 1 130px; }
+  .group-manage-row input.group-en-input { flex: 1 1 120px; max-width: none; }
   .batch-bar {
     width: calc(100vw - 20px);
     bottom: calc(10px + env(safe-area-inset-bottom, 0px));
@@ -2641,6 +2662,7 @@ footer a:hover { color: var(--gold); }
 
     <form class="add-group-form" id="addGroupForm" novalidate>
       <input type="text" id="newGroupNameInput" maxlength="30" placeholder="输入新分组名称，回车立即新建…">
+      <input type="text" id="newGroupEnInput" class="add-group-en-input" maxlength="40" placeholder="英文副标题（留空自动匹配）" aria-label="分组英文副标题">
       <button type="submit" class="btn btn-primary" style="min-height:38px;">+ 新建分组</button>
     </form>
 
@@ -2791,7 +2813,7 @@ footer a:hover { color: var(--gold); }
   <button type="button" class="toast-act" id="toastAction" hidden></button>
 </div>
 
-<script src="./sync-model.js?v=41"></script>
+<script src="./sync-model.js?v=42"></script>
 <script>
 (() => {
   "use strict";
@@ -2870,7 +2892,9 @@ footer a:hover { color: var(--gold); }
   ];
 
   const KNOWN_GROUP_META = {
+    mysite: { label: "我的网站",     en: "My Sites" },
     ai:     { label: "AI 智能",     en: "Intelligence" },
+    ai_ref: { label: "AI 参考",     en: "AI Reference" },
     work:   { label: "效率与网盘",   en: "Workspace" },
     media:  { label: "影音社交",     en: "Media & Social" },
     game:   { label: "游戏社区",     en: "Gaming & Forum" },
@@ -2887,6 +2911,109 @@ footer a:hover { color: var(--gold); }
     live:   { label: "直播", en: "Live" },
     emoji:  { label: "表情", en: "Emoji" }
   };
+
+  const KNOWN_GROUP_LABEL_EN = {
+    "我的网站": "My Sites",
+    "我的站点": "My Sites",
+    "自建网站": "My Sites",
+    "浮屿站点": "Fuyu Sites",
+    "个人站点": "My Sites",
+    "主页": "Home",
+    "首页": "Home",
+    "常用": "Home",
+    "置顶": "Pinned",
+    "ai 参考": "AI Reference",
+    "ai参考": "AI Reference",
+    "ai 灵感": "AI Reference",
+    "提示词参考": "AI Reference",
+    "设计参考": "Design & Ref",
+    "ui 参考": "UI Reference",
+    "ui参考": "UI Reference",
+    "界面参考": "UI Reference",
+    "视觉参考": "Visual Reference",
+    "ai 智能": "Intelligence",
+    "人工智能": "Intelligence",
+    "效率与网盘": "Workspace",
+    "影音社交": "Media & Social",
+    "游戏社区": "Gaming & Forum",
+    "购物生活": "Shopping",
+    "直播与趣味": "Studio & Fun",
+    "网络代理": "Network & Proxy",
+    "代理": "Network & Proxy",
+    "节点": "Network & Proxy",
+    "机场": "Network & Proxy",
+    "本地服务": "Local & LAN",
+    "局域网": "Local & LAN",
+    "邮箱": "Mail",
+    "论坛": "Forum",
+    "社区": "Community",
+    "工具": "Tools",
+    "实用工具": "Tools",
+    "社交": "Social",
+    "网盘": "Cloud",
+    "云盘": "Cloud",
+    "直播": "Live",
+    "表情": "Emoji",
+    "表情包": "Emoji",
+    "开发": "Development",
+    "编程": "Development",
+    "代码": "Development",
+    "学习": "Learning & Docs",
+    "文档": "Learning & Docs",
+    "知识库": "Knowledge",
+    "设计": "Design",
+    "素材": "Assets",
+    "灵感": "Inspiration",
+    "音乐": "Music & Audio",
+    "音频": "Music & Audio",
+    "阅读": "Reading & News",
+    "资讯": "Reading & News",
+    "新闻": "News",
+    "金融": "Finance",
+    "理财": "Finance",
+    "账单": "Finance",
+    "工作": "Workspace",
+    "办公": "Workspace",
+    "影音": "Media",
+    "影视": "Media",
+    "视频": "Video",
+    "游戏": "Gaming",
+    "购物": "Shopping",
+    "电商": "Shopping",
+    "生活": "Lifestyle",
+    "日常": "Daily",
+    "收藏": "Collection",
+    "书签": "Bookmarks",
+    "私藏": "Collection",
+    "服务器": "Infrastructure",
+    "运维": "Infrastructure",
+    "监控": "Monitoring",
+    "资源": "Resources",
+    "下载": "Downloads"
+  };
+
+  const GROUP_EN_KEYWORD_RULES = [
+    [/网站|站点|自建|浮屿/, "My Sites"],
+    [/ai.*(参考|灵感|提示|图鉴|设计|素材)|(参考|灵感|图鉴|提示).*ai/i, "AI Reference"],
+    [/参考|灵感|图鉴|样板|范例/, "Reference"],
+    [/设计|ui|配色|字体|图标|排版/i, "Design"],
+    [/代理|节点|梯子|机场|科学|网络/, "Network & Proxy"],
+    [/本地|内网|局域网|家庭|路由/, "Local & LAN"],
+    [/监控|运维|服务器|主机|云端|vps/i, "Infrastructure"],
+    [/开发|编程|代码|技术|接口|前端|后端/, "Development"],
+    [/学习|教程|课程|文档|知识|笔记/, "Learning & Docs"],
+    [/音乐|听歌|播客|音频/, "Music & Audio"],
+    [/影音|影视|电影|视频|追剧|动漫|番剧/, "Media"],
+    [/游戏|电竞|主机|攻略/, "Gaming"],
+    [/购物|电商|消费|买|比价/, "Shopping"],
+    [/效率|办公|工作|网盘|云盘|邮箱/, "Workspace"],
+    [/社交|论坛|社区|博客/, "Community"],
+    [/新闻|资讯|阅读|文章/, "Reading"],
+    [/理财|金融|银行|账单|订阅/, "Finance"],
+    [/主页|首页|常用|置顶/, "Home"],
+    [/工具|助手|实用/, "Tools"],
+    [/ai|智能|模型/i, "AI Tools"]
+  ];
 
   const LEGACY_TO_FUYU_GROUP = {
     ai: "ai",
@@ -3009,6 +3136,13 @@ footer a:hover { color: var(--gold); }
     "icons.o-ous.com": ICON_BASE + "icons.svg",
     "cook.o-ous.com": "https://cook.o-ous.com/icon.svg",
     "music.o-ous.com": ICON_BASE + "apple-music.png",
+    "sub.o-ous.com": "https://sub.o-ous.com/icon.svg",
+    "monitor.o-ous.com": "https://icons.o-ous.com/fuyu/20261218/observe-384.webp",
+    "vps.monitor.o-ous.com": ICON_BASE + "bonjourr/vps.png",
+    "ai.monitor.o-ous.com": ICON_BASE + "gemini.png",
+    "rules.o-ous.com": "https://icons.o-ous.com/fuyu/20261218/connect-384.webp",
+    "loon.rules.o-ous.com": ICON_BASE + "loon.png",
+    "clash.rules.o-ous.com": ICON_BASE + "clash.png",
     "alipan.com": ICON_BASE + "aliyun.png",
     "aliyundrive.com": ICON_BASE + "aliyun.png",
     "google.com": ICON_BASE + "google.png",
@@ -3154,6 +3288,30 @@ footer a:hover { color: var(--gold); }
     if (KNOWN_GROUP_META[cleanId]?.label) return KNOWN_GROUP_META[cleanId].label;
     if (/^g_[a-z0-9]+$/i.test(cleanId)) return "自定义分组";
     return cleanRaw || cleanId;
+  }
+
+  function guessGroupEn(rawLabel) {
+    const clean = String(rawLabel || "").trim().slice(0, 40);
+    if (!clean) return "";
+    /* 纯英文/数字分组名不再重复显示英文副标题 */
+    if (!/[^\x00-\x7F]/.test(clean)) return "";
+    const lower = clean.toLowerCase();
+    if (KNOWN_GROUP_LABEL_EN[lower]) return KNOWN_GROUP_LABEL_EN[lower];
+    const compact = lower.replace(/\s+/g, "");
+    if (KNOWN_GROUP_LABEL_EN[compact]) return KNOWN_GROUP_LABEL_EN[compact];
+    for (const [re, en] of GROUP_EN_KEYWORD_RULES) {
+      if (re.test(clean)) return en;
+    }
+    return "Collection";
+  }
+
+  function resolveGroupEn(group) {
+    if (!group) return "";
+    const customEn = String(group.en || "").trim().slice(0, 40);
+    if (customEn) return customEn;
+    const cleanId = String(group.id || "").trim().slice(0, 50);
+    if (KNOWN_GROUP_META[cleanId]?.en) return KNOWN_GROUP_META[cleanId].en;
+    return guessGroupEn(group.label);
   }
 
   /* ============================================================
@@ -3321,7 +3479,10 @@ footer a:hover { color: var(--gold); }
     const nextGroups = FUYU_DEFAULT_GROUPS.map(g => ({ id: g.id, label: g.label }));
     for (const gid of customGroupIds) {
       const old = currentGroupsList.find(g => g.id === gid);
-      nextGroups.push({ id: gid, label: resolveGroupLabel(gid, old ? old.label : "") });
+      const nextGroup = { id: gid, label: resolveGroupLabel(gid, old ? old.label : "") };
+      const oldEn = String(old?.en || "").trim().slice(0, 40);
+      if (oldEn) nextGroup.en = oldEn;
+      nextGroups.push(nextGroup);
     }
 
     const countsByGroup = {};
@@ -3835,11 +3996,15 @@ footer a:hover { color: var(--gold); }
       if (Array.isArray(storedGroups) && storedGroups.length > 0) {
         groups = storedGroups
           .filter(g => g && typeof g.id === "string" && g.id.trim())
-          .map(g => ({
-            id: g.id.slice(0, 50),
-            label: resolveGroupLabel(g.id, g.label),
-            updatedAt: typeof g.updatedAt === "string" ? g.updatedAt : ""
-          }));
+          .map(g => {
+            const en = typeof g.en === "string" ? g.en.trim().slice(0, 40) : "";
+            return {
+              id: g.id.slice(0, 50),
+              label: resolveGroupLabel(g.id, g.label),
+              ...(en ? { en } : {}),
+              updatedAt: typeof g.updatedAt === "string" ? g.updatedAt : ""
+            };
+          });
       } else {
         groups = [];
       }
@@ -4173,11 +4338,15 @@ footer a:hover { color: var(--gold); }
   function buildCurrentSyncDoc() {
     const Model = window.TablissSyncModel;
     const nowIso = new Date().toISOString();
-    const cleanGroups = groups.map(g => ({
-      id: String(g.id || "").slice(0, 50),
-      label: String(g.label || g.id || "").slice(0, 40),
-      updatedAt: g.updatedAt || groupsUpdatedAt || nowIso
-    }));
+    const cleanGroups = groups.map(g => {
+      const en = String(g.en || "").trim().slice(0, 40);
+      return {
+        id: String(g.id || "").slice(0, 50),
+        label: String(g.label || g.id || "").slice(0, 40),
+        ...(en ? { en } : {}),
+        updatedAt: g.updatedAt || groupsUpdatedAt || nowIso
+      };
+    });
     return {
       modelVersion: SITE_MODEL_VERSION,
       customSites: Model ? Model.normaliseSiteList(customSites) : customSites,
@@ -4246,11 +4415,15 @@ footer a:hover { color: var(--gold); }
     groupOrderState = norm.groupOrder || {};
     trashEntries = norm.trash || [];
     if (Array.isArray(norm.groups) && norm.groups.length > 0) {
-      groups = norm.groups.map(g => ({
-        id: g.id,
-        label: resolveGroupLabel(g.id, g.label),
-        updatedAt: g.updatedAt || ""
-      }));
+      groups = norm.groups.map(g => {
+        const en = typeof g.en === "string" ? g.en.trim().slice(0, 40) : "";
+        return {
+          id: g.id,
+          label: resolveGroupLabel(g.id, g.label),
+          ...(en ? { en } : {}),
+          updatedAt: g.updatedAt || ""
+        };
+      });
       groupsUpdatedAt = norm.groupsUpdatedAt || norm.updatedAt || "";
     }
     ensureGroupsCoverSites();
@@ -4668,7 +4841,8 @@ footer a:hover { color: var(--gold); }
           return;
         }
         const id = "grp_" + Date.now().toString(36);
-        groups.push({ id, label: name, updatedAt: new Date().toISOString() });
+        const en = guessGroupEn(name);
+        groups.push({ id, label: name, ...(en ? { en } : {}), updatedAt: new Date().toISOString() });
         tabAddingGroup = false;
         markGroupsChanged(id);
         persistLocal({ dirty: true });
@@ -5021,7 +5195,7 @@ footer a:hover { color: var(--gold); }
       const head = document.createElement("div");
       head.className = "shelf-head";
       const numStr = String(visibleShelfIndex).padStart(2, "0");
-      const enSub = KNOWN_GROUP_META[g.id]?.en || "";
+      const enSub = resolveGroupEn(g);
       const canDragGroup = activeTab === "all" && !q && groups.length > 1;
       const canCollapse = activeTab === "all" && !q;
       const openableCount = items.filter(s => !isFolderSite(s)).length;
@@ -5682,7 +5856,8 @@ footer a:hover { color: var(--gold); }
     if (!name) return;
     const nowIso = new Date().toISOString();
     const id = "grp_" + Date.now().toString(36);
-    groups.push({ id, label: name, updatedAt: nowIso });
+    const en = guessGroupEn(name);
+    groups.push({ id, label: name, ...(en ? { en } : {}), updatedAt: nowIso });
     markGroupsChanged(id);
     const res = moveSitesToGroup(customSites, groupOrderState, keysList, id, nowIso);
     if (res.changed) {
@@ -6411,7 +6586,7 @@ footer a:hover { color: var(--gold); }
 
     const emptyCount = groups.filter(g => customSites.filter(s => s.groupId === g.id).length === 0).length;
     if (summaryEl) {
-      summaryEl.textContent = `共 ${groups.length} 个分组 · 拖动左侧手柄调整顺序，点名称直接修改`;
+      summaryEl.textContent = `共 ${groups.length} 个分组 · 拖动左侧手柄排序，点名称或英文副标题可直接修改`;
     }
     if (cleanBtn) {
       cleanBtn.hidden = emptyCount === 0 || groups.length <= 1;
@@ -6422,23 +6597,29 @@ footer a:hover { color: var(--gold); }
 
     groups.forEach((g, idx) => {
       const count = customSites.filter(s => s.groupId === g.id).length;
+      const autoEn = KNOWN_GROUP_META[g.id]?.en || guessGroupEn(g.label);
       const row = document.createElement("div");
       row.className = "group-manage-row" + (count === 0 ? " is-empty" : "");
       row.dataset.groupId = g.id;
       row.innerHTML = `
         <span class="group-row-grip" title="按住拖动排序">${gripSvg}</span>
-        <input type="text" value="${escapeHtml(g.label)}" maxlength="30" aria-label="分组名称">
+        <input type="text" class="group-name-input" value="${escapeHtml(g.label)}" maxlength="30" aria-label="分组名称">
+        <input type="text" class="group-en-input" value="${escapeHtml(g.en || "")}" placeholder="${escapeHtml(autoEn || "英文副标题")}" maxlength="40" aria-label="分组英文副标题" title="英文副标题（留空则自动匹配）">
         <span class="group-count-pill">${count === 0 ? "空 · 0项" : `${count} 项`}</span>
         <button type="button" class="group-row-btn" title="上移" aria-label="上移" ${idx === 0 ? "disabled" : ""} data-up>↑</button>
         <button type="button" class="group-row-btn" title="下移" aria-label="下移" ${idx === groups.length - 1 ? "disabled" : ""} data-down>↓</button>
         <button type="button" class="group-row-btn del" title="删除分组" aria-label="删除分组" ${groups.length <= 1 ? "disabled" : ""} data-del>×</button>
       `;
 
-      const inp = row.querySelector("input");
+      const inp = row.querySelector(".group-name-input");
+      const enInp = row.querySelector(".group-en-input");
       inp.addEventListener("change", () => {
         const next = inp.value.trim().slice(0, 30);
         if (next) {
           g.label = next;
+          if (enInp && !g.en) {
+            enInp.placeholder = KNOWN_GROUP_META[g.id]?.en || guessGroupEn(next) || "英文副标题";
+          }
           markGroupsChanged(g.id);
           persistLocal({ dirty: true });
           renderAll();
@@ -6446,6 +6627,16 @@ footer a:hover { color: var(--gold); }
           inp.value = g.label;
         }
       });
+      if (enInp) {
+        enInp.addEventListener("change", () => {
+          const nextEn = enInp.value.trim().slice(0, 40);
+          if (nextEn) g.en = nextEn;
+          else delete g.en;
+          markGroupsChanged(g.id);
+          persistLocal({ dirty: true });
+          renderAll();
+        });
+      }
 
       const grip = row.querySelector(".group-row-grip");
       grip.addEventListener("pointerdown", (ev) => {
@@ -6972,7 +7163,7 @@ footer a:hover { color: var(--gold); }
     let skipped = 0;
     let importedAliases = {};
 
-    const ensureTargetGroup = (rawId, rawLabel) => {
+    const ensureTargetGroup = (rawId, rawLabel, rawEn = "") => {
       const label = String(rawLabel || rawId || "导入书签").trim().slice(0, 30) || "导入书签";
       const lower = label.toLowerCase();
       if (rawId && existingGroupIds.has(rawId)) return rawId;
@@ -6980,7 +7171,8 @@ footer a:hover { color: var(--gold); }
       const pendingMatch = newGroups.find(g => g.label.toLowerCase() === lower);
       if (pendingMatch) return pendingMatch.id;
       const newId = "grp_" + Date.now().toString(36) + "_" + (newGroups.length + 1);
-      newGroups.push({ id: newId, label, updatedAt: new Date().toISOString() });
+      const en = String(rawEn || "").trim().slice(0, 40) || guessGroupEn(label);
+      newGroups.push({ id: newId, label, ...(en ? { en } : {}), updatedAt: new Date().toISOString() });
       return newId;
     };
 
@@ -7006,7 +7198,7 @@ footer a:hover { color: var(--gold); }
             ? { customSites: parsed, groups: [] }
             : null;
       if (!doc) throw new Error("无法识别该备份文件的格式");
-      const srcGroupMap = new Map((doc.groups || []).map(g => [g.id, g.label || g.id]));
+      const srcGroupMap = new Map((doc.groups || []).map(g => [g.id, { label: g.label || g.id, en: g.en || "" }]));
       if (parsed?.localPrefs?.aliases && typeof parsed.localPrefs.aliases === "object") {
         importedAliases = parsed.localPrefs.aliases;
       }
@@ -7017,7 +7209,8 @@ footer a:hover { color: var(--gold); }
         const norm = normaliseUrlForDedup(url);
         if (existingUrls.has(norm)) { skipped += 1; continue; }
         existingUrls.add(norm);
-        const gid = ensureTargetGroup(s.groupId, srcGroupMap.get(s.groupId) || resolveGroupLabel(s.groupId, ""));
+        const srcMeta = srcGroupMap.get(s.groupId);
+        const gid = ensureTargetGroup(s.groupId, srcMeta?.label || resolveGroupLabel(s.groupId, ""), srcMeta?.en || "");
         newSites.push({
           key: typeof s.key === "string" && s.key && !customSites.some(c => c.key === s.key) ? s.key : "",
           label: String(s.label || guessLabelFromUrl(url)).trim().slice(0, 50),
@@ -7499,14 +7692,17 @@ footer a:hover { color: var(--gold); }
     document.getElementById("addGroupForm").addEventListener("submit", (e) => {
       e.preventDefault();
       const inp = document.getElementById("newGroupNameInput");
+      const enInp = document.getElementById("newGroupEnInput");
       const name = (inp?.value || "").trim().slice(0, 30);
       if (!name) {
         inp?.focus();
         return;
       }
+      const en = (enInp?.value || "").trim().slice(0, 40) || guessGroupEn(name);
       const id = "grp_" + Date.now().toString(36);
-      groups.push({ id, label: name, updatedAt: new Date().toISOString() });
+      groups.push({ id, label: name, ...(en ? { en } : {}), updatedAt: new Date().toISOString() });
       inp.value = "";
+      if (enInp) enInp.value = "";
       markGroupsChanged(id);
       persistLocal({ dirty: true });
       renderGroupManageList();

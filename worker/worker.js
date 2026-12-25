@@ -462,17 +462,22 @@ function validateGroups(value) {
 
     const id = String(item.id || "").trim().slice(0, 50);
     const label = String(item.label || "").trim().slice(0, 40);
+    const en = String(item.en || "").trim().slice(0, 40);
 
     if (!id || !label || seen.has(id)) {
       continue;
     }
 
     seen.add(id);
-    groups.push({
+    const next = {
       id,
       label,
       updatedAt: normaliseTimestamp(item.updatedAt),
-    });
+    };
+    if (en) {
+      next.en = en;
+    }
+    groups.push(next);
   }
 
   return groups;

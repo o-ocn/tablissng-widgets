@@ -190,17 +190,22 @@
 
       const id = clampString(item.id, SITE_FIELD_LIMITS.groupId).trim();
       const label = clampString(item.label, 40).trim();
+      const en = clampString(item.en, 40).trim();
 
       if (!id || !label || seen.has(id)) {
         continue;
       }
 
       seen.add(id);
-      out.push({
+      const next = {
         id,
         label,
         updatedAt: normaliseTimestamp(item.updatedAt, fallbackTimestamp)
-      });
+      };
+      if (en) {
+        next.en = en;
+      }
+      out.push(next);
     }
 
     return out;

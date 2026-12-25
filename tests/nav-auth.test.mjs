@@ -524,8 +524,8 @@ test("TablissSyncModel 支持分组中文名与顺序合并，并保持旧版无
       { key: "s2", label: "B", url: "https://b.example.com/", groupId: "local", icon: "", updatedAt: "2026-12-24T16:00:00.000Z" }
     ],
     groups: [
-      { id: "local", label: "本地服务", updatedAt: "2026-12-24T16:05:00.000Z" },
-      { id: "g_custom", label: "网络代理", updatedAt: "2026-12-24T16:10:00.000Z" }
+      { id: "local", label: "本地服务", en: "Local & LAN", updatedAt: "2026-12-24T16:05:00.000Z" },
+      { id: "g_custom", label: "网络代理", en: "Network & Proxy", updatedAt: "2026-12-24T16:10:00.000Z" }
     ],
     groupsUpdatedAt: "2026-12-24T16:10:00.000Z",
     iconOverrides: {},
@@ -550,6 +550,7 @@ test("TablissSyncModel 支持分组中文名与顺序合并，并保持旧版无
   const merged = TablissSyncModel.mergeSyncDocuments(localDoc, cloudDoc);
   assert.deepEqual(merged.document.groups.map(g => g.id), ["local", "g_custom"]);
   assert.equal(merged.document.groups.find(g => g.id === "g_custom").label, "网络代理");
+  assert.equal(merged.document.groups.find(g => g.id === "g_custom").en, "Network & Proxy");
 
   // 双方均无 groups 时不注入 groups 字段（完全兼容旧版单测与客户端）
   const legacyMerged = TablissSyncModel.mergeSyncDocuments(
