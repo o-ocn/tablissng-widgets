@@ -19,7 +19,7 @@ function bootPureFuyuHelpers() {
   const end = script.indexOf("/* ============================================================\n     3. 运行时状态");
   const fnStart = script.indexOf("function normaliseUrlForDedup(");
   const fnEnd = script.indexOf("function hasLegacyMessyGroups()");
-  const rankStart = script.indexOf("function rankSitesByClicks(");
+  const rankStart = script.indexOf("function computeRecentScore(");
   const rankEnd = script.indexOf("function getRankedSites(");
   assert.ok(start > -1 && end > start, "should locate group/site definitions");
   assert.ok(fnStart > -1 && fnEnd > fnStart, "should locate pure reorg helpers");
@@ -29,7 +29,7 @@ function bootPureFuyuHelpers() {
     script.slice(start, end),
     script.slice(fnStart, fnEnd),
     script.slice(rankStart, rankEnd),
-    "module.exports = { FUYU_DEFAULT_GROUPS, KNOWN_GROUP_META, PRESET_SITES, normaliseUrlForDedup, displayDomain, buildReorgPlan, reorderSiteByDrag, reorderGroupsList, removeEmptyGroupsList, moveSitesToGroup, batchDeleteSites, rankSitesByClicks, matchSelfHostedIcon, isPrivateOrLocalHost, buildIconCandidates, resolveGroupLabel };"
+    "module.exports = { FUYU_DEFAULT_GROUPS, KNOWN_GROUP_META, PRESET_SITES, normaliseUrlForDedup, displayDomain, buildReorgPlan, reorderSiteByDrag, reorderGroupsList, removeEmptyGroupsList, moveSitesToGroup, batchDeleteSites, cleanTrackingParams, guessLabelFromUrl, insertKeyAtOriginalIndex, shouldClearDirtyAfterPush, parseBrowserBookmarksHtml, filterSitesByDormancy, computeRecentScore, rankSitesByClicks, matchSelfHostedIcon, isPrivateOrLocalHost, buildIconCandidates, resolveGroupLabel };"
   ].join("\n");
 
   const sandbox = { module: { exports: {} }, URL };
@@ -291,11 +291,102 @@ test("v7 batch move, batch delete, quick menu, and scroll/perf invariants hold",
   assert.deepEqual(Array.from(del.trash, t => t.key), ["s1", "s3"]);
   assert.deepEqual(Array.from(del.groupOrder.local.items), ["s2"]);
 
-  // v7 markup & perf contract checks
-  assert.ok(appsHtml.includes('content="20261225-apps-v7"'), "apps.html should declare v7 UI meta tag");
+  // v8 markup & perf contract checks
+  assert.ok(appsHtml.includes('content="20261225-apps-v8"'), "apps.html should declare v8 UI meta tag");
   assert.ok(appsHtml.includes('id="cardQuickMenu"'), "apps.html should include floating quick menu");
   assert.ok(appsHtml.includes('id="batchActionBar"'), "apps.html should include batch action bar");
+  assert.ok(appsHtml.includes('id="batchSelectBtnLabel"'), "batchSelectBtn should update dedicated span instead of wiping SVG icon");
   assert.ok(appsHtml.includes("tabliss-shortcuts-failed-icons-v1"), "apps.html should include icon failure cache key");
   assert.ok(!appsHtml.includes("backdrop-filter"), "apps.html should avoid sticky backdrop-filter GPU blur");
   assert.ok(appsHtml.includes("translate3d("), "drag ghost should use GPU translate3d positioning");
+});
+
+test("v8 pure helpers: tracking param cleanup, HTML bookmark import, dormancy, recent decay, restore index, dirty guard & privacy icons", () => {
+  const {
+    cleanTrackingParams,
+    guessLabelFromUrl,
+    insertKeyAtOriginalIndex,
+    shouldClearDirtyAfterPush,
+    parseBrowserBookmarksHtml,
+    filterSitesByDormancy,
+    computeRecentScore,
+    rankSitesByClicks,
+    buildIconCandidates,
+    normaliseUrlForDedup
+  } = bootPureFuyuHelpers();
+
+  // Tracking parameter cleanup preserves real query params
+  assert.equal(
+    cleanTrackingParams("https://example.com/watch?v=abc123&utm_source=twitter&fbclid=xyz&spm=1.2"),
+    "https://example.com/watch?v=abc123"
+  );
+  assert.equal(guessLabelFromUrl("https://github.com/o-ocn/tablissng-widgets"), "Github");
+  assert.equal(guessLabelFromUrl("http://192.168.1.2:9090/ui"), "192.168.1.2:9090");
+
+  // Trash restore preserves original position
+  assert.deepEqual(Array.from(insertKeyAtOriginalIndex(["a", "c", "d"], "b", 1)), ["a", "b", "c", "d"]);
+  assert.deepEqual(Array.from(insertKeyAtOriginalIndex(["a", "b"], "c", 99)), ["a", "b", "c"]);
+
+  // Concurrent mutation guard during in-flight PUT
+  assert.equal(shouldClearDirtyAfterPush(5, 5), true);
+  assert.equal(shouldClearDirtyAfterPush(5, 6), false);
+
+  // Netscape HTML bookmark import
+  const htmlSample = `<!DOCTYPE NETSCAPE-Bookmark-file-1>
+  <DL><p>
+    <DT><H3>开发工具</H3>
+    <DL><p>
+      <DT><A HREF="https://github.com/?utm_source=test">GitHub</A>
+      <DT><A HREF="https://cloudflare.com/">Cloudflare</A>
+    </DL><p>
+  </DL><p>`;
+  const imported = parseBrowserBookmarksHtml(htmlSample);
+  assert.equal(imported.groups.length, 1);
+  assert.equal(imported.groups[0].label, "开发工具");
+  assert.equal(imported.sites.length, 2);
+  assert.equal(imported.sites[0].url, "https://github.com/");
+
+  // Dormancy & recent decay ranking with pins/hide
+  const now = Date.UTC(2026, 11, 25);
+  const sites = [
+    { key: "s-old", label: "Old", url: "https://old.example/", groupId: "ai", icon: "" },
+    { key: "s-fresh", label: "Fresh", url: "https://fresh.example/", groupId: "ai", icon: "" },
+    { key: "s-never", label: "Never", url: "https://never.example/", groupId: "work", icon: "" }
+  ];
+  const stats = {
+    [normaliseUrlForDedup("https://old.example/")]: { count: 20, lastAt: now - 120 * 86400 * 1000 },
+    [normaliseUrlForDedup("https://fresh.example/")]: { count: 10, lastAt: now - 1 * 86400 * 1000 }
+  };
+  assert.ok(computeRecentScore(10, now - 86400 * 1000, now) > computeRecentScore(20, now - 120 * 86400 * 1000, now));
+  const recentTop = rankSitesByClicks(sites, stats, 5, { mode: "recent", nowMs: now, pinnedKeys: ["s-never"], hiddenKeys: ["s-old"] });
+  assert.deepEqual(Array.from(recentTop, r => r.site.key), ["s-never", "s-fresh"]);
+  assert.equal(recentTop[0].pinned, true);
+
+  const dormant = filterSitesByDormancy(sites, stats, 90, now);
+  assert.deepEqual(Array.from(dormant, d => d.site.key), ["s-never", "s-old"]);
+
+  // Privacy icon toggle suppresses Google S2 & DuckDuckGo probes
+  const privCandidates = Array.from(
+    buildIconCandidates({ key: "custom-priv", label: "Priv", url: "https://priv.example/", icon: "" }, {}, { noThirdParty: true })
+  );
+  assert.ok(!privCandidates.some(u => u.includes("google.com/s2/favicons")));
+  assert.ok(!privCandidates.some(u => u.includes("icons.duckduckgo.com")));
+
+  // v8 UI & safety regression anchors
+  for (const anchor of [
+    'href="/manifest.webmanifest"',
+    'id="focusModeBtn"',
+    'id="exportBackupBtn"',
+    'id="importBackupFile"',
+    'id="managedLogoutAllBtn"',
+    'id="privacyIconToggle"',
+    'id="siteAliasInput"',
+    'id="siteDupWarn"',
+    "clearPrivateLocalData()",
+    "auxclick",
+    "is-collapsed",
+    "is-focus-mode"
+  ]) {
+    assert.ok(appsHtml.includes(anchor), `apps.html v8 should include ${anchor}`);
+  }
 });

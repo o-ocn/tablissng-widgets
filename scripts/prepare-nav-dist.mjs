@@ -12,6 +12,26 @@ copyFileSync(path.join(rootDir, "apps.html"), path.join(outDir, "index.html"));
 copyFileSync(path.join(rootDir, "apps.html"), path.join(outDir, "apps.html"));
 copyFileSync(path.join(rootDir, "sync-model.js"), path.join(outDir, "sync-model.js"));
 
+const manifest = JSON.stringify({
+  name: "浮屿 · 书签导航",
+  short_name: "浮屿导航",
+  description: "个人私密书签与本地服务导航",
+  start_url: "/",
+  scope: "/",
+  display: "standalone",
+  background_color: "#f8ecd9",
+  theme_color: "#183f36",
+  icons: [
+    {
+      src: "https://icons.o-ous.com/icons/bonjourr/fuyu-home.png",
+      sizes: "512x512",
+      type: "image/png",
+      purpose: "any"
+    }
+  ]
+}, null, 2);
+writeFileSync(path.join(outDir, "manifest.webmanifest"), manifest + "\n", "utf8");
+
 const headers = [
   "/*",
   "  X-Content-Type-Options: nosniff",

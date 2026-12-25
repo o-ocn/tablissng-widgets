@@ -9,11 +9,16 @@ export function renderNavLoginHtml({ passkeyCount = 0 } = {}) {
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#f8ecd9">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <title>浮屿 · 书签导航 · 验证进入</title>
 <link rel="preconnect" href="https://icons.o-ous.com" crossorigin>
 <link rel="preconnect" href="https://monitor.o-ous.com" crossorigin>
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="https://icons.o-ous.com/icons/bonjourr/fuyu-home.png">
 <link rel="icon" type="image/png" href="https://icons.o-ous.com/icons/bonjourr/fuyu-home.png">
 <script>
 (function(){
@@ -318,10 +323,22 @@ export function renderNavLoginHtml({ passkeyCount = 0 } = {}) {
   }
 
   themeBtn.addEventListener("click", function() {
-    var next = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
-    document.documentElement.dataset.theme = next;
-    try { localStorage.setItem("fuyu_long_scroll_theme", next); } catch {}
+    var saved = "";
+    try { saved = localStorage.getItem("fuyu_long_scroll_theme") || ""; } catch {}
+    var nextMode = saved === "light" ? "dark" : (saved === "dark" ? "" : "light");
+    try {
+      if (nextMode) localStorage.setItem("fuyu_long_scroll_theme", nextMode);
+      else localStorage.removeItem("fuyu_long_scroll_theme");
+    } catch {}
+    var prefersDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+    document.documentElement.dataset.theme = nextMode || (prefersDark ? "dark" : "light");
+    themeBtn.textContent = nextMode === "light" ? "白昼宣纸" : (nextMode === "dark" ? "夜色深黛" : "跟随系统");
   });
+  (function initThemeLabel() {
+    var saved = "";
+    try { saved = localStorage.getItem("fuyu_long_scroll_theme") || ""; } catch {}
+    themeBtn.textContent = saved === "light" ? "白昼宣纸" : (saved === "dark" ? "夜色深黛" : "跟随系统");
+  })();
 
   var passkeyIdleHtml = passkeyBtn ? passkeyBtn.innerHTML : "";
   var pwIdleText = pwBtn ? pwBtn.textContent : "解锁进入导航";
@@ -370,7 +387,7 @@ export function renderNavLoginHtml({ passkeyCount = 0 } = {}) {
         challenge: b64uToBuf(opts.challenge),
         rpId: opts.rpId,
         timeout: opts.timeout || 60000,
-        userVerification: "preferred",
+        userVerification: opts.userVerification || "preferred",
         allowCredentials: (opts.allowCredentials || []).map(function(c) {
           return { type: "public-key", id: b64uToBuf(c.id) };
         })

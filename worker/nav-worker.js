@@ -21,11 +21,31 @@ import {
 
 export { NavAuthStore };
 
-const SESSION_COOKIE = "fuyu_nav_session";
+const LEGACY_SESSION_COOKIE = "fuyu_nav_session";
+const HOST_SESSION_COOKIE = "__Host-fuyu_nav_session";
 const SESSION_TTL_SEC = 90 * 24 * 60 * 60; // 90 天
 const SESSION_RENEW_THRESHOLD_SEC = 60 * 24 * 60 * 60; // 剩余不足 60 天自动续期
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
+
+const MANIFEST_JSON = JSON.stringify({
+  name: "浮屿 · 书签导航",
+  short_name: "浮屿导航",
+  description: "个人私密书签与本地服务导航",
+  start_url: "/",
+  scope: "/",
+  display: "standalone",
+  background_color: "#f8ecd9",
+  theme_color: "#183f36",
+  icons: [
+    {
+      src: "https://icons.o-ous.com/icons/bonjourr/fuyu-home.png",
+      sizes: "512x512",
+      type: "image/png",
+      purpose: "any"
+    }
+  ]
+});
 
 export default {
   async fetch(request, env, ctx) {
@@ -35,29 +55,43 @@ export default {
     const isHttps = url.protocol === "https:";
 
     try {
-      // 1. 基础健康检查（不含任何私人信息）
+      // 1. 基础健康检查与轻量 PWA 清单（均不含任何私人信息）
       if (path === "/health" && method === "GET") {
         return json({ ok: true, service: "fuyu-nav" }, 200);
       }
 
-      // 2. 校验同源 CSRF 防护（所有状态变更请求）
+      if (path === "/manifest.webmanifest" && method === "GET") {
+        return new Response(MANIFEST_JSON, {
+          status: 200,
+          headers: {
+            "Content-Type": "application/manifest+json; charset=utf-8",
+            "Cache-Control": "public, max-age=3600",
+            ...securityHeaders(isHttps)
+          }
+        });
+      }
+
+      // 2. 校验同源 CSRF 防护（所有状态变更请求：必须显式提供合法 Origin 或 Sec-Fetch-Site: same-origin）
       if (["POST", "PUT", "PATCH", "DELETE"].includes(method)) {
         if (!isSameOriginRequest(request, url)) {
-          return json({ error: "非法跨站请求已拦截" }, 403);
+          return json({ error: "非法跨站请求已拦截" }, 403, {}, isHttps);
         }
       }
 
-      const session = await verifySessionCookie(request, env);
+      const session = await verifySessionCookie(request, env, isHttps);
 
-      // 3. 认证与通行密钥公开接口
+      // 3. 认证与通行密钥公开接口（未登录时仅暴露是否启用，不暴露具体数量）
       if (path === "/api/auth/status" && method === "GET") {
         const count = await getPasskeyCount(env);
-        return json({
+        const body = {
           authenticated: Boolean(session),
           passkeyEnabled: count > 0,
-          passkeyCount: count,
           rpId: url.hostname
-        }, 200);
+        };
+        if (session) {
+          body.passkeyCount = count;
+        }
+        return json(body, 200, {}, isHttps);
       }
 
       if (path === "/api/auth/login" && method === "POST") {
@@ -65,14 +99,11 @@ export default {
       }
 
       if (path === "/api/auth/logout" && method === "POST") {
-        return json({ ok: true }, 200, {
-          "Set-Cookie": buildClearCookie(isHttps),
-          "Clear-Site-Data": "\"cache\""
-        });
+        return json({ ok: true }, 200, buildClearCookieHeaders(isHttps), isHttps);
       }
 
       if (path === "/api/auth/passkeys/login/options" && method === "POST") {
-        return handlePasskeyLoginOptions(url, env);
+        return handlePasskeyLoginOptions(request, url, env, isHttps);
       }
 
       if (path === "/api/auth/passkeys/login/verify" && method === "POST") {
@@ -82,18 +113,18 @@ export default {
       // 4. 以下所有路径必须已登录
       if (!session) {
         if (path.startsWith("/api/")) {
-          return json({ error: "请先登录验证" }, 401);
+          return json({ error: "请先登录验证" }, 401, {}, isHttps);
         }
         if (path === "/" || path === "/login" || path === "/index.html" || path === "/apps.html") {
           const count = await getPasskeyCount(env);
-          return html(renderNavLoginHtml({ passkeyCount: count }), 200);
+          return html(renderNavLoginHtml({ passkeyCount: count }), 200, {}, isHttps);
         }
         return new Response(null, {
           status: 302,
           headers: {
             Location: "/",
             "Cache-Control": "private, no-store",
-            ...securityHeaders()
+            ...securityHeaders(isHttps)
           }
         });
       }
@@ -105,15 +136,21 @@ export default {
           headers: {
             Location: "/",
             "Cache-Control": "private, no-store",
-            ...securityHeaders()
+            ...securityHeaders(isHttps)
           }
         });
       }
 
       const extraHeaders = {};
       if (session.shouldRenew) {
-        const renewed = await createSessionCookie(env, isHttps);
+        const renewed = await createSessionCookie(env, isHttps, session.epoch);
         extraHeaders["Set-Cookie"] = renewed;
+      }
+
+      // 一键退出所有设备（提升 session_epoch，所有旧 Cookie 立即作废）
+      if (path === "/api/auth/logout-all" && method === "POST") {
+        await authStore(env).fetch("https://auth-store/session-epoch/bump", { method: "POST" });
+        return json({ ok: true }, 200, buildClearCookieHeaders(isHttps), isHttps);
       }
 
       // 5. 已登录通行密钥管理接口
@@ -179,11 +216,12 @@ export default {
       const outHeaders = new Headers(assetRes.headers);
       if (path === "/sync-model.js") {
         outHeaders.set("Cache-Control", "private, max-age=3600");
+        outHeaders.set("Vary", "Cookie");
       } else {
         outHeaders.set("Cache-Control", "private, no-cache");
         outHeaders.set("Vary", "Cookie");
       }
-      for (const [k, v] of Object.entries(securityHeaders())) {
+      for (const [k, v] of Object.entries(securityHeaders(isHttps))) {
         outHeaders.set(k, v);
       }
       for (const [k, v] of Object.entries(extraHeaders)) {
@@ -196,7 +234,7 @@ export default {
       });
     } catch (err) {
       console.error("fuyu-nav error:", err);
-      return json({ error: "服务暂时不可用，请稍后重试" }, 500);
+      return json({ error: "服务暂时不可用，请稍后重试" }, 500, {}, isHttps);
     }
   }
 };
@@ -205,35 +243,58 @@ function authStore(env) {
   return env.NAV_AUTH_STORE.getByName("owner");
 }
 
-function securityHeaders() {
-  return {
+function securityHeaders(isHttps = true) {
+  const headers = {
     "X-Content-Type-Options": "nosniff",
     "Referrer-Policy": "same-origin",
-    "X-Frame-Options": "DENY"
+    "X-Frame-Options": "DENY",
+    "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+    "Content-Security-Policy": "base-uri 'self'; form-action 'self'; frame-ancestors 'none'; object-src 'none'"
   };
+  if (isHttps) {
+    headers["Strict-Transport-Security"] = "max-age=31536000; includeSubDomains";
+  }
+  return headers;
 }
 
-function json(body, status = 200, extraHeaders = {}) {
+function applyHeaders(base, extra = {}) {
+  const h = new Headers(base);
+  if (extra instanceof Headers) {
+    extra.forEach((v, k) => {
+      if (k.toLowerCase() === "set-cookie") h.append(k, v);
+      else h.set(k, v);
+    });
+  } else if (extra && typeof extra === "object") {
+    for (const [k, v] of Object.entries(extra)) {
+      if (Array.isArray(v)) {
+        v.forEach(item => h.append(k, item));
+      } else if (v !== undefined) {
+        h.set(k, v);
+      }
+    }
+  }
+  return h;
+}
+
+function json(body, status = 200, extraHeaders = {}, isHttps = true) {
   return new Response(JSON.stringify(body), {
     status,
-    headers: {
+    headers: applyHeaders({
       "Content-Type": "application/json; charset=utf-8",
       "Cache-Control": "private, no-store",
-      ...securityHeaders(),
-      ...extraHeaders
-    }
+      ...securityHeaders(isHttps)
+    }, extraHeaders)
   });
 }
 
-function html(content, status = 200, extraHeaders = {}) {
+function html(content, status = 200, extraHeaders = {}, isHttps = true) {
   return new Response(content, {
     status,
-    headers: {
+    headers: applyHeaders({
       "Content-Type": "text/html; charset=utf-8",
       "Cache-Control": "private, no-store",
-      ...securityHeaders(),
-      ...extraHeaders
-    }
+      ...securityHeaders(isHttps)
+    }, extraHeaders)
   });
 }
 
@@ -243,10 +304,36 @@ function isSameOriginRequest(request, url) {
     return origin.replace(/\/$/, "") === url.origin;
   }
   const fetchSite = request.headers.get("Sec-Fetch-Site");
-  if (fetchSite && !["same-origin", "none"].includes(fetchSite)) {
-    return false;
+  if (fetchSite) {
+    return fetchSite === "same-origin";
   }
-  return true;
+  return false;
+}
+
+async function getSessionEpoch(env) {
+  try {
+    const res = await authStore(env).fetch("https://auth-store/session-epoch");
+    if (!res.ok) return 1;
+    const data = await res.json().catch(() => ({ epoch: 1 }));
+    return Number(data.epoch || 1);
+  } catch {
+    return 1;
+  }
+}
+
+async function checkPasskeyRateLimit(request, env, scope) {
+  const ip = request.headers.get("CF-Connecting-IP") || "unknown";
+  try {
+    const res = await authStore(env).fetch("https://auth-store/rate-limit/check", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ ip, scope })
+    });
+    if (!res.ok) return { limited: false, retryAfter: 0 };
+    return await res.json().catch(() => ({ limited: false, retryAfter: 0 }));
+  } catch {
+    return { limited: false, retryAfter: 0 };
+  }
 }
 
 async function getPasskeyCount(env) {
@@ -271,7 +358,7 @@ export async function verifyPasswordHash(password, storedHash) {
     return false;
   }
   const iterations = Number(parts[2]);
-  if (!Number.isInteger(iterations) || iterations < 10000 || iterations > 100000) {
+  if (!Number.isInteger(iterations) || iterations < 10000 || iterations > 1000000) {
     return false;
   }
   const salt = base64UrlToBytes(parts[3]);
@@ -327,19 +414,22 @@ async function signHmac(message, secret) {
   return bytesToBase64Url(sig);
 }
 
-async function createSessionCookie(env, isHttps) {
+async function createSessionCookie(env, isHttps, knownEpoch = null) {
   const nowSec = Math.floor(Date.now() / 1000);
+  const epoch = Number.isInteger(knownEpoch) ? knownEpoch : await getSessionEpoch(env);
   const payload = {
     sub: "owner",
     pwv: await passwordVersionTag(env),
+    ep: epoch,
     iat: nowSec,
     exp: nowSec + SESSION_TTL_SEC
   };
   const payloadPart = bytesToBase64Url(encoder.encode(JSON.stringify(payload)));
   const sigPart = await signHmac(payloadPart, env.SESSION_SECRET);
   const token = `${payloadPart}.${sigPart}`;
+  const cookieName = isHttps ? HOST_SESSION_COOKIE : LEGACY_SESSION_COOKIE;
   const attrs = [
-    `${SESSION_COOKIE}=${token}`,
+    `${cookieName}=${token}`,
     "Path=/",
     "HttpOnly",
     "SameSite=Lax",
@@ -349,9 +439,9 @@ async function createSessionCookie(env, isHttps) {
   return attrs.join("; ");
 }
 
-function buildClearCookie(isHttps) {
+function buildClearCookie(name, isHttps) {
   const attrs = [
-    `${SESSION_COOKIE}=`,
+    `${name}=`,
     "Path=/",
     "HttpOnly",
     "SameSite=Lax",
@@ -359,6 +449,16 @@ function buildClearCookie(isHttps) {
   ];
   if (isHttps) attrs.push("Secure");
   return attrs.join("; ");
+}
+
+function buildClearCookieHeaders(isHttps) {
+  const cookies = isHttps
+    ? [buildClearCookie(HOST_SESSION_COOKIE, true), buildClearCookie(LEGACY_SESSION_COOKIE, true)]
+    : [buildClearCookie(LEGACY_SESSION_COOKIE, false)];
+  return {
+    "Set-Cookie": cookies,
+    "Clear-Site-Data": "\"cache\""
+  };
 }
 
 function readCookie(request, name) {
@@ -372,9 +472,14 @@ function readCookie(request, name) {
   return "";
 }
 
-async function verifySessionCookie(request, env) {
+async function verifySessionCookie(request, env, isHttps = true) {
   if (!env.SESSION_SECRET) return null;
-  const raw = readCookie(request, SESSION_COOKIE);
+  let usedLegacy = false;
+  let raw = isHttps ? readCookie(request, HOST_SESSION_COOKIE) : "";
+  if (!raw) {
+    raw = readCookie(request, LEGACY_SESSION_COOKIE);
+    if (raw && isHttps) usedLegacy = true;
+  }
   if (!raw) return null;
   const dot = raw.indexOf(".");
   if (dot <= 0) return null;
@@ -404,28 +509,43 @@ async function verifySessionCookie(request, env) {
     return null;
   }
 
+  const currentEpoch = await getSessionEpoch(env);
+  const tokenEpoch = Number.isInteger(payload.ep) ? payload.ep : 1;
+  if (tokenEpoch !== currentEpoch) {
+    return null;
+  }
+
   return {
     sub: payload.sub,
     exp: Number(payload.exp),
-    shouldRenew: Number(payload.exp) - nowSec < SESSION_RENEW_THRESHOLD_SEC
+    epoch: currentEpoch,
+    shouldRenew: usedLegacy || (Number(payload.exp) - nowSec < SESSION_RENEW_THRESHOLD_SEC)
   };
 }
 
 async function handlePasswordLogin(request, env, isHttps, ctx) {
   if (!env.ADMIN_PASSWORD_HASH || !env.SESSION_SECRET) {
-    return json({ error: "登录服务尚未完成初始化" }, 503);
+    return json({ error: "登录服务尚未完成初始化" }, 503, {}, isHttps);
   }
   const ip = request.headers.get("CF-Connecting-IP") || "unknown";
   const store = authStore(env);
 
-  const checkRes = await store.fetch("https://auth-store/login-attempts/check", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ ip })
-  });
-  const check = await checkRes.json().catch(() => ({ locked: false, failCount: 0 }));
+  let check;
+  try {
+    const checkRes = await store.fetch("https://auth-store/login-attempts/check", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ ip })
+    });
+    if (!checkRes.ok) {
+      return json({ error: "认证服务暂时繁忙，请稍后重试" }, 503, {}, isHttps);
+    }
+    check = await checkRes.json();
+  } catch {
+    return json({ error: "认证服务暂时不可用，请稍后重试" }, 503, {}, isHttps);
+  }
   if (check.locked) {
-    return json({ error: `尝试次数过多，请 ${check.retryAfter || 300} 秒后再试` }, 429);
+    return json({ error: `尝试次数过多，请 ${check.retryAfter || 300} 秒后再试` }, 429, {}, isHttps);
   }
 
   const body = await request.json().catch(() => ({}));
@@ -439,9 +559,9 @@ async function handlePasswordLogin(request, env, isHttps, ctx) {
     });
     const fail = await failRes.json().catch(() => ({}));
     if (fail.locked) {
-      return json({ error: "连续输错多次，已暂时锁定 5 分钟" }, 429);
+      return json({ error: "连续输错多次，已暂时锁定 5 分钟" }, 429, {}, isHttps);
     }
-    return json({ error: "管理员密码不正确" }, 401);
+    return json({ error: "管理员密码不正确" }, 401, {}, isHttps);
   }
 
   if (Number(check.failCount || 0) > 0) {
@@ -458,10 +578,14 @@ async function handlePasswordLogin(request, env, isHttps, ctx) {
   }
 
   const cookie = await createSessionCookie(env, isHttps);
-  return json({ ok: true }, 200, { "Set-Cookie": cookie });
+  return json({ ok: true }, 200, { "Set-Cookie": cookie }, isHttps);
 }
 
-async function handlePasskeyLoginOptions(url, env) {
+async function handlePasskeyLoginOptions(request, url, env, isHttps) {
+  const rl = await checkPasskeyRateLimit(request, env, "pk-opt");
+  if (rl.limited) {
+    return json({ error: `请求过于频繁，请 ${rl.retryAfter} 秒后再试` }, 429, {}, isHttps);
+  }
   const challenge = randomBase64Url(32);
   const res = await authStore(env).fetch("https://auth-store/challenges/with-passkeys", {
     method: "POST",
@@ -471,7 +595,7 @@ async function handlePasskeyLoginOptions(url, env) {
   const data = await res.json().catch(() => ({ ok: false, passkeys: [] }));
   const passkeys = Array.isArray(data.passkeys) ? data.passkeys : [];
   if (!data.ok || passkeys.length === 0) {
-    return json({ error: "尚未绑定任何通行密钥，请先用管理密码登录" }, 400);
+    return json({ error: "尚未绑定任何通行密钥，请先用管理密码登录" }, 400, {}, isHttps);
   }
   return json({
     challenge,
@@ -479,18 +603,22 @@ async function handlePasskeyLoginOptions(url, env) {
     timeout: 60000,
     userVerification: "preferred",
     allowCredentials: passkeys.map(p => ({ id: p.id, type: "public-key" }))
-  }, 200);
+  }, 200, {}, isHttps);
 }
 
 async function handlePasskeyLoginVerify(request, url, env, isHttps) {
   if (!env.SESSION_SECRET) {
-    return json({ error: "登录服务未就绪" }, 503);
+    return json({ error: "登录服务未就绪" }, 503, {}, isHttps);
+  }
+  const rl = await checkPasskeyRateLimit(request, env, "pk-verify");
+  if (rl.limited) {
+    return json({ error: `验证过于频繁，请 ${rl.retryAfter} 秒后再试` }, 429, {}, isHttps);
   }
   const body = await request.json().catch(() => ({}));
   const credId = String(body.rawId || body.id || "").trim();
   const resp = body.response || {};
   if (!credId || !resp.clientDataJSON || !resp.authenticatorData || !resp.signature) {
-    return json({ error: "通行密钥登录参数不完整" }, 400);
+    return json({ error: "通行密钥登录参数不完整" }, 400, {}, isHttps);
   }
 
   let challenge = "";
@@ -498,7 +626,7 @@ async function handlePasskeyLoginVerify(request, url, env, isHttps) {
     const clientData = JSON.parse(decoder.decode(base64UrlToBytes(resp.clientDataJSON)));
     challenge = String(clientData.challenge || "");
   } catch {
-    return json({ error: "无效的 clientDataJSON" }, 400);
+    return json({ error: "无效的 clientDataJSON" }, 400, {}, isHttps);
   }
 
   const store = authStore(env);
@@ -509,10 +637,10 @@ async function handlePasskeyLoginVerify(request, url, env, isHttps) {
   });
   const combined = await combinedRes.json().catch(() => ({ valid: false, passkey: null }));
   if (!combined.valid) {
-    return json({ error: "登录请求已过期或重复提交，请重试" }, 400);
+    return json({ error: "登录请求已过期或重复提交，请重试" }, 400, {}, isHttps);
   }
   if (!combined.passkey) {
-    return json({ error: "未识别的通行密钥" }, 401);
+    return json({ error: "未识别的通行密钥" }, 401, {}, isHttps);
   }
   const passkey = combined.passkey;
 
@@ -533,11 +661,11 @@ async function handlePasskeyLoginVerify(request, url, env, isHttps) {
       body: JSON.stringify({ signCount: verified.newSignCount })
     });
   } catch (err) {
-    return json({ error: err?.message || "通行密钥校验失败" }, 401);
+    return json({ error: err?.message || "通行密钥校验失败" }, 401, {}, isHttps);
   }
 
   const cookie = await createSessionCookie(env, isHttps);
-  return json({ ok: true }, 200, { "Set-Cookie": cookie });
+  return json({ ok: true }, 200, { "Set-Cookie": cookie }, isHttps);
 }
 
 async function handlePasskeyRegisterOptions(url, env, extraHeaders) {
@@ -549,11 +677,13 @@ async function handlePasskeyRegisterOptions(url, env, extraHeaders) {
   });
   const data = await res.json().catch(() => ({ passkeys: [] }));
   const passkeys = Array.isArray(data.passkeys) ? data.passkeys : [];
+  // 每次绑定生成独立 user.id，避免同设备平台认证器覆盖旧密钥
+  const uniqueUserId = randomBase64Url(32);
   return json({
     challenge,
     rp: { name: "浮屿书签导航", id: url.hostname },
     user: {
-      id: bytesToBase64Url(encoder.encode("fuyu-nav-owner")),
+      id: uniqueUserId,
       name: "o-ous@nav",
       displayName: "浮屿导航"
     },

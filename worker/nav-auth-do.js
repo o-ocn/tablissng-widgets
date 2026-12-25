@@ -10,8 +10,33 @@
 const CHALLENGE_TTL_MS = 5 * 60 * 1000;
 const MAX_PASSKEYS = 20;
 const MAX_LOGIN_FAILS = 5;
+const MAX_GLOBAL_LOGIN_FAILS = 25;
 const LOGIN_WINDOW_MS = 5 * 60 * 1000;
 const LOGIN_LOCK_MS = 5 * 60 * 1000;
+const PASSKEY_RATE_LIMIT_MAX = 20;
+const PASSKEY_RATE_WINDOW_MS = 60 * 1000;
+
+/**
+ * 归一化客户端 IP：IPv6 归并到 /64 前缀防换后缀绕过，IPv4 保持不变
+ */
+export function normaliseClientIp(rawIp) {
+  const s = String(rawIp || "unknown").trim().toLowerCase().slice(0, 80);
+  if (!s || s === "unknown" || !s.includes(":")) return s || "unknown";
+  // 去掉方括号或端口号
+  const cleaned = s.replace(/^\[|\]$/g, "").split("%")[0];
+  const parts = cleaned.split("::");
+  let groups = [];
+  if (parts.length === 2) {
+    const left = parts[0] ? parts[0].split(":").filter(Boolean) : [];
+    const right = parts[1] ? parts[1].split(":").filter(Boolean) : [];
+    const missing = Math.max(0, 8 - left.length - right.length);
+    groups = [...left, ...Array(missing).fill("0"), ...right];
+  } else {
+    groups = cleaned.split(":");
+  }
+  if (groups.length < 4) return cleaned;
+  return groups.slice(0, 4).map(g => g.padStart(4, "0")).join(":") + "::/64";
+}
 
 export class NavAuthStore {
   constructor(state) {
@@ -39,6 +64,16 @@ export class NavAuthStore {
         locked_until INTEGER NOT NULL DEFAULT 0,
         updated_at INTEGER NOT NULL DEFAULT 0
       );
+      CREATE TABLE IF NOT EXISTS session_meta (
+        key TEXT PRIMARY KEY,
+        value INTEGER NOT NULL DEFAULT 1
+      );
+      CREATE TABLE IF NOT EXISTS rate_limits (
+        bucket TEXT PRIMARY KEY,
+        count INTEGER NOT NULL DEFAULT 0,
+        window_start INTEGER NOT NULL DEFAULT 0
+      );
+      INSERT OR IGNORE INTO session_meta (key, value) VALUES ('epoch', 1);
     `);
   }
 
@@ -284,48 +319,61 @@ export class NavAuthStore {
         }, 200);
       }
 
-      // 7. 密码登录防爆破检查与记录
+      // 7. 密码登录防爆破检查与记录（支持 IPv6 /64 归并 + 全站兜底限流 + 自动清理过期记录）
       if (path === "/login-attempts/check" && method === "POST") {
         const body = await request.json();
-        const ip = String(body.ip || "unknown").slice(0, 80);
+        const ip = normaliseClientIp(body.ip);
+        this.sql.exec(
+          "DELETE FROM login_attempts WHERE locked_until <= ? AND updated_at < ?",
+          now,
+          now - LOGIN_WINDOW_MS * 12
+        );
         const rows = this.sql.exec(
-          "SELECT fail_count, locked_until, updated_at FROM login_attempts WHERE ip = ?",
+          "SELECT ip, fail_count, locked_until, updated_at FROM login_attempts WHERE ip IN (?, '__global__')",
           ip
         ).toArray();
-        if (rows.length === 0) return json({ locked: false, retryAfter: 0, failCount: 0 });
-        const row = rows[0];
-        if (Number(row.locked_until) > now) {
-          return json({
-            locked: true,
-            retryAfter: Math.ceil((Number(row.locked_until) - now) / 1000),
-            failCount: Number(row.fail_count || 0)
-          });
+        let ipFail = 0;
+        let maxRetry = 0;
+        for (const row of rows) {
+          if (row.ip === ip) ipFail = Number(row.fail_count || 0);
+          if (Number(row.locked_until) > now) {
+            maxRetry = Math.max(maxRetry, Math.ceil((Number(row.locked_until) - now) / 1000));
+          }
         }
-        return json({ locked: false, retryAfter: 0, failCount: Number(row.fail_count || 0) });
+        if (maxRetry > 0) {
+          return json({ locked: true, retryAfter: maxRetry, failCount: ipFail });
+        }
+        return json({ locked: false, retryAfter: 0, failCount: ipFail });
       }
 
       if (path === "/login-attempts/fail" && method === "POST") {
         const body = await request.json();
-        const ip = String(body.ip || "unknown").slice(0, 80);
-        const rows = this.sql.exec(
-          "SELECT fail_count, updated_at FROM login_attempts WHERE ip = ?",
-          ip
-        ).toArray();
-        let nextFails = 1;
-        if (rows.length > 0 && now - Number(rows[0].updated_at || 0) <= LOGIN_WINDOW_MS) {
-          nextFails = Number(rows[0].fail_count || 0) + 1;
-        }
-        const lockedUntil = nextFails >= MAX_LOGIN_FAILS ? now + LOGIN_LOCK_MS : 0;
-        this.sql.exec(
-          `INSERT OR REPLACE INTO login_attempts (ip, fail_count, locked_until, updated_at)
-           VALUES (?, ?, ?, ?)`,
-          ip,
-          nextFails,
-          lockedUntil,
-          now
-        );
+        const ip = normaliseClientIp(body.ip);
+        const recordFail = (bucket, threshold) => {
+          const rows = this.sql.exec(
+            "SELECT fail_count, updated_at FROM login_attempts WHERE ip = ?",
+            bucket
+          ).toArray();
+          let nextFails = 1;
+          if (rows.length > 0 && now - Number(rows[0].updated_at || 0) <= LOGIN_WINDOW_MS) {
+            nextFails = Number(rows[0].fail_count || 0) + 1;
+          }
+          const lockedUntil = nextFails >= threshold ? now + LOGIN_LOCK_MS : 0;
+          this.sql.exec(
+            `INSERT OR REPLACE INTO login_attempts (ip, fail_count, locked_until, updated_at)
+             VALUES (?, ?, ?, ?)`,
+            bucket,
+            nextFails,
+            lockedUntil,
+            now
+          );
+          return { nextFails, lockedUntil };
+        };
+        const ipRes = recordFail(ip, MAX_LOGIN_FAILS);
+        const globalRes = recordFail("__global__", MAX_GLOBAL_LOGIN_FAILS);
+        const lockedUntil = Math.max(ipRes.lockedUntil, globalRes.lockedUntil);
         return json({
-          failCount: nextFails,
+          failCount: ipRes.nextFails,
           locked: lockedUntil > now,
           retryAfter: lockedUntil > now ? Math.ceil((lockedUntil - now) / 1000) : 0
         });
@@ -333,9 +381,54 @@ export class NavAuthStore {
 
       if (path === "/login-attempts/clear" && method === "POST") {
         const body = await request.json();
-        const ip = String(body.ip || "unknown").slice(0, 80);
+        const ip = normaliseClientIp(body.ip);
         this.sql.exec("DELETE FROM login_attempts WHERE ip = ?", ip);
         return json({ ok: true });
+      }
+
+      // 8. 会话全局纪元（支持一键退出所有设备）
+      if (path === "/session-epoch" && method === "GET") {
+        const row = this.sql.exec("SELECT value FROM session_meta WHERE key = 'epoch'").one();
+        return json({ epoch: Number(row?.value || 1) });
+      }
+
+      if (path === "/session-epoch/bump" && method === "POST") {
+        this.sql.exec("INSERT OR IGNORE INTO session_meta (key, value) VALUES ('epoch', 1)");
+        this.sql.exec("UPDATE session_meta SET value = value + 1 WHERE key = 'epoch'");
+        const row = this.sql.exec("SELECT value FROM session_meta WHERE key = 'epoch'").one();
+        return json({ ok: true, epoch: Number(row?.value || 2) });
+      }
+
+      // 9. Passkey 接口轻量限流（单 IP 前缀每分钟最多 20 次）
+      if (path === "/rate-limit/check" && method === "POST") {
+        const body = await request.json();
+        const ip = normaliseClientIp(body.ip);
+        const scope = String(body.scope || "passkey").slice(0, 32);
+        const bucket = `${scope}:${ip}`;
+        const limit = Number(body.limit) || PASSKEY_RATE_LIMIT_MAX;
+        const windowMs = Number(body.windowMs) || PASSKEY_RATE_WINDOW_MS;
+        this.sql.exec("DELETE FROM rate_limits WHERE window_start < ?", now - windowMs * 5);
+        const rows = this.sql.exec(
+          "SELECT count, window_start FROM rate_limits WHERE bucket = ?",
+          bucket
+        ).toArray();
+        let count = 1;
+        let windowStart = now;
+        if (rows.length > 0 && now - Number(rows[0].window_start || 0) < windowMs) {
+          count = Number(rows[0].count || 0) + 1;
+          windowStart = Number(rows[0].window_start);
+        }
+        this.sql.exec(
+          "INSERT OR REPLACE INTO rate_limits (bucket, count, window_start) VALUES (?, ?, ?)",
+          bucket,
+          count,
+          windowStart
+        );
+        if (count > limit) {
+          const retryAfter = Math.max(1, Math.ceil((windowStart + windowMs - now) / 1000));
+          return json({ limited: true, retryAfter }, 200);
+        }
+        return json({ limited: false, retryAfter: 0 }, 200);
       }
 
       return json({ error: "not_found" }, 404);

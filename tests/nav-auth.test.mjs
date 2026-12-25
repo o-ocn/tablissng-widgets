@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import navWorker, { hashPasswordPbkdf2, verifyPasswordHash } from "../worker/nav-worker.js";
+import { normaliseClientIp } from "../worker/nav-auth-do.js";
 import { bytesToBase64Url, sha256Bytes } from "../worker/passkey-crypto.js";
 import TablissSyncModel from "../sync-model.js";
 
@@ -11,6 +12,8 @@ function createMemoryAuthStore() {
   const passkeys = new Map();
   const challenges = new Map();
   const attempts = new Map();
+  const rateLimits = new Map();
+  let sessionEpoch = 1;
 
   return {
     async fetch(urlStr, init = {}) {
@@ -22,6 +25,29 @@ function createMemoryAuthStore() {
       const json = (obj, status = 200) =>
         new Response(JSON.stringify(obj), { status, headers: { "Content-Type": "application/json" } });
 
+      if (path === "/session-epoch" && method === "GET") {
+        return json({ epoch: sessionEpoch });
+      }
+      if (path === "/session-epoch/bump" && method === "POST") {
+        sessionEpoch += 1;
+        return json({ epoch: sessionEpoch });
+      }
+      if (path === "/rate-limit/check" && method === "POST") {
+        const key = `${String(body.bucket || "default")}:${normaliseClientIp(body.ip)}`;
+        const limit = Number(body.limit) || 20;
+        const windowMs = Number(body.windowMs) || 60000;
+        const prev = rateLimits.get(key);
+        if (!prev || prev.resetAt <= now) {
+          rateLimits.set(key, { count: 1, resetAt: now + windowMs });
+          return json({ allowed: true, count: 1, retryAfter: 0 });
+        }
+        const nextCount = prev.count + 1;
+        prev.count = nextCount;
+        if (nextCount > limit) {
+          return json({ allowed: false, count: nextCount, retryAfter: Math.max(1, Math.ceil((prev.resetAt - now) / 1000)) });
+        }
+        return json({ allowed: true, count: nextCount, retryAfter: 0 });
+      }
       if (path === "/passkeys/count" && method === "GET") {
         return json({ count: passkeys.size });
       }
@@ -90,21 +116,23 @@ function createMemoryAuthStore() {
         return json({ valid: true, passkey: passkeys.get(body.credId) || null });
       }
       if (path === "/login-attempts/check" && method === "POST") {
-        const item = attempts.get(body.ip);
+        const ip = normaliseClientIp(body.ip);
+        const item = attempts.get(ip);
         if (item && item.lockedUntil > now) {
           return json({ locked: true, retryAfter: Math.ceil((item.lockedUntil - now) / 1000), failCount: item.failCount || 0 });
         }
         return json({ locked: false, retryAfter: 0, failCount: item ? (item.failCount || 0) : 0 });
       }
       if (path === "/login-attempts/fail" && method === "POST") {
-        const prev = attempts.get(body.ip) || { failCount: 0, lockedUntil: 0 };
+        const ip = normaliseClientIp(body.ip);
+        const prev = attempts.get(ip) || { failCount: 0, lockedUntil: 0 };
         const failCount = prev.failCount + 1;
         const lockedUntil = failCount >= 5 ? now + 300000 : 0;
-        attempts.set(body.ip, { failCount, lockedUntil });
+        attempts.set(ip, { failCount, lockedUntil });
         return json({ failCount, locked: lockedUntil > now, retryAfter: lockedUntil > now ? 300 : 0 });
       }
       if (path === "/login-attempts/clear" && method === "POST") {
-        attempts.delete(body.ip);
+        attempts.delete(normaliseClientIp(body.ip));
         return json({ ok: true });
       }
       return json({ error: "not_found" }, 404);
@@ -170,6 +198,12 @@ async function createTestEnv(password = "TestPass#2026!") {
     ASSETS: {
       async fetch(req) {
         const u = new URL(req.url);
+        if (u.pathname === "/manifest.webmanifest") {
+          return new Response(JSON.stringify({ name: "浮屿导航", start_url: "/", display: "standalone" }), {
+            status: 200,
+            headers: { "Content-Type": "application/manifest+json; charset=utf-8" }
+          });
+        }
         return new Response(`<html><body>PRIVATE_APP:${u.pathname}</body></html>`, {
           status: 200,
           headers: { "Content-Type": "text/html; charset=utf-8" }
@@ -262,6 +296,12 @@ test("未登录访问 nav.o-ous.com 被彻底拦截，登录一次后免 2FA 直
   }), env);
   assert.equal(jsAuthed.status, 200);
   assert.equal(jsAuthed.headers.get("Cache-Control"), "private, max-age=3600");
+  assert.equal(jsAuthed.headers.get("Vary"), "Cookie");
+
+  // /manifest.webmanifest 未登录也公开返回且不泄露私密数据
+  const manifestRes = await navWorker.fetch(new Request("https://nav.o-ous.com/manifest.webmanifest"), env);
+  assert.equal(manifestRes.status, 200);
+  assert.ok((await manifestRes.text()).includes("浮屿导航"));
 
   // 6. 带 Cookie 免 2FA 直接 GET/PUT /api/sync
   const syncGet = await navWorker.fetch(new Request("https://nav.o-ous.com/api/sync", {
@@ -393,11 +433,18 @@ test("WebAuthn Passkey (ES256) 注册、识别 1Password、一键登录、防重
   assert.equal(regSaved.passkey.label, "1Password");
   const savedId = regSaved.passkey.id;
 
-  // 3. 公开状态接口可见已启用 Passkey，登录页自动置顶通行密钥主按钮
+  // 3. 公开状态接口可见已启用 Passkey，但未登录时不暴露精确 passkeyCount；已登录时返回精确 passkeyCount
   const statusRes = await navWorker.fetch(new Request("https://nav.o-ous.com/api/auth/status"), env);
   const st = await statusRes.json();
   assert.equal(st.passkeyEnabled, true);
-  assert.equal(st.passkeyCount, 1);
+  assert.equal("passkeyCount" in st, false);
+
+  const authedStatusRes = await navWorker.fetch(new Request("https://nav.o-ous.com/api/auth/status", {
+    headers: { Cookie: cookieHeader }
+  }), env);
+  const authedSt = await authedStatusRes.json();
+  assert.equal(authedSt.authenticated, true);
+  assert.equal(authedSt.passkeyCount, 1);
 
   // 4. 发起 Passkey 登录并签名验证
   const loginOptRes = await navWorker.fetch(new Request("https://nav.o-ous.com/api/auth/passkeys/login/options", {
@@ -510,4 +557,90 @@ test("TablissSyncModel 支持分组中文名与顺序合并，并保持旧版无
     { version: 3, customSites: [], iconOverrides: {}, groupOrder: {}, trash: [] }
   );
   assert.equal("groups" in legacyMerged.document, false);
+});
+
+test("v8 门禁加固：严格 CSRF、__Host- Cookie、全端下线、IPv6 /64 限流、随机 user.id 与故障闭锁", async () => {
+  const env = await createTestEnv("Hardened#2026");
+
+  // 1. 既无 Origin 又无 Sec-Fetch-Site: same-origin 的 POST 必须 403 拦截
+  const missingOriginRes = await navWorker.fetch(new Request("https://nav.o-ous.com/api/auth/login", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ password: "Hardened#2026" })
+  }), env);
+  assert.equal(missingOriginRes.status, 403);
+
+  // 2. 登录签发 __Host-fuyu_nav_session 且携带 HSTS / Permissions-Policy 安全头
+  const loginRes = await navWorker.fetch(new Request("https://nav.o-ous.com/api/auth/login", {
+    method: "POST",
+    headers: { Origin: "https://nav.o-ous.com", "Content-Type": "application/json" },
+    body: JSON.stringify({ password: "Hardened#2026" })
+  }), env);
+  assert.equal(loginRes.status, 200);
+  const setCookie = loginRes.headers.get("Set-Cookie") || "";
+  assert.ok(setCookie.startsWith("__Host-fuyu_nav_session="));
+  assert.ok(loginRes.headers.get("Strict-Transport-Security")?.includes("max-age="));
+  assert.ok(loginRes.headers.get("Permissions-Policy")?.includes("camera=()"));
+  const cookieHeader = extractCookie(loginRes);
+
+  // 旧版 fuyu_nav_session Cookie 名向后兼容，可平滑读取
+  const legacyCookieHeader = cookieHeader.replace("__Host-fuyu_nav_session=", "fuyu_nav_session=");
+  const legacyCheck = await navWorker.fetch(new Request("https://nav.o-ous.com/api/auth/status", {
+    headers: { Cookie: legacyCookieHeader }
+  }), env);
+  assert.equal((await legacyCheck.json()).authenticated, true);
+
+  // 3. 连续两次 Passkey 注册选项应生成不同随机 user.id
+  const opt1 = await (await navWorker.fetch(new Request("https://nav.o-ous.com/api/auth/passkeys/register/options", {
+    method: "POST",
+    headers: { Origin: "https://nav.o-ous.com", Cookie: cookieHeader }
+  }), env)).json();
+  const opt2 = await (await navWorker.fetch(new Request("https://nav.o-ous.com/api/auth/passkeys/register/options", {
+    method: "POST",
+    headers: { Origin: "https://nav.o-ous.com", Cookie: cookieHeader }
+  }), env)).json();
+  assert.notEqual(opt1.user.id, opt2.user.id);
+
+  // 4. POST /api/auth/logout-all 递增 session_epoch，旧 Cookie 立刻失效
+  const logoutAllRes = await navWorker.fetch(new Request("https://nav.o-ous.com/api/auth/logout-all", {
+    method: "POST",
+    headers: { Origin: "https://nav.o-ous.com", Cookie: cookieHeader }
+  }), env);
+  assert.equal(logoutAllRes.status, 200);
+  const revokedRes = await navWorker.fetch(new Request("https://nav.o-ous.com/api/sync", {
+    headers: { Cookie: cookieHeader }
+  }), env);
+  assert.equal(revokedRes.status, 401);
+
+  // 5. IPv6 同一 /64 前缀不同后缀归一到同一桶，连续 5 次错误照样 429 锁定
+  assert.equal(normaliseClientIp("2001:db8:abcd:12::1"), normaliseClientIp("2001:db8:abcd:12::beef"));
+  assert.notEqual(normaliseClientIp("2001:db8:abcd:12::1"), normaliseClientIp("2001:db8:abcd:13::1"));
+  for (let i = 1; i <= 5; i++) {
+    const r = await navWorker.fetch(new Request("https://nav.o-ous.com/api/auth/login", {
+      method: "POST",
+      headers: {
+        Origin: "https://nav.o-ous.com",
+        "CF-Connecting-IP": `2001:db8:abcd:99::${i}`,
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({ password: "bad-" + i })
+    }), env);
+    assert.equal(r.status, i < 5 ? 401 : 429);
+  }
+
+  // 6. DO 故障时登录限流闭锁返回 503，避免绕过暴力防护
+  const brokenEnv = {
+    ...env,
+    NAV_AUTH_STORE: {
+      getByName: () => ({
+        async fetch() { throw new Error("DO offline"); }
+      })
+    }
+  };
+  const failClosedRes = await navWorker.fetch(new Request("https://nav.o-ous.com/api/auth/login", {
+    method: "POST",
+    headers: { Origin: "https://nav.o-ous.com", "Content-Type": "application/json" },
+    body: JSON.stringify({ password: "Hardened#2026" })
+  }), brokenEnv);
+  assert.equal(failClosedRes.status, 503);
 });
