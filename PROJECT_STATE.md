@@ -24,7 +24,7 @@
 
 ## 二、当前状态（做到哪里 / 运行事实）
 
-- **当前阶段**：长期维护阶段（2026-12-23 上线浮屿独立全量启动台 `apps.html`，2026-12-24 迭代至 `v5` 私人门禁与 Passkey，2026-12-25 迭代至 `v8` 四模型协同复审后的全面加固与交互/新功能升级）
+- **当前阶段**：长期维护阶段（2026-12-23 上线浮屿独立全量启动台 `apps.html`，2026-12-24 迭代至 `v5` 私人门禁与 Passkey，2026-12-25 迭代至 `v8` 全面加固与六大新功能，并完成全子域名 P0–P3 协同加固与订阅待续轻角标联动）
 - **发布分支**：`main`，嵌入组件版本以 `tabliss/` 中的嵌入文件为准；书签导航页主入口为 `https://nav.o-ous.com/`（Cloudflare Worker + SQLite Durable Object 私人门禁 `fuyu-nav`），GitHub Pages 备用入口 `https://o-ocn.github.io/tablissng-widgets/apps.html` 继续并行兼容。
 - **核心组件与页面运行事实**：
   - **浮屿导航私密书签站 (`apps.html`，`20261225-apps-v8`)**：2026-12-24 正式上线独立自有域名 `https://nav.o-ous.com/`（由 `worker/nav-worker.js` + `worker/nav-auth-do.js` + `worker/passkey-crypto.js` + `worker/nav-wrangler.toml` 托管于 Cloudflare Workers Static Assets `fuyu-nav`）；**整站开启私人门禁**——未登录访问仅展示浮屿双主题锁屏登录页，静态导航页与 `/api/sync` 全部拦截（401 / 302）；支持 **Passkey 通行密钥（1Password / Windows Hello / Apple 密码，ES256/RS256，强绑定 `nav.o-ous.com`）优先 + 管理密码（PBKDF2-SHA256 100k 次迭代 + IPv6 `/64` 与全局防爆破 + DO 故障闭锁 503）兜底**，登录一次签发 90 天 `__Host-fuyu_nav_session`（兼容平滑读取旧 Cookie 名）自动续期会话并支持全端一键下线（`session_epoch`）；登录后通过 Service Binding 同源代理 `/api/sync` 直连 `tablissng-sync`，**彻底免 2FA、前端零令牌暴露、所有修改自动实时上传云端**；**2026-12-25 `v8` 经 DSH 四模型（6.3a / Kimi / Qwen / GLM）独立会诊与交叉核实后完成三大块全量升级**——① **底层与安全加固**：根治云同步 `dirty`/并发编辑/409 覆盖与空文档竞态、15s 超时与断网/切回/跨标签页自动重连、退登/401 清空本机隐私缓存（保留主题）、修复多选按钮 SVG 图标丢失与回收站还原位置/自定义图标及分组管理 `pointercancel` 误提交、门禁新增严格 CSRF + 全端下线 + IPv6 `/64` 与 Passkey 限流 + 随机 `user.id` + HSTS/CSP/Permissions-Policy；② **交互、键盘与移动端/PWA 升级**：搜索 `↑`/`↓`/`Enter`/`Alt+1..9` 直达与别名检索、任意处 `Ctrl+V` 贴入网址自动去 `utm_*` 追踪参数并唤起新增弹窗、网址实时查重跳转、中键计数、弹窗焦点环与滚动锁定、手机端仅抓手起拖防误触（长按卡片出快捷菜单）+ TOP 5 横滑 + 轻量化 PWA（`/manifest.webmanifest`）、TOP 5 支持「总次数 / 近期常用」与置顶/隐藏、10 步 `Ctrl/Cmd+Z` 撤销栈、隐私图标开关；③ **六项实用新功能**：JSON 备份导出与 JSON/浏览器 HTML 书签预览导入、分组一键「打开全部」、可折叠分组（本机记忆）、排行榜扩展「点击排行 / 最近新增 / 沉睡书签（一键全选整理）」、3 态主题（跟随系统 / 白昼 / 夜色）以及「极简直达视图」（支持 `?focus=1`）；
@@ -32,7 +32,8 @@
   - **VPS 监控 (`index.html`) 与搜索框 (`search.html`)**：版本号分别由 [`tabliss/vps-widget.html`](tabliss/vps-widget.html)（`?v=11`，对齐 `US-VMISS-TRI` `68.68.250.223` 主备双端高可用拉取）与 [`tabliss/search-widget.html`](tabliss/search-widget.html)（`?v=17`，仅保留 Google / 百度 / Bing，紧凑宽度）单源维护；
   - **配套 Bonjourr v22.3.0 单排配置与透标资产**：主力 Edge 新标签页已于 2026-12-23 切换为 Bonjourr（原 2026-11-30 TablissNG 嵌入核实转入历史）；已生成单排 6 项风格 A 透明悬空导入配置 `E:\Document\AI-Workspace\tablissng-widgets\bonjourr-config\bonjourr-22.3.0-oocn-2026-12-23.json`（我的主页 / ChatGPT / Gemini / 哔哩哔哩 / VPS 监控 / 全部应用 → `apps.html`），并由配套图库 [`o-ocn/icons`](https://github.com/o-ocn/icons)（提交 `fa58a26`）新增 `icons/bonjourr/` 4 枚 512×512 透标（`fuyu-home.png`、`chatgpt.png`、`vps.png`、`apps.png`）；用户原始导出备份 `e:\Download\IDM\bonjourr-22.3.0 2026-12-23 15_55_19.json` 完整保留未改动；
   - **云端同步与图库底座**：新设备在标签页直接输入六位验证码配对一次后自动同步，全局连续错 5 次锁定新设备配对并由 Windows 工具解锁（旧私密恢复口令仅作恢复用途）；线上全部 68 款预设站点已 100% 完成 512×512 Apple 连续平滑圆角高清 PNG 自托管于 `o-ocn/icons`（零外链、零 `.ico`、零通用占位图）；
-  - **自动化守护**：全套 `npm test` 105 项单元测试 100% 通过（覆盖门禁加固与 Passkey、`apps.html v8` 全部纯逻辑与防回退断言、云同步与分组合并、设备配对及 Service Worker 缓存）。
+  - **自动化守护**：全套 `npm test` 105 项单元测试 100% 通过（覆盖门禁加固与 Passkey、`apps.html v8` 全部纯逻辑与防回退断言、订阅待续角标接口边界、云同步与分组合并、设备配对及 Service Worker 缓存）。
+  - **2026-12-25 全子域名协同收口（`0f7d7fc` / `94e798d` / `9ccd7d1`，`fuyu-nav` Version `46fd5b2c-70a5-42c0-8bc3-992fcfbe7141`）**：补齐 `/robots.txt`（`Disallow: /`）与全站 `X-Robots-Tag: noindex, nofollow`；将浮屿共享山水装饰资源由 `monitor.o-ous.com` 切至 `icons.o-ous.com/fuyu/20261218/` 彻底解耦，并接入 `.o-ous.com` 根域 `fuyu_theme` Cookie 实现全站明暗主题同步；新增已登录态 `GET /api/sub-badge`（未登录 `401`，经 Cloudflare 同账号 Service Binding `SUBSCRIPTION_MANAGER` + `INTERNAL_NAV_TOKEN` 内部调用 `sub.o-ous.com/internal/due-summary`，严格仅回传计数 `{ ok, overdueCount, dueSoonCount, totalAttention }`，零金额/零日期/零订阅名外泄），在导航页顶栏展示近 7 天待续轻角标 `#subBadgePill`（点击直达 `https://sub.o-ous.com/`）。
 - **当前采用方案与架构**：
   - 前端静态页面托管于 GitHub Pages，图标资产由独立图库 [`o-ocn/icons`](https://github.com/o-ocn/icons) 提供 `icons.o-ous.com` CORS-free 高清直链；
   - 数据模型严格区分预设站点（`ORIGINAL_PRESET_ICONS`）与自定义覆盖（`iconOverrides` / `customSites`），启动时触发无感自愈迁移；`apps.html` 点击排行独立存放于本机 `localStorage`，不改动 `data/sync.enc.json` 协议。
@@ -121,6 +122,11 @@
   - **六大新功能落地**：① 本地明文 JSON 备份导出 + JSON/Chrome/Edge HTML 书签预览合并导入；② 分组一键「打开全部」（>4 项二次确认并提醒弹窗拦截）；③ 分组一键折叠与本机状态记忆；④ 排行榜升级三标签洞察面板（点击排行含单条复制/编辑/清零、最近新增、90 天沉睡书签及一键全选整理）；⑤ 3 态主题切换（跟随系统 / 白昼 / 夜色，同步 `<meta name="theme-color">`）；⑥ 「极简直达视图」（`#focusModeBtn` + `?focus=1`）；
   - **实测证据**：`npm test` **105/105** 全通过；无头 Edge 本地实测 11 项 v8 核心交互（多选图标保留、极简模式、3 态主题、折叠分组、键盘搜索、粘贴去参弹框、实时查重、洞察三页、别名检索与 `Ctrl+Z` 撤销）全部通过且控制台 0 报错；`fuyu-nav` 已部署上线（Version `a197fe73-2134-472c-a961-621efa7c4aa1`），线上实测 `https://nav.o-ous.com/` 的 `/health` 200、`/manifest.webmanifest` 200、未登录门禁隔离与 HSTS/CSP/Permissions-Policy 生效、未登录 `/api/auth/status` 保持 `passkeyEnabled: true` 且隐藏 `passkeyCount`、无 Origin POST 返回 `403`、未登录 `/api/sync` 返回 `401`；GitHub Actions `pages build and deployment`（Run `51746758945`，对应 `395eac1`）跑绿，备用入口 `https://o-ocn.github.io/tablissng-widgets/apps.html` 实测 `HTTP 200` 且生效 `20261225-apps-v8`，仓库无草稿或残缺 Releases（0 Tags / 0 Releases）。
 
+- [x] **2026-12-25 子域名协同加固与订阅待续轻角标联动（提交 `0f7d7fc` / `94e798d` / `9ccd7d1`，`fuyu-nav` Version `46fd5b2c-70a5-42c0-8bc3-992fcfbe7141`）**：
+  - **隐私与资产解耦**：新增 `GET /robots.txt`（`Disallow: /`）与全站 `X-Robots-Tag: noindex, nofollow`；将 `apps.html` 与锁屏页的 `fuyu/20261218/*` 装饰图切至 `icons.o-ous.com` 自托管，并接入 `.o-ous.com` `fuyu_theme` 跨子域主题 Cookie 同步；
+  - **订阅待续轻角标（经 DSH `6.3a` + `Kimi` 双模型复审收敛为纯计数）**：`worker/nav-worker.js` 新增已登录态 `GET /api/sub-badge`，通过 Service Binding `SUBSCRIPTION_MANAGER` + `INTERNAL_NAV_TOKEN` 向 `sub.o-ous.com/internal/due-summary` 拉取纯计数（移除 `nextDueDate`，仅返 `overdueCount` / `dueSoonCount` / `totalAttention`），`apps.html` 展示 `#subBadgePill`；
+  - **实测与云端验证**：`npm test` **105/105** 全绿；`fuyu-nav` 部署成功（Version `46fd5b2c-70a5-42c0-8bc3-992fcfbe7141`）；线上实测未登录 `GET /api/sub-badge` 返回 `401`、`GET /robots.txt` 返回 `200` 含 `Disallow: /`、响应头含 `X-Robots-Tag: noindex, nofollow`；GitHub Actions `pages build and deployment`（[Run `51779988535`](https://github.com/o-ocn/tablissng-widgets/actions/runs/51779988535)）跑绿，0 草稿 Releases。
+
 ### 实测验证记录
 - **单元测试（`npm test`）**：**105/105 全部通过（0 fail, 0 skipped）**：
   - `tests/nav-auth.test.mjs`：测试 PBKDF2 密码哈希、未登录全站拦截与严格 CSRF 403、`__Host-` Cookie 与旧 Cookie 平滑兼容、全端下线 `session_epoch`、IPv6 `/64` 限流与 DO 故障闭锁 503、未登录隐藏 `passkeyCount`、随机 `user.id`、`/manifest.webmanifest` 与 `Vary: Cookie`、WebAuthn ES256 全闭环与 `TablissSyncModel` 分组中文名/顺序合并（6 项子测试 pass）；
@@ -196,7 +202,7 @@
 > 注：2026-11-30 记录的「主力 Edge TablissNG 三组件对齐」属于历史核验结果；主力 Edge 新标签页已于 2026-12-23 切换为 **Bonjourr v22.3.0**。以下环节留待日常使用顺手核验：
 
 - [x] **主力 Edge 首次访问 `https://nav.o-ous.com/` 用管理密码解锁并绑定通行密钥**：用户已在主力 Edge 完成解锁并成功绑定通行密钥（线上 `NavAuthStore` 保持完好无损）。
-- [ ] **[待核实] 主力 Edge 与手机真机体验 `v8` 升级**：刷新 `https://nav.o-ous.com/` 体验搜索键盘直达、`Ctrl+V` 贴网址收藏、分组折叠/打开全部、沉睡书签体检、JSON/HTML 备份导入、极简视图与手机端防误触拖拽及添加到主屏幕（PWA）。
+- [ ] **[待核实] 主力 Edge 与手机真机体验 `v8` 升级及订阅待续轻角标**：刷新 `https://nav.o-ous.com/` 登录后确认顶栏 `#subBadgePill` 订阅近 7 天待续轻角标显示、跨子域 `fuyu_theme` 昼夜同步，以及搜索键盘直达、`Ctrl+V` 贴网址收藏、分组折叠/打开全部、沉睡书签体检、JSON/HTML 备份导入、极简视图与手机端防误触拖拽及添加到主屏幕（PWA）。
 - [ ] **[待核实] 主力 Edge Bonjourr 链接更新**：在 Bonjourr 中将「全部应用」链接更新为 `https://nav.o-ous.com/`（或导入已同步的 `bonjourr-22.3.0-oocn-2026-12-23.json`）。
 
 ### 3. 边界约束与潜在风险
@@ -205,6 +211,8 @@
 - **Git 历史铁律**：严禁 `git reset --hard`、严禁强推（force push）。推送前务必先 `git fetch origin main` 并 `git rebase origin/main`（或快进拉取）以保留远端 Worker 的同步提交。
 
 ### 4. 恢复起点与具体回退办法
+- **仅撤回 2026-12-25 全子域名协同改造与订阅轻角标（恢复起点：`51ee137` / `fuyu-nav` Version `a197fe73-2134-472c-a961-621efa7c4aa1`）**：
+  - 执行 `git revert 9ccd7d1 94e798d 0f7d7fc` 并推送 `main`，再运行 `npm run nav:deploy`（或直接在 Cloudflare Workers 回滚 `fuyu-nav` 至 `a197fe73-2134-472c-a961-621efa7c4aa1`）；不影响云端书签密文与通行密钥。
 - **仅撤回 `apps.html v8` 全面加固与六大新功能（恢复起点：`ec2403f` / `v7` 代码基线 `6c27b59`）**：
   - 执行 `git revert 395eac1` 并推送 `main`，再运行 `npm run nav:deploy`；云端加密书签（`data/sync.enc.json`）与线上已绑定的通行密钥均不受任何影响。
 - **仅撤回 `apps.html v7` 交互与性能改动（退回 `v6` `350fa2b`）**：
