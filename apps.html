@@ -17,11 +17,20 @@
 (() => {
   const qsTheme = new URLSearchParams(location.search).get("theme");
   let saved = "";
+  let cookieExplicitSystem = false;
   try {
-    const cm = document.cookie.match(/(?:^|;\s*)fuyu_theme=(dark|light)(?:;|$)/);
-    if (cm) saved = cm[1];
+    const cm = document.cookie.match(/(?:^|;\s*)fuyu_theme=(dark|light|system|auto)(?:;|$)/);
+    if (cm) {
+      if (cm[1] === "system" || cm[1] === "auto") {
+        cookieExplicitSystem = true;
+        try { localStorage.removeItem("fuyu_long_scroll_theme"); } catch {}
+      } else {
+        saved = cm[1];
+        try { localStorage.setItem("fuyu_long_scroll_theme", saved); } catch {}
+      }
+    }
   } catch {}
-  if (!saved) {
+  if (!saved && !cookieExplicitSystem) {
     try { saved = localStorage.getItem("fuyu_long_scroll_theme") || ""; } catch {}
   }
   const prefersDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
@@ -2998,6 +3007,8 @@ footer a:hover { color: var(--gold); }
     "nsloon.com": ICON_BASE + "loon.png",
     "o-ous.com": "https://o-ous.com/apple-touch-icon.png?v=20261030",
     "icons.o-ous.com": ICON_BASE + "icons.svg",
+    "cook.o-ous.com": "https://cook.o-ous.com/icon.svg",
+    "music.o-ous.com": ICON_BASE + "apple-music.png",
     "alipan.com": ICON_BASE + "aliyun.png",
     "aliyundrive.com": ICON_BASE + "aliyun.png",
     "google.com": ICON_BASE + "google.png",
@@ -6888,8 +6899,11 @@ footer a:hover { color: var(--gold); }
   function getThemeMode() {
     let saved = "";
     try {
-      const cm = document.cookie.match(/(?:^|;\s*)fuyu_theme=(dark|light)(?:;|$)/);
-      if (cm) saved = cm[1];
+      const cm = document.cookie.match(/(?:^|;\s*)fuyu_theme=(dark|light|system|auto)(?:;|$)/);
+      if (cm) {
+        if (cm[1] === "system" || cm[1] === "auto") return "auto";
+        saved = cm[1];
+      }
     } catch {}
     if (!saved) {
       try { saved = localStorage.getItem(THEME_STORAGE_KEY) || ""; } catch {}
@@ -7060,6 +7074,29 @@ footer a:hover { color: var(--gold); }
   }
 
   function bindEvents() {
+    const readCookieTheme = () => {
+      try {
+        const cm = document.cookie.match(/(?:^|;\s*)fuyu_theme=(dark|light|system|auto)(?:;|$)/);
+        if (!cm) return null;
+        return (cm[1] === "system" || cm[1] === "auto") ? "system" : cm[1];
+      } catch {
+        return null;
+      }
+    };
+    let lastSharedThemeCookie = readCookieTheme();
+
+    const syncThemeFromCookie = () => {
+      const cur = readCookieTheme();
+      if (cur === lastSharedThemeCookie) return;
+      lastSharedThemeCookie = cur;
+      const target = (cur === "dark" || cur === "light") ? cur : "auto";
+      try {
+        if (target === "auto") localStorage.removeItem(THEME_STORAGE_KEY);
+        else localStorage.setItem(THEME_STORAGE_KEY, target);
+      } catch {}
+      updateThemeUI(target);
+    };
+
     /* 3 态主题切换（跟随系统 / 白昼 / 夜色，共享 fuyu_long_scroll_theme） */
     document.getElementById("themeToggle").addEventListener("click", () => {
       const cur = getThemeMode();
@@ -7070,14 +7107,19 @@ footer a:hover { color: var(--gold); }
       } catch {}
       try {
         if (location.hostname === "o-ous.com" || location.hostname.endsWith(".o-ous.com")) {
-          document.cookie = next === "auto"
-            ? "fuyu_theme=; Domain=.o-ous.com; Path=/; Max-Age=0; Secure; SameSite=Lax"
-            : `fuyu_theme=${next}; Domain=.o-ous.com; Path=/; Max-Age=31536000; Secure; SameSite=Lax`;
+          const cookieVal = next === "auto" ? "system" : next;
+          document.cookie = `fuyu_theme=${cookieVal}; Domain=.o-ous.com; Path=/; Max-Age=31536000; Secure; SameSite=Lax`;
+          lastSharedThemeCookie = cookieVal;
         }
       } catch {}
       updateThemeUI(next);
       showToast(next === "auto" ? "主题：跟随系统" : next === "light" ? "主题：白昼" : "主题：夜色");
     });
+
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible") syncThemeFromCookie();
+    });
+    window.addEventListener("focus", syncThemeFromCookie);
 
     if (window.matchMedia) {
       const mq = window.matchMedia("(prefers-color-scheme: dark)");
