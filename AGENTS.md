@@ -103,7 +103,7 @@
 - **不改变任何真实凭据文件既有的跟踪状态。**
 
 ### 文件存放
-- **E 盘优先**：任务材料放 `E:\Document\AI-Workspace\tablissng-widgets\<任务名>\`（需要哪个建哪个），与项目无关的一次性垃圾放 `_tmp\`；**允许应用自身要求的系统盘缓存**；禁止把产出主动丢在 C 盘其他位置、桌面或下载目录。
+- **E 盘优先（遵循 Hub `docs/PATH_RULES.md`）**：任务与审查材料放 `E:\Document\AI-Workspace\_tasks\tablissng-widgets\<日期-任务名>\`（需要哪个建哪个，不再在 `AI-Workspace\` 顶层新建目录），与项目无关的一次性垃圾放 `E:\Document\AI-Workspace\_tmp\`；**允许应用自身要求的系统盘缓存**；禁止把产出主动丢在 C 盘其他位置、桌面或下载目录。
 - **本项目已指定的既有目录保持有效，不搬动。**
 
 ### 本项目专属补充
