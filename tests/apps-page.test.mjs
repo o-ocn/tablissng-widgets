@@ -29,7 +29,7 @@ function bootPureFuyuHelpers() {
     script.slice(start, end),
     script.slice(fnStart, fnEnd),
     script.slice(rankStart, rankEnd),
-    "module.exports = { FUYU_DEFAULT_GROUPS, KNOWN_GROUP_META, PRESET_SITES, normaliseUrlForDedup, displayDomain, buildReorgPlan, reorderSiteByDrag, reorderGroupsList, removeEmptyGroupsList, moveSitesToGroup, batchDeleteSites, cleanTrackingParams, guessLabelFromUrl, insertKeyAtOriginalIndex, shouldClearDirtyAfterPush, parseBrowserBookmarksHtml, filterSitesByDormancy, computeRecentScore, rankSitesByClicks, matchSelfHostedIcon, isPrivateOrLocalHost, resolveParentIconOrigins, buildIconCandidates, resolveGroupLabel, guessGroupEn, resolveGroupEn, getPinyinInitials, matchSearchGroups, addSubgroupToMacro, deleteSubgroupFromMacro, mergeGroupIntoMacro, extractSubgroupToMacro };"
+    "module.exports = { scoreBookmark, normalExtra, safeEntry, readEntries, probeTarget, describeProbe, recentVisits, FUYU_DEFAULT_GROUPS, KNOWN_GROUP_META, PRESET_SITES, normaliseUrlForDedup, displayDomain, buildReorgPlan, reorderSiteByDrag, reorderGroupsList, removeEmptyGroupsList, moveSitesToGroup, batchDeleteSites, cleanTrackingParams, guessLabelFromUrl, insertKeyAtOriginalIndex, shouldClearDirtyAfterPush, parseBrowserBookmarksHtml, filterSitesByDormancy, computeRecentScore, rankSitesByClicks, matchSelfHostedIcon, isPrivateOrLocalHost, resolveParentIconOrigins, buildIconCandidates, resolveGroupLabel, guessGroupEn, resolveGroupEn, getPinyinInitials, matchSearchGroups, addSubgroupToMacro, deleteSubgroupFromMacro, mergeGroupIntoMacro, extractSubgroupToMacro };"
   ].join("\n");
 
   const sandbox = { module: { exports: {} }, URL };
@@ -291,8 +291,8 @@ test("v7 batch move, batch delete, quick menu, and scroll/perf invariants hold",
   assert.deepEqual(Array.from(del.trash, t => t.key), ["s1", "s3"]);
   assert.deepEqual(Array.from(del.groupOrder.local.items), ["s2"]);
 
-  // v10 markup & perf contract checks
-  assert.ok(appsHtml.includes('content="20261227-apps-v10"'), "apps.html should declare v10 UI meta tag");
+  // v11 markup & perf contract checks
+  assert.ok(appsHtml.includes('content="20261227-apps-v11"'), "apps.html should declare v11 UI meta tag");
   assert.ok(appsHtml.includes('id="cardQuickMenu"'), "apps.html should include floating quick menu");
   assert.ok(appsHtml.includes('id="batchActionBar"'), "apps.html should include batch action bar");
   assert.ok(appsHtml.includes('id="batchSelectBtnLabel"'), "batchSelectBtn should update dedicated span instead of wiping SVG icon");
@@ -699,4 +699,57 @@ test("v10 bug fixes and modernized group manager invariants hold", () => {
   ]) {
     assert.ok(appsHtml.includes(anchor), `apps.html v10 should include ${anchor}`);
   }
+});
+
+test("v11 search handles spacing, group paths, aliases, notes and short English keywords", () => {
+  const {scoreBookmark,matchSearchGroups}=bootPureFuyuHelpers();
+  const group={id:"ai",label:"AI",subgroups:[{id:"chat",label:"对话"}]};
+  const site={key:"demo",label:"ChatGPT",url:"https://chatgpt.com",groupId:"ai",subgroupId:"chat"};
+  const extra={note:"办公专用",links:[{label:"开发文档",url:"https://example.com/docs"}]};
+  for (const q of ["AI对话","AI 对话","chat gpt","AI ChatGPT","ＧＰＴ","对话","办公","文档","助理"]) {
+    assert.ok(scoreBookmark(q,site,group,group.subgroups[0],"助理",extra)>0,q);
+  }
+  for (const q of ["AI对话","AI 对话"]) {
+    assert.equal(matchSearchGroups([group],[site],q)[0]?.subgroupId,"chat");
+  }
+  const other={label:"邮箱",en:"Mail",id:"other"};
+  assert.equal(scoreBookmark("AI",{label:"邮箱",url:"https://mail.example.com"},other),0);
+  assert.equal(matchSearchGroups([other],[],"ai").length,0);
+  assert.equal(scoreBookmark("AI 博客",site,group),0);
+  assert.ok(scoreBookmark("ChatGPT",site,group)>scoreBookmark("ChatGPT",{label:"其他",url:site.url},group));
+});
+
+test("v11 local notes and entry links restrict protocols, size and credentials",()=>{
+  const {readEntries,normalExtra,safeEntry}=bootPureFuyuHelpers();
+  assert.equal(readEntries("Docs https://example.com/docs\n更多入口 https://example.com/x").length,2);
+  assert.equal(readEntries("未填地址"),null);
+  assert.equal(readEntries("x https://example.com/\n".repeat(13)),null);
+  for(const url of ["javascript:alert(1)","data:text/html,test","https://user:pass@example.com"]) assert.equal(safeEntry(url),"");
+  assert.equal(normalExtra({note:"a".repeat(500)}).note.length,240);
+  assert.equal(normalExtra({links:[{label:"unsafe",url:"file:///test"}]}).links.length,0);
+  assert.ok(appsHtml.match(/PRIVATE_STORAGE_KEYS = \[\s*TOOLS_KEY,/));
+});
+
+test("v11 manual check excludes local and sensitive URLs, differentiates failures",()=>{
+  const {probeTarget,describeProbe}=bootPureFuyuHelpers();
+  for(const url of ["http://example.com","https://localhost","https://10.0.0.1","https://[::1]","https://a.lan","https://example.com/logout","https://example.com/?secret=1","https://example.com/#token","https://example.com:9000"])assert.equal(probeTarget(url),"");
+  assert.equal(probeTarget("https://example.com/docs"),"https://example.com/docs");
+  assert.match(describeProbe(404),/疑似失效/);
+  assert.match(describeProbe(403),/登录/);
+  assert.match(describeProbe(503),/暂时异常/);
+  assert.match(describeProbe(200,true),/跳转/);
+  assert.equal(describeProbe(204),"可访问");
+});
+
+test("v11 recent visits sort by last visit, respect hidden sites and layout limit",()=>{
+  const {recentVisits,normaliseUrlForDedup}=bootPureFuyuHelpers();
+  const sites=["a","b","c"].map(key=>({key,url:"https://"+key+".example.com"}));
+  const stats=Object.fromEntries(sites.map((s,i)=>[normaliseUrlForDedup(s.url),{count:10-i,lastAt:i+1}]));
+  assert.deepEqual(Array.from(recentVisits(sites,stats,["c"],1),r=>r.site.key),["b"]);
+  assert.deepEqual(Array.from(recentVisits(sites,stats,[],3),r=>r.site.key),["c","b","a"]);
+});
+
+test("v11 exposes right-side folding and simple group controls",()=>{
+  for(const marker of ['addFoldControl(head, collapseBtn, ".shelf-meta"', 'addFoldControl(subHead, subCollapseBtn, ".subshelf-meta"', "simplifyGroupRow(row, g.label)", "simplifyGroupRow(subRow, sg.label, true)", "gm-extra", "batchScene", "checkSites", "editLayout"]) assert.ok(appsHtml.includes(marker),marker);
+  new vm.Script(extractInlineScript(appsHtml));
 });

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="fuyu-ui" content="20261227-apps-v10">
+<meta name="fuyu-ui" content="20261227-apps-v11">
 <meta name="theme-color" content="#f8ecd9">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -3237,6 +3237,121 @@ body.is-dragging-active .shelf.is-drop-target > .site-grid.is-empty-direct-grid 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none !important; scroll-behavior: auto !important; }
 }
+.bound {width:min(93%,1680px)}
+.sky .bound {min-height:128px;padding-block:18px;align-items:center}
+.sky h1 {font-size:clamp(30px,3vw,42px)}
+.toolbar .lookup {flex:1 1 420px;max-width:670px}
+.site-card .click-chip,.site-card .rank-badge,.shelf-chevron,.subshelf-chevron {display:none}
+.side-tree-row>.side-tree-chev,.side-tree-row>.side-tree-spacer {order:2}
+.side-tree-row>.side-tree-chev {width:30px;min-height:32px}
+.shelf-head,.subshelf-head {align-items:center;flex-wrap:wrap;gap:6px}
+.shelf-meta,.subshelf-meta {margin-left:auto;flex-wrap:wrap;justify-content:flex-end;flex-shrink:1}
+.fold-end,.gm-more,.gm-sub-toggle {display:inline-flex;align-items:center;justify-content:center;min-height:32px;min-width:34px;color:var(--ink);border-radius:7px;gap:6px;white-space:nowrap}
+.fold-end {background:var(--clear);border:1px solid var(--line);padding:0 10px}
+.fold-end:hover,.gm-more:hover,.gm-more[aria-expanded=true],.gm-sub-toggle:hover {background:var(--thin);color:var(--gold)}
+.fold-end::after,.gm-sub-toggle::after {content:"";width:6px;height:6px;border-right:1.5px solid;border-bottom:1.5px solid;transform:rotate(45deg) translate(-1px,-1px)}
+.fold-end[aria-expanded=true]::after,.gm-sub-toggle[aria-expanded=true]::after {transform:rotate(225deg) translate(-1px,-1px)}
+.gm-more {font-size:18px;letter-spacing:1px}
+#groupManageList {max-height:52vh;gap:0;padding:0}
+#reorgModal .group-manage-block:not(.is-row-dragging) {border:none;border-bottom:1px solid var(--line);border-radius:0;box-shadow:none;background:none}
+.group-manage-row,.group-sub-row {flex-wrap:wrap;gap:4px}
+.group-manage-row {padding:6px 2px}
+.group-manage-row .group-name-input,.group-sub-row input {flex:1 1 0;min-width:0;width:0;text-overflow:ellipsis}
+.gm-actions,.gm-extra {display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+.gm-extra {width:100%;padding:6px 4px 10px 30px;display:flex;flex-direction:column;align-items:stretch}
+.gm-extra input {min-width:0;flex:1;padding:6px;border:1px solid var(--line);border-radius:6px;color:var(--ink);background:var(--clear)}
+.gm-extra .group-row-btn {width:auto;opacity:1;padding:0 9px;background:var(--clear);border-color:var(--line);min-height:32px}
+.gm-extra .del {margin-left:auto;color:var(--danger,#a04c36)}
+.gm-extra label {display:flex;align-items:center;gap:8px;font-size:12px;color:var(--soft);margin-top:4px}
+.gm-extra[hidden],.gm-actions[hidden] {display:none}
+.gm-sub-toggle {padding:4px 8px;border:none;background:none}
+.group-count-pill {background:none}
+.group-sub-panel {padding-left:26px}
+.group-sub-row {padding:2px 0}
+.nav-menu {position:relative}
+.nav-menu>summary {display:flex;align-items:center;justify-content:center;list-style:none;cursor:pointer}
+.tool-ops output {order:-1;margin-right:8px}
+#groupManageList>.group-manage-block {flex-shrink:0}
+#groupManageList {scroll-padding-block:12px;overflow-y:auto;overflow-x:hidden}
+#reorgModal .modal-card {max-height:90dvh}
+.group-sub-row input {font-size:14px}
+.gm-extra .group-row-btn:disabled {opacity:.42}
+#reorgAdvancedDetails[open] summary span:last-child {font-size:0!important}
+#reorgAdvancedDetails[open] summary span:last-child::after {content:"收起 ⌃";font-size:12px}
+.site-name-row .pin-badge {flex-shrink:0}
+@media(max-width:760px){.toolbar .tool-ops output{margin-right:auto}.toolbar .tool-ops {gap:4px}.side-tree{display:none}}
+.nav-menu>summary::-webkit-details-marker {display:none}
+.nav-pop {position:absolute;z-index:15;right:0;top:calc(100% + 6px);padding:6px;width:166px;border-radius:12px;border:1px solid var(--line);background:var(--paper);box-shadow:0 12px 32px #251c1121;display:grid;gap:2px}
+.nav-pop .btn {border:0;justify-content:flex-start;white-space:nowrap;background:none}
+.nav-pop .btn:hover {background:var(--thin)}
+.hero-ops {gap:8px}
+@media(max-width:760px){
+  .sky .bound {min-height:auto;gap:8px;padding-block:12px}
+  .mast-sub,.overline,.shelf-en,.subshelf-en {display:none}
+  .toolbar .lookup {flex-basis:100%;max-width:100%}
+  .shelf-meta,.subshelf-meta {gap:2px}
+  .shelf-title,.subshelf-title {max-width:100%;overflow-wrap:anywhere}
+  .shelf-meta button,.subshelf-meta button {padding-inline:6px;min-height:36px}
+  .gm-extra {padding-left:4px}
+  .group-sub-panel {padding-inline:10px 0}
+  .group-row-grip {width:18px}
+  .group-count-pill {padding-inline:2px}
+  .gm-sub-toggle {padding-inline:4px}
+}
+.gm-extra {flex-basis:100%}
+.gm-extra input {width:auto}
+.nav-menu summary {min-height:36px}
+.tool-ops {flex-wrap:wrap}
+@media(max-width:760px){.tool-ops {width:100%;justify-content:flex-end;gap:6px}.tool-ops output{margin-right:auto}.toolbar{gap:6px}.tool-ops .btn {padding-inline:9px}}
+.frequent-head,.frequent-title {flex-wrap:wrap}
+.frequent-head>div:last-child {justify-content:flex-end;margin-left:auto}
+.frequent-head .btn {min-height:32px!important;font-size:12.5px;padding:0 10px}
+#toggleFreqBtn {margin-left:auto}
+#sceneStrip:not([hidden]) {display:flex;gap:8px;flex-wrap:wrap;margin:16px 0}
+#sceneStrip .btn,.tool-line .btn {font-size:13px;padding:5px 10px;min-height:32px}
+#toolsBody {display:grid;min-width:0;gap:10px}
+#toolsBody a {color:var(--ink);overflow-wrap:anywhere}
+#toolsHint {font-size:13px;line-height:1.6;color:var(--soft);margin:0 0 14px;overflow-wrap:anywhere}
+#toolsBody input:not([type=checkbox]),#toolsBody select,#entryLinks {border:1px solid var(--line);border-radius:8px;padding:9px;min-width:0;max-width:100%;background:var(--clear);color:var(--ink);font:inherit}
+#toolsBody select {max-width:60%}
+#toolsBody option {background:var(--paper)}
+#entryLinks {width:100%;resize:vertical;font-size:14px}
+.nav-entries summary {font-size:13px;color:var(--gold);cursor:pointer;margin-bottom:8px}
+.tool-line {align-items:center;display:flex;flex-wrap:wrap;gap:6px;padding:6px 0;border-bottom:1px solid var(--line);font-size:14px}
+.tool-line span {flex:1;overflow-wrap:anywhere}
+.scene-picks {display:grid;overflow:auto;max-height:34vh;gap:3px}
+.scene-picks label {display:flex;align-items:center;gap:8px;padding:7px 5px;font-size:14px;cursor:pointer}
+.scene-picks label:hover {background:var(--thin)}
+.scene-picks input {accent-color:var(--ink)}
+.site-note {color:var(--gold);margin-top:3px;display:block}
+.site-card:has(.other-entries) .site-card-link {padding-right:65px}
+.other-entries {position:absolute;right:8px;bottom:6px;border-radius:6px;background:var(--paper);border:1px solid var(--line);color:var(--ink);font-size:12px;padding:4px 6px;z-index:3}
+.site-card .site-name {letter-spacing:0}
+mark {color:var(--ink);background:color-mix(in srgb,var(--gilt) 36%,transparent);border-radius:3px}
+.search-group-chip.is-kbd-active::after {content:" ↵";font-weight:bold}
+.batch-bar {flex-wrap:wrap;max-width:95vw}
+@media(min-width:601px){.frequent-grid {grid-template-columns:repeat(auto-fit,minmax(min(204px,100%),1fr))}}
+@media(max-width:600px){.frequent-head>div:last-child {width:100%;gap:6px!important}.freq-mode-pill{margin-right:auto}.frequent-title small {display:none}.tool-line span{min-width:80px}.toolbar .tool-ops {flex-wrap:wrap}.batch-bar{max-height:42vh;overflow:auto}}
+@media(max-width:1120px){
+  .header-actions a:not(.sub-badge-pill),.header-divider {display:none}
+  header .bound {gap:10px;min-height:64px;height:auto;padding-block:9px}
+  .header-actions {gap:5px;flex-wrap:wrap;justify-content:flex-end}
+}
+@media(max-width:600px){
+  .header-actions .sync-pill,.header-actions .sub-badge-pill,.focus-toggle-btn {padding:0 6px;font-size:12px}
+  header .brand {gap:5px;font-size:21px}
+  .header-actions .theme-btn {padding:0 6px;min-width:30px}
+  .frequent-head {position:relative;gap:8px}
+  .frequent-title {min-height:32px;align-items:center}
+  #toggleFreqBtn {position:absolute;top:0;right:0}
+  .frequent-head>div:last-child {justify-content:flex-start}
+  .frequent-head .btn {padding-inline:6px!important;font-size:12px}
+  .freq-mode-pill button {padding-inline:5px}
+  #siteForm .modal-foot {position:sticky;bottom:0;background:var(--paper);padding-block:10px;z-index:1}
+  .modal-backdrop {padding:10px}
+  .modal-card {padding:16px}
+}
+@media(max-width:360px){header .bound {flex-wrap:wrap}.header-actions {margin:0}}
 </style>
 </head>
 <body>
@@ -3286,26 +3401,9 @@ body.is-dragging-active .shelf.is-drop-target > .site-grid.is-empty-direct-grid 
       <div class="mast">
         <div class="overline" lang="en">Personal Navigation</div>
         <h1>浮屿导航</h1>
-        <p class="mast-sub">书签与本地服务总览 · 敲 / 或 Ctrl+K 搜完回车直达 · 任意处 Ctrl+V 贴网址收藏 · 右键卡片快速归类</p>
+        <p class="mast-sub">按 / 搜索 · 粘贴网址收藏 · 右键快速归类</p>
       </div>
-      <div class="hero-ops">
-        <button type="button" class="btn btn-primary" id="addSiteBtn">
-          <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
-          <span>新增网站</span>
-        </button>
-        <button type="button" class="btn btn-ghost" id="batchSelectBtn" title="勾选多张卡片，批量移动到分组或清理">
-          <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="14" rx="2"/><path d="m9 12 2 2 4-4"/></svg>
-          <span id="batchSelectBtnLabel">多选整理</span>
-        </button>
-        <button type="button" class="btn btn-ghost" id="reorgBtn" title="新建、重命名、排序或清理分组">
-          <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h10M4 18h6"/><path d="m16 14 2 2 4-4"/></svg>
-          <span>管理分组</span>
-        </button>
-        <button type="button" class="btn btn-ghost" id="trashBtn" title="查看回收站">
-          <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></svg>
-          <span id="trashBtnLabel">回收站</span>
-        </button>
-      </div>
+
     </div>
   </section>
 
@@ -3313,7 +3411,7 @@ body.is-dragging-active .shelf.is-drop-target > .site-grid.is-empty-direct-grid 
     <div class="bound toolbar">
       <label class="lookup">
         <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.8"/><path d="m15.6 15.6 5.4 5.4"/></svg>
-        <input type="search" id="searchInput" autocomplete="off" enterkeyhint="search" aria-label="搜索网站名称、别名、域名或分类" placeholder="搜索网站、别名、域名或分类（回车直达）">
+        <input type="search" id="searchInput" autocomplete="off" enterkeyhint="search" aria-label="搜索网站名称、别名、域名或分类" placeholder="搜索网站、分组、域名或备注">
         <button type="button" class="lookup-clear" id="searchClear" aria-label="清除搜索" hidden>×</button>
         <kbd id="searchKbd">/</kbd>
       </label>
@@ -3323,6 +3421,29 @@ body.is-dragging-active .shelf.is-drop-target > .site-grid.is-empty-direct-grid 
       <div class="tabs-scroll" id="categoryTabs" role="group" aria-label="分类筛选"></div>
 
       <div class="tool-ops">
+        <button type="button" class="btn btn-primary" id="addSiteBtn">
+          <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+          <span>新增网站</span>
+        </button>
+        <details class="nav-menu" id="manageMenu">
+          <summary class="btn btn-ghost">管理 ▾</summary>
+          <div class="nav-pop">
+        <button type="button" class="btn btn-ghost" id="reorgBtn" title="新建、重命名、排序或清理分组">
+          <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h10M4 18h6"/><path d="m16 14 2 2 4-4"/></svg>
+          <span>管理分组</span>
+        </button>
+        <button type="button" class="btn btn-ghost" id="batchSelectBtn" title="勾选多张卡片，批量移动到分组或清理">
+          <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="14" rx="2"/><path d="m9 12 2 2 4-4"/></svg>
+          <span id="batchSelectBtnLabel">多选整理</span>
+        </button>
+        <button type="button" class="btn btn-ghost" id="trashBtn" title="查看回收站">
+          <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></svg>
+          <span id="trashBtnLabel">回收站</span>
+        </button>
+            <button type="button" class="btn btn-ghost" id="manageScenes">场景组合</button>
+            <button type="button" class="btn btn-ghost" id="checkSites">检查书签</button>
+          </div>
+        </details>
         <output class="count-badge" id="siteCount" aria-live="polite"></output>
       </div>
     </div>
@@ -3343,10 +3464,11 @@ body.is-dragging-active .shelf.is-drop-target > .site-grid.is-empty-direct-grid 
         </div>
       </div>
 
-      <section class="frequent-section" id="frequentSection" aria-label="最常访问前五">
+      <div id="sceneStrip" hidden></div>
+      <section class="frequent-section" id="frequentSection" aria-label="常用和最近访问">
         <div class="frequent-head">
           <div class="frequent-title">
-            <span>最常访问</span>
+            <span id="freqTitle">最常访问</span>
             <span class="top-tag">TOP 5</span>
             <small id="frequentMeta"></small>
           </div>
@@ -3354,7 +3476,9 @@ body.is-dragging-active .shelf.is-drop-target > .site-grid.is-empty-direct-grid 
             <div class="freq-mode-pill" role="group" aria-label="最常访问排序方式">
               <button type="button" id="freqModeTotalBtn" aria-pressed="true">总次数</button>
               <button type="button" id="freqModeRecentBtn" aria-pressed="false">近期常用</button>
+              <button type="button" id="freqLast" aria-pressed="false">最近访问</button>
             </div>
+            <button type="button" class="btn btn-ghost" id="editLayout">布局</button>
             <button type="button" class="btn btn-ghost" id="openRankFromFreq" style="min-height:30px;padding:0 10px;font-size:12.5px;">完整排行</button>
             <button type="button" class="btn btn-ghost" id="toggleFreqBtn" style="min-height:30px;padding:0 10px;font-size:12.5px;">收起</button>
           </div>
@@ -3437,6 +3561,17 @@ body.is-dragging-active .shelf.is-drop-target > .site-grid.is-empty-direct-grid 
         <label for="siteAliasInput">搜索别名 / 关键词（可选，仅存本机，逗号分隔）</label>
         <input type="text" id="siteAliasInput" maxlength="120" placeholder="例如：blbl, b站, 路由器">
       </div>
+      <details class="nav-entries" id="entryDetails">
+        <summary>备注与其他入口（仅本机）</summary>
+        <div class="field">
+          <label for="entryNote">备注</label>
+          <input id="entryNote" maxlength="240" placeholder="记录用途或账号区别，请勿填写密码">
+        </div>
+        <div class="field">
+          <label for="entryLinks">其他入口 · 每行一个，名称与网址之间加空格，最多 12 个</label>
+          <textarea id="entryLinks" rows="3" placeholder="文档 https://example.com/docs"></textarea>
+        </div>
+      </details>
       <div class="field">
         <label for="siteIconInput">自定义图标地址（可选，留空自动匹配）</label>
         <input type="url" id="siteIconInput" maxlength="2048" placeholder="https://icons.o-ous.com/icons/...">
@@ -3522,6 +3657,14 @@ body.is-dragging-active .shelf.is-drop-target > .site-grid.is-empty-direct-grid 
   </div>
 </div>
 
+<div class="modal-backdrop" id="toolsModal" hidden>
+  <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="toolsTitle">
+    <div class="modal-head"><h3 id="toolsTitle"></h3><button type="button" class="modal-close" data-close-modal id="toolsClose" aria-label="关闭">×</button></div>
+    <p id="toolsHint"></p>
+    <div id="toolsBody"></div>
+  </div>
+</div>
+
 <!-- 云端同步与通行密钥弹窗 -->
 <div class="modal-backdrop" id="syncModal" hidden>
   <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="syncModalTitle">
@@ -3602,6 +3745,8 @@ body.is-dragging-active .shelf.is-drop-target > .site-grid.is-empty-direct-grid 
   <span class="batch-bar-count" id="batchSelectedCount">已选 0 项</span>
   <button type="button" class="btn btn-ghost" id="batchSelectAllBtn">全选当前</button>
   <button type="button" class="btn btn-primary" id="batchMoveBtn" disabled>移动到分组 ▾</button>
+  <button type="button" class="btn btn-ghost" id="batchScene" disabled>存为场景</button>
+  <button type="button" class="btn btn-ghost" id="batchCheck" disabled>检查</button>
   <button type="button" class="btn btn-danger" id="batchDeleteBtn" disabled>移入回收站</button>
   <button type="button" class="btn btn-ghost" id="batchExitBtn">完成</button>
 </div>
@@ -3664,7 +3809,9 @@ body.is-dragging-active .shelf.is-drop-target > .site-grid.is-empty-direct-grid 
   const FOCUS_MODE_KEY = "fuyu-apps-focus-mode-v1";
   const PRIVACY_ICON_KEY = "fuyu-apps-no-third-party-icons-v1";
   const TRASH_LOCAL_ICON_OVERRIDES_KEY = "fuyu-apps-trash-icon-overrides-v1";
+  const TOOLS_KEY = "fuyu-nav-local-tools-v1";
   const PRIVATE_STORAGE_KEYS = [
+    TOOLS_KEY,
     CUSTOM_SITES_STORAGE_KEY,
     GROUPS_STORAGE_KEY,
     GROUP_ORDER_STORAGE_KEY,
@@ -4174,6 +4321,7 @@ body.is-dragging-active .shelf.is-drop-target > .site-grid.is-empty-direct-grid 
   const iconResolutionCache = new Map();
   let clickStats = {};
   let siteAliases = {};
+  let extras=Object.create(null), scenes=[], displayLimit=5;
   let collapsedGroups = new Set();
   let collapsedSubgroups = new Set();
   let expandedSidebarGroups = new Set();
@@ -4760,19 +4908,130 @@ body.is-dragging-active .shelf.is-drop-target > .site-grid.is-empty-direct-grid 
     return out;
   }
 
+
+  function safeEntry(raw) {
+    try {
+      const u = new URL(raw);
+      return /^https?:$/.test(u.protocol) && !u.username && !u.password ? u.href : "";
+    } catch { return ""; }
+  }
+
+  function normalExtra(raw) {
+    const note = typeof raw?.note === "string" ? raw.note.trim().slice(0,240) : "";
+    const links = [];
+    for (const row of Array.isArray(raw?.links) ? raw.links.slice(0,12) : []) {
+      const url = typeof row?.url === "string" && row.url.length <= 2048 ? safeEntry(row.url) : "";
+      const label = typeof row?.label === "string" ? row.label.trim().slice(0,30) : "";
+      if (url && label) links.push({label,url});
+    }
+    return { note, links };
+  }
+
+  function readEntries(text) {
+    const rows = text.split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
+    const links = rows.map(line => {
+      const pair = line.match(/^(.{1,30}?)\s+(https?:\/\/\S+)$/i);
+      return pair ? {label:pair[1],url:pair[2]} : null;
+    });
+    const valid = normalExtra({ links }).links;
+    return valid.length === rows.length ? valid : null;
+  }
+
+  function recentVisits(sites, stats, hidden, limit) {
+    return rankSitesByClicks(sites, stats, 0, {hiddenKeys:hidden})
+      .filter(row=>row.lastAt>0).sort((a,b)=>b.lastAt-a.lastAt).slice(0,limit);
+  }
+
+  function probeTarget(raw) {
+    const safe = safeEntry(raw);
+    if (!safe) return "";
+    const u = new URL(safe);
+    if (u.protocol !== "https:" || u.port || u.search || u.hash || isPrivateOrLocalHost(u.hostname) ||
+        !u.hostname.includes(".") || /(^[0-9.]+$|:|\.internal$|\.home$|\.localhost$)/i.test(u.hostname) ||
+        /(?:logout|signout|unsubscribe|delete|token|invite|reset|auth|session|callback)/i.test(u.pathname)) return "";
+    return u.href;
+  }
+
+  function describeProbe(status, redirected = false) {
+    if (redirected) return "有跳转，需确认";
+    if (status === 404 || status === 410) return "疑似失效 · " + status;
+    if (status === 401 || status === 403) return "需登录或受限 · " + status;
+    if (status >= 200 && status < 300) return "可访问";
+    if (status >= 500) return "服务暂时异常 · " + status;
+    return "无法判定 · " + status;
+  }
+
+  function normalSearch(v) {
+    return String(v || "").normalize("NFKC").toLowerCase().replace(/\s+/gu, "");
+  }
+
+  function oneTypo(a,b) {
+    if (!/^[a-z0-9]{5,40}$/.test(a) || Math.abs(a.length-b.length)>1) return false;
+    let i=0;
+    while(i<a.length && a[i]===b[i]) i++;
+    if (a.length!==b.length) return a.length>b.length ? a.slice(i+1)===b.slice(i) : a.slice(i)===b.slice(i+1);
+    return a.slice(i+1)===b.slice(i+1) || (a[i]===b[i+1] && b[i]===a[i+1] && a.slice(i+2)===b.slice(i+2));
+  }
+
+  function scoreBookmark(q, site, group, sub, alias, extra) {
+    const full = normalSearch(q);
+    if (!full) return 0;
+    const name = normalSearch(site.label);
+    const path = normalSearch(group.label + (sub?.label || ""));
+    if (name === full) return 140;
+    if (path === full || normalSearch(sub?.label) === full || normalSearch(group.label) === full) return 128;
+    if (name.includes(full) && (!/^[a-z]{1,2}$/.test(full) || name.startsWith(full) || name.split(/[^a-z0-9]+/).includes(full))) return name.startsWith(full) ? 122 : 116;
+    const fields = [site.label,alias,group.label,sub?.label,resolveGroupEn(group),sub?.en,
+      getPinyinInitials(group.label), getPinyinInitials(sub?.label || ""),site.url,extra?.note,
+      ...(extra?.links || []).flatMap(x => [x.label,x.url])].map(normalSearch);
+    function score(part) {
+      let best = 0;
+      for (const [i, field] of fields.entries()) {
+        if (!field.includes(part)) continue;
+        if (/^[a-z]{1,2}$/.test(part) && !field.startsWith(part) &&
+            !field.split(/[^a-z0-9]+/).includes(part)) continue;
+        best = Math.max(best, (i < 2 ? 100 : i < 8 ? 80 : 60) + (field === part ? 10 : field.startsWith(part) ? 5 : 0));
+      }
+      return best;
+    }
+    const scores = String(q).normalize("NFKC").toLowerCase().trim().split(/\s+/u).map(score);
+    return Math.max(oneTypo(full,name) ? 35 : 0, score(full), scores.every(Boolean) ? scores.reduce((a,b)=>a+b,0) / scores.length : 0);
+  }
+
+  function markQuery(el, q) {
+    const value = el.textContent;
+    const parts = [normalSearch(q), ...q.trim().toLowerCase().split(/\s+/u)].filter(Boolean);
+    if (!value || !parts.length) return;
+    const pattern = parts.map(part => part.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|");
+    const ranges = new RegExp(pattern, "igu");
+    let start = 0;
+    const fragment = document.createDocumentFragment();
+    for (const match of value.matchAll(ranges)) {
+      const highlight = document.createElement("mark");
+      highlight.textContent = match[0];
+      fragment.append(value.slice(start, match.index), highlight);
+      start = match.index + match[0].length;
+    }
+    if (start) {
+      fragment.append(value.slice(start));
+      el.replaceChildren(fragment);
+    }
+  }
+
   function matchSearchGroups(groupsList, sitesList, rawQuery) {
-    const q = String(rawQuery || "").trim().toLowerCase();
+    const q = normalSearch(rawQuery);
     if (!q || !Array.isArray(groupsList)) return [];
     const safeSites = Array.isArray(sitesList)
       ? sitesList.filter(s => s && !isFolderSite(s) && !String(s.groupId || "").startsWith("folder_"))
       : [];
 
     const scoreText = (label, en = "") => {
-      const l = String(label || "").toLowerCase();
-      const e = String(en || "").toLowerCase();
+      const l = normalSearch(label);
+      const e = normalSearch(en);
       const py = getPinyinInitials(label);
       if (l === q || e === q) return 100;
       if (l.startsWith(q) || e.startsWith(q) || (py && py.startsWith(q))) return 80;
+      if (/^[a-z]{1,2}$/.test(q)) return 0;
       if (l.includes(q) || e.includes(q) || (py && py.includes(q))) return 60;
       return 0;
     };
@@ -5039,7 +5298,7 @@ body.is-dragging-active .shelf.is-drop-target > .site-grid.is-empty-direct-grid 
     return clickStats[id] || { count: 0, lastAt: 0 };
   }
 
-  function recordSiteClick(site) {
+  function recordSiteClick(site, deferRender = false) {
     if (!site || !site.url || isFolderSite(site)) return;
     const id = normaliseUrlForDedup(site.url);
     const prev = clickStats[id] || { count: 0, lastAt: 0 };
@@ -5050,6 +5309,7 @@ body.is-dragging-active .shelf.is-drop-target > .site-grid.is-empty-direct-grid 
       label: site.label,
       url: site.url
     };
+    if (deferRender) return;
     saveClickStats();
     renderFrequentSection();
     const totalClicks = Object.values(clickStats).reduce((sum, r) => sum + (Number(r?.count) || 0), 0);
@@ -5179,7 +5439,9 @@ body.is-dragging-active .shelf.is-drop-target > .site-grid.is-empty-direct-grid 
     }
     clickStats = loadClickStats();
     freqCollapsed = readJsonStorage(FREQ_COLLAPSED_KEY, false) === true;
-    freqMode = readJsonStorage(FREQ_MODE_KEY, "total") === "recent" ? "recent" : "total";
+    loadLocalTools();
+    const savedMode = readJsonStorage(FREQ_MODE_KEY,"total");
+    freqMode = ["recent","last"].includes(savedMode) ? savedMode : "total";
     noThirdPartyIcons = readJsonStorage(PRIVACY_ICON_KEY, false) === true;
     const rawAliases = readJsonStorage(ALIASES_STORAGE_KEY, {});
     siteAliases = rawAliases && typeof rawAliases === "object" && !Array.isArray(rawAliases) ? rawAliases : {};
@@ -6005,8 +6267,24 @@ body.is-dragging-active .shelf.is-drop-target > .site-grid.is-empty-direct-grid 
     domEl.textContent = isFolder ? "点击展开文件夹" : displayDomain(site.url);
 
     info.append(nameRow, domEl);
+    const extra = extras[site.key];
+    link.title = [site.label, extra?.note, clickRec.count ? "已访问 " + clickRec.count + " 次" : ""].filter(Boolean).join("\n");
+    if (extra?.note && !compact) {
+      const note=document.createElement("span");
+      note.className="site-domain site-note";
+      note.textContent=extra.note;
+      info.append(note);
+    }
+    if (!compact && searchQuery.trim()) {
+      [nameEl, ...info.querySelectorAll(".site-domain")].forEach(el=>markQuery(el,searchQuery));
+    }
     link.append(iconWrap, info);
     card.appendChild(link);
+    if (extra?.links?.length && !selectMode) {
+      const entry=toolButton("入口 "+extra.links.length,()=>showEntries(site),site.label+"的其他入口");
+      entry.className="other-entries";
+      card.append(entry);
+    }
 
     if (selectable) {
       const checkEl = document.createElement("span");
@@ -6498,7 +6776,251 @@ body.is-dragging-active .shelf.is-drop-target > .site-grid.is-empty-direct-grid 
     wrap.appendChild(rankBtn);
   }
 
+
+  const navById = id => document.getElementById(id);
+
+  function loadLocalTools() {
+    const saved = readJsonStorage(TOOLS_KEY, {});
+    extras = Object.create(null);
+    for (const [key,v] of Object.entries(saved?.extras || {})) extras[key] = normalExtra(v);
+    scenes = (Array.isArray(saved?.scenes) ? saved.scenes : []).filter(s =>
+      typeof s?.name === "string" && Array.isArray(s.keys)).map(s =>
+      ({name:s.name.slice(0,36),keys:[...new Set(s.keys.filter(k=>typeof k==="string"))].slice(0,MAX_SITES_TOTAL)}));
+    displayLimit = [3,4,5,6,8,10,12].includes(saved?.limit) ? saved.limit : 5;
+  }
+
+  function saveLocalTools() {
+    const ok = writeJsonStorage(TOOLS_KEY, {extras, scenes, limit:displayLimit});
+    if (!ok) showToast("浏览器存储空间不足，本机偏好未保存");
+    return ok;
+  }
+
+  function toolButton(label, action, title=label) {
+    const b = document.createElement("button");
+    b.type="button";
+    b.className="btn btn-ghost";
+    b.textContent=label;
+    b.title=title;
+    if (title!==label) b.setAttribute("aria-label",title);
+    b.addEventListener("click", action);
+    return b;
+  }
+
+  function setupPanel(title, description) {
+    const panel=navById("toolsBody");
+    panel.replaceChildren();
+    navById("toolsTitle").textContent=title;
+    navById("toolsHint").textContent=description;
+    openModal("toolsModal");
+    navById("toolsClose").focus();
+    return panel;
+  }
+
+  function toolRow(name,...items) {
+    const row=document.createElement("div");
+    row.className="tool-line";
+    const label=document.createElement("span");
+    label.textContent=name;
+    row.append(label,...items);
+    return row;
+  }
+
+  function openLayout() {
+    const panel=setupPanel("常用区布局","固定网站优先，其余位置由访问记录补齐。最近访问仅按时间排列。设置保存在本机。");
+    const select=document.createElement("select");
+    select.setAttribute("aria-label","显示数量");
+    for (const n of [3,4,5,6,8,10,12]) select.add(new Option(n+" 个",n,false,n===displayLimit));
+    select.onchange=()=>{displayLimit=Number(select.value);saveLocalTools();renderFrequentSection();};
+    panel.append(toolRow("显示数量",select));
+    const pins=pinnedTopKeys.map(key=>customSites.find(s=>s.key===key)).filter(Boolean);
+    const change=()=>{
+      pinnedTopKeys=pins.map(s=>s.key);
+      writeJsonStorage(PINNED_TOP_KEY,pinnedTopKeys);
+      writeJsonStorage(HIDDEN_TOP_KEY,[...hiddenTopKeys]);
+      renderFrequentSection();
+      openLayout();
+    };
+    pins.forEach((site,i)=>{
+      const shift=d=>{const moved=pins.splice(i,1)[0];pins.splice(i+d,0,moved);change();};
+      const up=toolButton("↑",()=>shift(-1),"上移 "+site.label);
+      const down=toolButton("↓",()=>shift(1),"下移 "+site.label);
+      up.disabled=i===0;
+      down.disabled=i===pins.length-1;
+      panel.append(toolRow(site.label,up,down,toolButton("取消固定",()=>{pins.splice(i,1);change();})));
+    });
+    const picker=document.createElement("select");
+    picker.setAttribute("aria-label","选择要固定的网站");
+    picker.add(new Option("选择网站…",""));
+    for (const s of customSites) {
+      if (!isFolderSite(s) && !pins.includes(s)) picker.add(new Option(s.label,s.key));
+    }
+    panel.append(toolRow("固定网站",picker,toolButton("添加",()=>{
+      const site=customSites.find(s=>s.key===picker.value);
+      if (!site) return;
+      if (pins.length>=12) return showToast("最多固定 12 个网站");
+      pins.push(site);
+      hiddenTopKeys.delete(site.key);
+      if (pins.length>displayLimit) displayLimit=[3,4,5,6,8,10,12].find(n=>n>=pins.length);
+      saveLocalTools();change();
+    })));
+    for (const site of customSites.filter(s=>hiddenTopKeys.has(s.key))) {
+      panel.append(toolRow(site.label,toolButton("恢复显示",()=>{hiddenTopKeys.delete(site.key);change();})));
+    }
+  }
+
+  function sceneSites(scene) {
+    return scene.keys.map(key=>customSites.find(s=>s.key===key && !isFolderSite(s) && safeEntry(s.url))).filter(Boolean);
+  }
+
+  function renderScenes() {
+    const strip=navById("sceneStrip");
+    strip.replaceChildren();
+    strip.hidden=!scenes.length || !!searchQuery.trim() || activeTab!=="all";
+    if (strip.hidden) return;
+    for (const scene of scenes) {
+      const sites=sceneSites(scene);
+      if (sites.length) strip.append(toolButton(scene.name+" · "+sites.length,()=>openAllSitesInGroup({label:scene.name},sites),scene.name+" · "+sites.map(s=>s.label).join("、")));
+    }
+    strip.append(toolButton("管理场景",()=>openScenes()));
+  }
+
+  function openScenes(existing=null, initial=[]) {
+    const panel=setupPanel("场景组合","跨分组选择网站，保存后可在首页一起打开。只保存在本机，删除组合会保留书签。");
+    for(const scene of scenes){
+      const launch=toolButton("打开",()=>openAllSitesInGroup({label:scene.name},sceneSites(scene)));
+      launch.disabled=!sceneSites(scene).length;
+      panel.append(toolRow(scene.name+" · "+sceneSites(scene).length,launch,
+        toolButton("编辑",()=>openScenes(scene)),toolButton("删除",()=>{
+          if (!confirm("删除场景「"+scene.name+"」？原书签会保留。")) return;
+          scenes=scenes.filter(s=>s!==scene);
+          saveLocalTools();renderScenes();openScenes();
+        })));
+    }
+    const name=document.createElement("input");
+    name.placeholder="例如：日常办公";
+    name.maxLength=36;
+    name.value=existing?.name || "";
+    name.setAttribute("aria-label","场景名称");
+    const filter=document.createElement("input");
+    filter.placeholder="按名称或分组筛选";
+    filter.setAttribute("aria-label","筛选网站");
+    const list=document.createElement("div");
+    list.className="scene-picks";
+    const selected=new Set(existing?.keys || initial);
+    const apply=toolButton("保存",()=>{
+      const title=name.value.trim();
+      const keys=[...selected].filter(k=>customSites.some(s=>s.key===k&&!isFolderSite(s)));
+      if(!title||!keys.length) return showToast("填写场景名并至少选一个网站");
+      if(scenes.some(s=>s!==existing&&s.name===title)) return showToast("场景名已存在");
+      if(existing) Object.assign(existing,{name:title,keys});
+      else scenes.push({name:title,keys});
+      const saved=saveLocalTools();
+      closeAllModals();
+      if(selectMode) toggleSelectMode(false);
+      renderScenes();
+      if(saved) showToast("已保存场景「"+title+"」");
+    });
+    const refresh=()=>{
+      list.replaceChildren();
+      for (const site of customSites) {
+        if (isFolderSite(site)) continue;
+        const g=groups.find(g=>g.id===site.groupId);
+        const label=(g?.label || "其他")+" / "+site.label;
+        if (!normalSearch(label+site.url).includes(normalSearch(filter.value))) continue;
+        const input=document.createElement("input");
+        input.type="checkbox";input.checked=selected.has(site.key);
+        input.onchange=()=>{if(input.checked)selected.add(site.key);else selected.delete(site.key);apply.textContent="保存 ("+selected.size+")";};
+        const el=document.createElement("label");
+        el.append(input,label);
+        list.append(el);
+      }
+      apply.textContent="保存 ("+selected.size+")";
+    };
+    filter.oninput=refresh;
+    refresh();
+    panel.append(toolRow(existing?"编辑场景":"新建场景",name),filter,list,apply);
+    if(existing) panel.append(toolButton("改为新建",()=>openScenes()));
+  }
+
+  function showEntries(site) {
+    const panel=setupPanel(site.label,extras[site.key]?.note || "选择要打开的入口");
+    for (const row of [{label:"主页",url:site.url},...(extras[site.key]?.links || [])]) {
+      if (!safeEntry(row.url)) continue;
+      const a=document.createElement("a");
+      a.href=row.url;
+      a.target="_blank";
+      a.rel="noopener noreferrer";
+      a.textContent=row.label+" · "+displayDomain(row.url);
+      a.title=row.url;
+      a.className="btn btn-ghost";
+      a.onclick=()=>recordSiteClick(site);
+      panel.append(a);
+    }
+    panel.append(toolButton("编辑入口",()=>{closeAllModals();openSiteModal(site);}));
+  }
+
+  let activeCheck=null;
+  function openChecker(selected=null) {
+    const panel=setupPanel("检查书签","手动向目标网站发送不带登录信息的 HEAD 请求。跳过本地地址、非 HTTPS、参数链接等。跨站限制可能导致无法判断，结果仅供复核，绝不自动删除。");
+    const sites=customSites.filter(s=>!isFolderSite(s)&&(!selected||selected.has(s.key)));
+    const results=document.createElement("div");
+    const progress=document.createElement("output");
+    progress.setAttribute("aria-live","polite");
+    const start=toolButton("开始检查",async()=>{
+      const controller=new AbortController();
+      activeCheck=controller;
+      start.disabled=true;
+      stop.disabled=false;
+      results.replaceChildren();
+      let done=0, cursor=0;
+      const next=async()=>{
+        while(cursor<sites.length&&!controller.signal.aborted) {
+          const site=sites[cursor++];
+          const url=probeTarget(site.url);
+          let status="已跳过";
+          if(url) {
+            const timeout=AbortSignal.timeout(6500);
+            const options={method:"HEAD",credentials:"omit",cache:"no-store",referrerPolicy:"no-referrer",redirect:"manual",signal:AbortSignal.any([controller.signal,timeout])};
+            try {
+              const res=await fetch(url,options);
+              status=describeProbe(res.status,res.type==="opaqueredirect");
+            } catch {
+              if (controller.signal.aborted) break;
+              if(timeout.aborted) status="连接超时";
+              else {
+                try {
+                  await fetch(url,{...options,mode:"no-cors"});
+                  status="有响应，状态不可读";
+                } catch {
+                  status=timeout.aborted?"连接超时":"网络异常或浏览器限制";
+                }
+              }
+            }
+          }
+          if(controller.signal.aborted) break;
+          const row=toolRow(site.label+" · "+status);
+          if(safeEntry(site.url)) {
+            const a=document.createElement("a");
+            a.href=site.url;a.target="_blank";a.rel="noopener noreferrer";a.textContent="查看";
+            row.append(a);
+          }
+          results.append(row);
+          progress.textContent=String(++done)+" / "+sites.length;
+        }
+      };
+      await Promise.all([next(),next(),next()]);
+      if (activeCheck!==controller) return;
+      activeCheck=null;
+      progress.textContent=(controller.signal.aborted?"已停止 ":"已完成 ")+done+" / "+sites.length;
+      start.disabled=false;stop.disabled=true;
+    });
+    const stop=toolButton("停止",()=>activeCheck?.abort());
+    stop.disabled=true;
+    panel.append(toolRow(sites.length+" 个书签",start,stop),progress,results);
+  }
+
   function renderFrequentSection() {
+    renderScenes();
     const section = document.getElementById("frequentSection");
     const grid = document.getElementById("frequentGrid");
     const emptyEl = document.getElementById("frequentEmpty");
@@ -6507,7 +7029,10 @@ body.is-dragging-active .shelf.is-drop-target > .site-grid.is-empty-direct-grid 
     const totalBtn = document.getElementById("freqModeTotalBtn");
     const recentBtn = document.getElementById("freqModeRecentBtn");
 
-    if (totalBtn) totalBtn.setAttribute("aria-pressed", String(freqMode !== "recent"));
+    if (totalBtn) totalBtn.setAttribute("aria-pressed", String(freqMode === "total"));
+    navById("freqLast").setAttribute("aria-pressed", String(freqMode === "last"));
+    navById("freqTitle").textContent=freqMode==="last"?"最近访问":"最常访问";
+    section.querySelector(".top-tag").textContent="TOP "+displayLimit;
     if (recentBtn) recentBtn.setAttribute("aria-pressed", String(freqMode === "recent"));
 
     if (activeTab === "rank" || searchQuery.trim()) {
@@ -6517,13 +7042,16 @@ body.is-dragging-active .shelf.is-drop-target > .site-grid.is-empty-direct-grid 
 
     section.hidden = false;
     const allRanked = getRankedSites(0, { respectPinsAndHide: true });
-    const topFive = allRanked.slice(0, 5);
+    const topFive = freqMode==="last" ? recentVisits(customSites,clickStats,hiddenTopKeys,displayLimit) : allRanked.slice(0, displayLimit);
+    emptyEl.textContent=freqMode==="last"?"在这里打开过的网站会按时间显示。":"还没有访问记录，可以点「布局」固定常用网站。";
     const totalClicks = allRanked.reduce((s, r) => s + r.count, 0);
     const modeLabel = freqMode === "recent" ? "按近期常用权重排序" : "按点击次数降序";
 
     meta.textContent = topFive.length > 0
       ? `${modeLabel} · 累计 ${totalClicks} 次`
       : modeLabel;
+    if(freqMode==="last") meta.textContent="按上次打开时间排列";
+    toggleBtn.setAttribute("aria-expanded",String(!freqCollapsed));
     toggleBtn.textContent = freqCollapsed ? "展开" : "收起";
 
     if (freqCollapsed) {
@@ -6737,6 +7265,7 @@ body.is-dragging-active .shelf.is-drop-target > .site-grid.is-empty-direct-grid 
         ? `<span class="search-group-parent">${escapeHtml(m.parentLabel)} /</span><span>${escapeHtml(m.label)}</span><span class="search-group-count">${m.count}</span>`
         : `<span>${escapeHtml(m.label)}</span><span class="search-group-count">${m.count}</span>`;
       btn.addEventListener("click", () => jumpToGroup(m.groupId, m.subgroupId));
+      btn.querySelectorAll("span:not(.search-group-count)").forEach(el=>markQuery(el,q));
       bar.appendChild(btn);
     });
     return matches;
@@ -6832,17 +7361,31 @@ body.is-dragging-active .shelf.is-drop-target > .site-grid.is-empty-direct-grid 
     if (urls.length > 4 && !confirm(`确定一次性打开「${groupObj.label}」中的 ${urls.length} 个标签页吗？`)) {
       return;
     }
-    let blocked = 0;
     for (const s of urls) {
-      const w = window.open(s.url, "_blank", "noopener,noreferrer");
-      if (w) recordSiteClick(s);
-      else blocked += 1;
+      if (!safeEntry(s.url)) continue;
+      window.open(s.url, "_blank", "noopener,noreferrer");
+      recordSiteClick(s,true);
     }
-    if (blocked > 0) {
-      showToast(`已尝试打开 ${urls.length} 个标签页，其中 ${blocked} 个被浏览器拦截，请允许本站弹出窗口`);
-    } else {
-      showToast(`已打开「${groupObj.label}」全部 ${urls.length} 个标签页`);
-    }
+    saveClickStats();
+    renderFrequentSection();
+    showToast("已请求打开 "+urls.length+" 个网页，若有缺少请检查浏览器弹窗设置");
+  }
+
+  function addFoldControl(head, source, target, label) {
+    if (!source) return;
+    const end = document.createElement("button");
+    end.type = "button";
+    end.className = "fold-end";
+    const update = () => {
+      const expanded = source.getAttribute("aria-expanded") === "true";
+      end.setAttribute("aria-expanded", String(expanded));
+      end.textContent = expanded ? "收起" : "展开";
+      end.setAttribute("aria-label", end.textContent + label);
+    };
+    end.addEventListener("click", () => source.click());
+    head.querySelector(target).append(end);
+    update();
+    new MutationObserver(update).observe(source, { attributes: true, attributeFilter: ["aria-expanded"] });
   }
 
   function renderSections() {
@@ -6873,40 +7416,25 @@ body.is-dragging-active .shelf.is-drop-target > .site-grid.is-empty-direct-grid 
       gridEl.appendChild(createSiteCard(site, { showClicks: true, kbdIndex }));
     };
 
-    for (const g of groups) {
+
+    const scores = new Map();
+    const rows = groups.map(g => {
+      const sites = orderedSitesInGroup(g.id);
+      if (!q) return { g, sites, best: 0 };
+      const subs = new Map((g.subgroups || []).map(sub => [sub.id, sub]));
+      for (const site of sites) {
+        scores.set(site.key, scoreBookmark(q, site, g, subs.get(site.subgroupId), siteAliases[site.key], extras[site.key]));
+      }
+      const ranked = sites.filter(s => scores.get(s.key) > 0).sort((a,b) => scores.get(b.key) - scores.get(a.key));
+      return { g, sites: ranked, best: scores.get(ranked[0]?.key) || 0 };
+    });
+    if (q) rows.sort((a,b) => b.best - a.best);
+    for (const { g, sites } of rows) {
       if (!q && activeTab !== "all" && g.id !== activeTab) continue;
       const subs = Array.isArray(g.subgroups) ? g.subgroups : [];
       const subById = new Map(subs.map(sg => [sg.id, sg]));
       const focusedSub = (!q && activeTab === g.id && activeSubgroupId) ? subById.get(activeSubgroupId) : null;
-      let items = orderedSitesInGroup(g.id);
-
-      if (focusedSub) {
-        items = items.filter(s => s.subgroupId === focusedSub.id);
-      }
-
-      if (q) {
-        const gLabel = g.label.toLowerCase();
-        const gPy = getPinyinInitials(g.label);
-        const gEn = resolveGroupEn(g).toLowerCase();
-        items = items.filter(s => {
-          const sg = s.subgroupId ? subById.get(s.subgroupId) : null;
-          const sgLabel = sg ? sg.label.toLowerCase() : "";
-          const sgPy = sg ? getPinyinInitials(sg.label) : "";
-          const sgEn = sg ? String(sg.en || "").toLowerCase() : "";
-          return (
-            s.label.toLowerCase().includes(q) ||
-            s.url.toLowerCase().includes(q) ||
-            gLabel.includes(q) ||
-            (gPy && gPy.includes(q)) ||
-            (gEn && gEn.includes(q)) ||
-            (sgLabel && sgLabel.includes(q)) ||
-            (sgPy && sgPy.includes(q)) ||
-            (sgEn && sgEn.includes(q)) ||
-            String(siteAliases[s.key] || "").toLowerCase().includes(q)
-          );
-        });
-      }
-
+      const items = focusedSub ? sites.filter(s => s.subgroupId === focusedSub.id) : sites;
       const hasSubsToShow = !q && !focusedSub && subs.length > 0;
       if (items.length === 0 && !hasSubsToShow && !focusedSub) continue;
       visibleShelfIndex += 1;
@@ -6949,6 +7477,7 @@ body.is-dragging-active .shelf.is-drop-target > .site-grid.is-empty-direct-grid 
         </div>
       `;
 
+      if (q) markQuery(head.querySelector(".shelf-name"), q);
       head.querySelector("[data-add-group]").addEventListener("click", () => {
         openSiteModal(null, g.id, null, focusedSub ? focusedSub.id : "");
       });
@@ -6975,6 +7504,7 @@ body.is-dragging-active .shelf.is-drop-target > .site-grid.is-empty-direct-grid 
         openAllBtn.addEventListener("click", () => openAllSitesInGroup(focusedSub || g, items));
       }
       const collapseBtn = head.querySelector(".shelf-name-btn");
+      addFoldControl(head, collapseBtn, ".shelf-meta", g.label);
       if (collapseBtn) {
         collapseBtn.addEventListener("click", () => {
           if (collapsedGroups.has(g.id)) collapsedGroups.delete(g.id);
@@ -7038,7 +7568,7 @@ body.is-dragging-active .shelf.is-drop-target > .site-grid.is-empty-direct-grid 
         setTimeout(() => subAddInp.focus(), 10);
       }
 
-      if (subs.length > 0 && !focusedSub) {
+      if (subs.length > 0 && !focusedSub && !q) {
         const directItems = items.filter(s => !s.subgroupId || !subById.has(s.subgroupId));
         const directGrid = document.createElement("div");
         directGrid.className = "site-grid" + (directItems.length === 0 ? " is-empty-direct-grid" : "");
@@ -7079,6 +7609,7 @@ body.is-dragging-active .shelf.is-drop-target > .site-grid.is-empty-direct-grid 
             openSiteModal(null, g.id, null, sg.id);
           });
           const subCollapseBtn = subHead.querySelector(".subshelf-name-btn");
+          addFoldControl(subHead, subCollapseBtn, ".subshelf-meta", sg.label);
           if (subCollapseBtn) {
             let subClickTimer = 0;
             subCollapseBtn.addEventListener("click", () => {
@@ -8119,8 +8650,9 @@ body.is-dragging-active .shelf.is-drop-target > .site-grid.is-empty-direct-grid 
         pinnedTopKeys = pinnedTopKeys.filter(k => k !== site.key);
         showToast(`已取消「${site.label}」置顶`);
       } else {
+        if(pinnedTopKeys.length>=12) return showToast("最多固定 12 个网站，可在布局中调整");
         hiddenTopKeys.delete(site.key);
-        pinnedTopKeys = [site.key, ...pinnedTopKeys.filter(k => k !== site.key)].slice(0, 5);
+        pinnedTopKeys = [site.key, ...pinnedTopKeys.filter(k => k !== site.key)];
         writeJsonStorage(HIDDEN_TOP_KEY, [...hiddenTopKeys]);
         showToast(`已将「${site.label}」置顶到最常访问`);
       }
@@ -8247,6 +8779,8 @@ body.is-dragging-active .shelf.is-drop-target > .site-grid.is-empty-direct-grid 
     const count = selectedSiteKeys.size;
     countEl.textContent = `已选 ${count} 项`;
     moveBtn.disabled = count === 0;
+    navById("batchScene").disabled = count===0;
+    navById("batchCheck").disabled = count===0;
     delBtn.disabled = count === 0;
 
     const visibleKeys = getVisibleSelectableKeys();
@@ -8423,6 +8957,7 @@ body.is-dragging-active .shelf.is-drop-target > .site-grid.is-empty-direct-grid 
   }
 
   function closeAllModals() {
+    activeCheck?.abort();
     document.querySelectorAll(".modal-backdrop").forEach(el => { el.hidden = true; });
     document.body.classList.remove("is-modal-open");
     pendingImportPlan = null;
@@ -8495,6 +9030,10 @@ body.is-dragging-active .shelf.is-drop-target > .site-grid.is-empty-direct-grid 
     const groupSelect = document.getElementById("siteGroupSelect");
     const aliasInput = document.getElementById("siteAliasInput");
     const iconInput = document.getElementById("siteIconInput");
+    const local=site ? extras[site.key] : null;
+    navById("entryNote").value=local?.note || "";
+    navById("entryLinks").value=(local?.links || []).map(row=>row.label+" "+row.url).join("\n");
+    navById("entryDetails").open=Boolean(local?.links.length || local?.note);
     const delBtn = document.getElementById("siteDeleteBtn");
     const errBox = document.getElementById("siteFormError");
 
@@ -8550,6 +9089,14 @@ body.is-dragging-active .shelf.is-drop-target > .site-grid.is-empty-direct-grid 
       : "";
     const aliasVal = (document.getElementById("siteAliasInput")?.value || "").trim().slice(0, 120);
     const icon = document.getElementById("siteIconInput").value.trim();
+    const note=navById("entryNote").value.trim();
+    const links=readEntries(navById("entryLinks").value);
+    if(!links) {
+      navById("entryDetails").open=true;
+      errBox.hidden=false;
+      errBox.textContent="请按「名称 https://网址」每行填写一个入口，名称最多 30 字，总计不超过 12 行。";
+      return;
+    }
 
     if (!label) {
       errBox.textContent = "请填写网站名称";
@@ -8635,6 +9182,9 @@ body.is-dragging-active .shelf.is-drop-target > .site-grid.is-empty-direct-grid 
       showToast(`已添加「${label}」`);
     }
 
+    if(note||links.length) extras[targetKey]={note,links};
+    else delete extras[targetKey];
+    saveLocalTools();
     if (aliasVal) siteAliases[targetKey] = aliasVal;
     else delete siteAliases[targetKey];
     writeJsonStorage(ALIASES_STORAGE_KEY, siteAliases);
@@ -8836,6 +9386,49 @@ body.is-dragging-active .shelf.is-drop-target > .site-grid.is-empty-direct-grid 
     openModal("reorgModal");
   }
 
+  function simplifyGroupRow(row, name, sub = false) {
+    const more = document.createElement("button");
+    more.type = "button";
+    more.className = "gm-more";
+    more.textContent = "···";
+    more.title = "更多操作";
+    more.setAttribute("aria-label", name + "的更多操作");
+    more.setAttribute("aria-expanded", "false");
+    const extra = document.createElement("div");
+    extra.className = "gm-extra";
+    extra.hidden = true;
+    const actions = row.querySelector(".gm-actions") || document.createElement("div");
+    actions.className = "gm-actions";
+    if (sub) actions.append(...row.querySelectorAll(".group-row-btn"));
+    extra.append(actions);
+    const en = row.querySelector(".group-en-input");
+    if (en) {
+      const label = document.createElement("label");
+      label.append("英文副标题", en);
+      extra.append(label);
+    }
+    const names = {up:"上移",down:"下移",del:"删除分组",subUp:"上移",subDown:"下移",subExtract:"独立成组",subDel:"删除小组",mergeToggle:"移到其他组",addSubOpen:"+ 新建小组"};
+    for (const btn of actions.querySelectorAll("button")) {
+      btn.textContent = names[Object.keys(btn.dataset)[0]] || btn.textContent;
+    }
+    const toggle = row.querySelector("[data-toggle-subs]");
+    row.insertBefore(more, toggle);
+    row.append(extra);
+    more.onclick = () => {
+      const open = extra.hidden;
+      for (const panel of document.querySelectorAll("#groupManageList .gm-extra:not([hidden])")) {
+        panel.hidden = true;
+        panel.parentElement.querySelector(".gm-more").setAttribute("aria-expanded", "false");
+      }
+      extra.hidden = !open;
+      more.setAttribute("aria-expanded", String(open));
+      if (open) extra.scrollIntoView({block:"nearest"});
+    };
+    row.querySelector("input").addEventListener("keydown", e => {
+      if (e.key === "Enter" && !e.isComposing) { e.preventDefault(); e.target.blur(); }
+    });
+  }
+
   function renderGroupManageList() {
     const list = document.getElementById("groupManageList");
     const summaryEl = document.getElementById("groupManageSummary");
@@ -8849,7 +9442,7 @@ body.is-dragging-active .shelf.is-drop-target > .site-grid.is-empty-direct-grid 
     }).length;
     const totalSubCount = groups.reduce((acc, g) => acc + (Array.isArray(g.subgroups) ? g.subgroups.length : 0), 0);
     if (summaryEl) {
-      summaryEl.textContent = `共 ${groups.length} 个大组${totalSubCount > 0 ? ` · ${totalSubCount} 个小组` : ""}（点击名称直接修改，拖动左侧排序）`;
+      summaryEl.textContent = `共 ${groups.length} 个大组${totalSubCount > 0 ? ` · ${totalSubCount} 个小组` : ""} · 点名称改名，拖动排序`;
     }
     if (cleanBtn) {
       cleanBtn.hidden = emptyCount === 0 || groups.length <= 1;
@@ -8878,7 +9471,7 @@ body.is-dragging-active .shelf.is-drop-target > .site-grid.is-empty-direct-grid 
         <input type="text" class="group-name-input" value="${escapeHtml(g.label)}" maxlength="30" aria-label="分组名称" title="点击修改分组名称">
         <input type="text" class="group-en-input" value="${escapeHtml(g.en || "")}" placeholder="${escapeHtml(autoEn || "英文")}" maxlength="40" aria-label="分组英文副标题" title="英文副标题（留空自动匹配）">
         <span class="group-count-pill">${count === 0 ? "0 项" : `${count} 项`}</span>
-        ${subs.length > 0 ? `<button type="button" class="gm-sub-toggle" data-toggle-subs aria-expanded="${isSubsOpen}" title="${isSubsOpen ? "收起小组列表" : "展开查看小组"}">${subs.length} 小组 ${isSubsOpen ? "▾" : "▸"}</button>` : ""}
+        ${subs.length > 0 ? `<button type="button" class="gm-sub-toggle" data-toggle-subs aria-expanded="${isSubsOpen}" title="${isSubsOpen ? "收起小组列表" : "展开查看小组"}">${subs.length} 小组</button>` : ""}
         <div class="gm-actions">
           ${subs.length < MAX_SUBGROUPS_PER_GROUP ? `<button type="button" class="group-row-btn gm-pill-btn" title="在此大组下新建小组" data-add-sub-open>+ 小组</button>` : ""}
           ${canMerge ? `<button type="button" class="group-row-btn gm-pill-btn" title="将该大组合入另一大组成为小组" data-merge-toggle>并入</button>` : ""}
@@ -8888,6 +9481,7 @@ body.is-dragging-active .shelf.is-drop-target > .site-grid.is-empty-direct-grid 
         </div>
       `;
 
+      simplifyGroupRow(row, g.label);
       const inp = row.querySelector(".group-name-input");
       const enInp = row.querySelector(".group-en-input");
       inp.addEventListener("change", () => {
@@ -9141,6 +9735,7 @@ body.is-dragging-active .shelf.is-drop-target > .site-grid.is-empty-direct-grid 
             <button type="button" class="group-row-btn gm-pill-btn" title="将该小组独立移出为顶级大组" data-sub-extract>移出</button>
             <button type="button" class="group-row-btn del" title="删除小组（站点保留在所属大组直属）" data-sub-del>×</button>
           `;
+          simplifyGroupRow(subRow, sg.label, true);
           const subInp = subRow.querySelector("input");
           subInp.addEventListener("change", () => {
             const nextLabel = subInp.value.trim().slice(0, 30);
@@ -9676,6 +10271,8 @@ body.is-dragging-active .shelf.is-drop-target > .site-grid.is-empty-direct-grid 
       document: buildCurrentSyncDoc(),
       localPrefs: {
         aliases: siteAliases,
+        extras: Object.fromEntries(customSites.filter(s=>extras[s.key]).map(s=>[s.key,extras[s.key]])),
+        scenes, displayLimit,
         pinnedTopKeys,
         hiddenTopKeys: [...hiddenTopKeys]
       }
@@ -9702,6 +10299,7 @@ body.is-dragging-active .shelf.is-drop-target > .site-grid.is-empty-direct-grid 
     const newSites = [];
     let skipped = 0;
     let importedAliases = {};
+    let prefs=null, sourceSites=[];
 
     const normaliseImportSubs = (rawSubgroups) => (
       Array.isArray(rawSubgroups)
@@ -9810,6 +10408,10 @@ body.is-dragging-active .shelf.is-drop-target > .site-grid.is-empty-direct-grid 
         g.id,
         { label: g.label || g.id, en: g.en || "", subgroups: Array.isArray(g.subgroups) ? g.subgroups : [] }
       ]));
+      if (parsed?.format==="fuyu-nav-backup-v1" && parsed?.localPrefs) {
+        prefs=parsed.localPrefs;
+        sourceSites=doc.customSites;
+      }
       if (parsed?.localPrefs?.aliases && typeof parsed.localPrefs.aliases === "object") {
         importedAliases = parsed.localPrefs.aliases;
       }
@@ -9849,21 +10451,23 @@ body.is-dragging-active .shelf.is-drop-target > .site-grid.is-empty-direct-grid 
       }
     }
 
-    pendingImportPlan = { newGroups, mergedSubgroupsByGroupId, newSites, skipped, importedAliases };
+    const restorePrefs=!!(prefs && (Object.keys(prefs.extras || {}).length || prefs.scenes?.length || prefs.pinnedTopKeys?.length || prefs.hiddenTopKeys?.length));
+    pendingImportPlan = { newGroups, mergedSubgroupsByGroupId, newSites, skipped, importedAliases, prefs, sourceSites, restorePrefs };
     const box = document.getElementById("importPreviewBox");
     const sum = document.getElementById("importPreviewSummary");
     if (sum) {
       sum.textContent = newSites.length > 0
         ? `即将新增 ${newSites.length} 个网站、${newGroups.length} 个新分组（自动跳过 ${skipped} 个已存在重复网址）`
         : `未发现可新增书签（文件中 ${skipped} 个网址已全部存在）`;
+      if (restorePrefs) sum.textContent += "。将合并本机备注、入口、场景和固定网站，已有备注与同名场景保留。";
     }
     const confirmBtn = document.getElementById("confirmImportBtn");
-    if (confirmBtn) confirmBtn.disabled = newSites.length === 0;
+    if (confirmBtn) confirmBtn.disabled = newSites.length === 0 && !restorePrefs;
     if (box) box.hidden = false;
   }
 
   function commitPendingImport() {
-    if (!pendingImportPlan || pendingImportPlan.newSites.length === 0) return;
+    if (!pendingImportPlan || (!pendingImportPlan.restorePrefs && pendingImportPlan.newSites.length === 0)) return;
     const { newGroups, mergedSubgroupsByGroupId, newSites, importedAliases } = pendingImportPlan;
     const remainingSlots = Math.max(0, MAX_SITES_TOTAL - customSites.length);
     if (remainingSlots === 0 && newSites.length > 0) {
@@ -9921,6 +10525,39 @@ body.is-dragging-active .shelf.is-drop-target > .site-grid.is-empty-direct-grid 
       }
     }
     writeJsonStorage(ALIASES_STORAGE_KEY, siteAliases);
+    const {prefs,sourceSites}=pendingImportPlan;
+    if(prefs){
+      const keys=new Map();
+      for(const s of sourceSites){
+        if(!s?.key || !safeEntry(s.url)) continue;
+        const local=customSites.find(x=>normaliseUrlForDedup(x.url)===normaliseUrlForDedup(cleanTrackingParams(s.url)));
+        if(!local) continue;
+        keys.set(s.key,local.key);
+        if(!extras[local.key] && prefs.extras?.[s.key]) extras[local.key]=normalExtra(prefs.extras[s.key]);
+      }
+      for(const scene of Array.isArray(prefs.scenes)?prefs.scenes:[]){
+        const name=typeof scene?.name==="string"?scene.name.trim().slice(0,36):"";
+        const ids=Array.isArray(scene?.keys)?[...new Set(scene.keys.map(k=>keys.get(k)).filter(Boolean))]:[];
+        if(name && ids.length && !scenes.some(x=>x.name===name)) scenes.push({name,keys:ids});
+      }
+      for(const k of Array.isArray(prefs.pinnedTopKeys)?prefs.pinnedTopKeys:[]){
+        if(keys.has(k)&&pinnedTopKeys.length<12&&!pinnedTopKeys.includes(keys.get(k))) pinnedTopKeys.push(keys.get(k));
+      }
+      for(const k of Array.isArray(prefs.hiddenTopKeys)?prefs.hiddenTopKeys:[]){
+        if(keys.has(k)&&!pinnedTopKeys.includes(keys.get(k))) hiddenTopKeys.add(keys.get(k));
+      }
+      if([3,4,5,6,8,10,12].includes(prefs.displayLimit) && customSites.length===sitesToImport.length) displayLimit=prefs.displayLimit;
+      writeJsonStorage(PINNED_TOP_KEY,pinnedTopKeys);
+      writeJsonStorage(HIDDEN_TOP_KEY,[...hiddenTopKeys]);
+      saveLocalTools();
+    }
+    if (!sitesToImport.length) {
+      pendingImportPlan=null;
+      navById("importPreviewBox").hidden=true;
+      renderAll();
+      showToast("已合并本机设置，书签未改动");
+      return;
+    }
     groupOrderState = buildGroupOrderFromCurrent(nowIso, [...touchedImportGroups]);
     pendingImportPlan = null;
     const box = document.getElementById("importPreviewBox");
@@ -9933,6 +10570,26 @@ body.is-dragging-active .shelf.is-drop-target > .site-grid.is-empty-direct-grid 
   }
 
   function bindEvents() {
+    document.addEventListener("click", e => {
+      document.querySelectorAll(".nav-menu[open]").forEach(menu => {
+        if (!menu.contains(e.target) || e.target.closest("button")) menu.open = false;
+      });
+    });
+    document.addEventListener("keydown", e => {
+      if (e.key !== "Escape") return;
+      const menu = document.querySelector(".nav-menu[open]");
+      if (menu) { menu.open = false; menu.querySelector("summary").focus(); e.stopImmediatePropagation(); }
+    }, true);
+    navById("manageScenes").onclick=()=>openScenes();
+    navById("checkSites").onclick=()=>openChecker();
+    navById("batchScene").onclick=()=>openScenes(null,[...selectedSiteKeys]);
+    navById("batchCheck").onclick=()=>openChecker(new Set(selectedSiteKeys));
+    navById("editLayout").onclick=openLayout;
+    navById("freqLast").onclick=()=>{
+      freqMode="last";
+      writeJsonStorage(FREQ_MODE_KEY,freqMode);
+      renderFrequentSection();
+    };
     const readCookieTheme = () => {
       try {
         const cm = document.cookie.match(/(?:^|;\s*)fuyu_theme=(dark|light|system|auto)(?:;|$)/);
@@ -10187,6 +10844,16 @@ body.is-dragging-active .shelf.is-drop-target > .site-grid.is-empty-direct-grid 
     });
 
     window.addEventListener("storage", (e) => {
+      if (e.key===TOOLS_KEY && e.newValue && !activeDragState) {
+        loadLocalTools();
+        renderAll();
+        return;
+      }
+      if(e.key===CLICK_STATS_KEY && e.newValue){
+        clickStats=loadClickStats();
+        renderFrequentSection();
+        return;
+      }
       if (e.key === THEME_STORAGE_KEY) {
         updateThemeUI();
         return;
