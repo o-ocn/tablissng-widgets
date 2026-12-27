@@ -682,3 +682,105 @@ test("v4 降级保护：v1 / v2 旧版客户端尝试写入 v4 云端返回 426�
   assert.equal(cloud.body.version, 4);
   assert.equal(cloud.body.groups[0].subgroups[0].id, "sub_relay");
 });
+
+test("v4 回收站条目可选 originalSubgroupId 经 Worker 加密往返保持原样", async () => {
+  const env = makeEnv();
+  const state = makeGithubState();
+
+  const v4TrashDoc = {
+    modelVersion: 4,
+    expectedRevision: "",
+    groupsUpdatedAt: "2026-12-27T10:00:00.000Z",
+    groups: [
+      {
+        id: "ai",
+        label: "AI",
+        updatedAt: "2026-12-27T10:00:00.000Z",
+        subgroups: [{ id: "sub_chat", label: "对话", updatedAt: "2026-12-27T10:00:00.000Z" }]
+      }
+    ],
+    customSites: [],
+    iconOverrides: {},
+    groupOrder: {},
+    trash: [
+      {
+        key: "t1",
+        label: "T1",
+        url: "https://t1.example.com/",
+        groupId: "ai",
+        icon: "",
+        deletedAt: "2026-12-27T10:00:00.000Z",
+        originalGroupId: "ai",
+        originalSubgroupId: "sub_chat",
+        originalIndex: 0
+      },
+      {
+        key: "t2",
+        label: "T2",
+        url: "https://t2.example.com/",
+        groupId: "ai",
+        icon: "",
+        deletedAt: "2026-12-27T10:00:00.000Z",
+        originalGroupId: "ai",
+        originalSubgroupId: "",
+        originalIndex: 1
+      }
+    ]
+  };
+
+  const putRes = await readJson(await callWorker(syncRequest("PUT", { body: v4TrashDoc }), env, state));
+  assert.equal(putRes.status, 200);
+
+  const getRes = await readJson(await callWorker(syncRequest("GET"), env, state));
+  assert.equal(getRes.status, 200);
+  assert.equal(getRes.body.trash.find(t => t.key === "t1").originalSubgroupId, "sub_chat");
+  assert.equal("originalSubgroupId" in getRes.body.trash.find(t => t.key === "t2"), false);
+
+  // 旧 v4（不含 originalSubgroupId）回写同一次删除记录时，Worker 自动保留云端已有 originalSubgroupId
+  const oldV4Write = {
+    ...v4TrashDoc,
+    expectedRevision: putRes.body.revision,
+    trash: [
+      {
+        key: "t1",
+        label: "T1",
+        url: "https://t1.example.com/",
+        groupId: "ai",
+        icon: "",
+        deletedAt: "2026-12-27T10:00:00.000Z",
+        originalGroupId: "ai",
+        originalIndex: 0
+      }
+    ]
+  };
+  const putOldV4 = await readJson(await callWorker(syncRequest("PUT", { body: oldV4Write }), env, state));
+  assert.equal(putOldV4.status, 200);
+  const afterOldV4 = await readJson(await callWorker(syncRequest("GET"), env, state));
+  assert.equal(afterOldV4.body.trash.find(t => t.key === "t1").originalSubgroupId, "sub_chat");
+
+  // 旧 v3（shortcuts.html 无 groups）回写同样保留 originalSubgroupId
+  const oldV3Write = v3Document({
+    expectedRevision: putOldV4.body.revision,
+    customSites: [],
+    groupOrder: {},
+    trash: oldV4Write.trash
+  });
+  const putOldV3 = await readJson(await callWorker(syncRequest("PUT", { body: oldV3Write }), env, state));
+  assert.equal(putOldV3.status, 200);
+  const afterOldV3 = await readJson(await callWorker(syncRequest("GET"), env, state));
+  assert.equal(afterOldV3.body.trash.find(t => t.key === "t1").originalSubgroupId, "sub_chat");
+
+  // 超过 200 条站点上传必须显式拒绝 400，绝不静默截断
+  const tooManySites = Array.from({ length: 201 }, (_, i) => ({
+    key: `s_${i}`,
+    label: `Site ${i}`,
+    url: `https://s${i}.example.com/`,
+    groupId: "ai",
+    icon: "",
+    updatedAt: "2026-12-27T10:00:00.000Z"
+  }));
+  const overCapRes = await readJson(await callWorker(syncRequest("PUT", {
+    body: { ...v4TrashDoc, expectedRevision: putOldV3.body.revision, customSites: tooManySites }
+  }), env, state));
+  assert.equal(overCapRes.status, 400);
+});

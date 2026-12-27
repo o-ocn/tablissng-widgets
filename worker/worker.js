@@ -363,7 +363,11 @@ function validateSyncDocument(value) {
   const modelVersion = Number(value.modelVersion || 1);
   const version = modelVersion >= 4 ? 4 : modelVersion >= 3 ? 3 : modelVersion >= 2 ? 2 : 1;
 
-  const customSites = value.customSites.slice(0, 200).map((site) => {
+  if (value.customSites.length > 200) {
+    throw clientError("customSites exceeds the 200-site limit");
+  }
+
+  const customSites = value.customSites.map((site) => {
     const entry = normaliseShortcutEntry(site);
 
     if (!entry) {
@@ -658,6 +662,9 @@ function validateTrash(value) {
     const rawIcon = String(entry.icon || "").trim();
     const icon = /^https:\/\//i.test(rawIcon) ? rawIcon.slice(0, 2048) : "";
     const originalGroupId = String(entry.originalGroupId || groupId).slice(0, 50);
+    const originalSubgroupId = typeof entry.originalSubgroupId === "string"
+      ? entry.originalSubgroupId.trim().slice(0, 50)
+      : "";
     const originalIndex = Number.isFinite(Number(entry.originalIndex))
       ? Math.max(0, Math.min(200, Number(entry.originalIndex)))
       : 0;
@@ -668,7 +675,9 @@ function validateTrash(value) {
 
     seenKeys.add(key);
 
-    entries.push({ key, label, url, groupId, icon, deletedAt, originalGroupId, originalIndex, purged: false });
+    const validated = { key, label, url, groupId, icon, deletedAt, originalGroupId, originalIndex, purged: false };
+    if (originalSubgroupId) validated.originalSubgroupId = originalSubgroupId;
+    entries.push(validated);
   }
 
   entries.sort((left, right) => right.deletedAt.localeCompare(left.deletedAt));
@@ -846,12 +855,16 @@ async function writeWithOptimisticLock(incoming, env) {
     return { status: 409, currentRevision, document };
   }
 
-  /* 旧版客户端（modelVersion < 4）兼容与防降级保护：
+  /* 旧版客户端兼容、防降级与回收站原小组字段保护：
      1. 若云端已启用 v4 两级分组，且旧版带 groups 的客户端（如缓存中的旧 apps.html）尝试覆盖写入，
         直接返回 426 拒绝静默降级，避免清空 subgroups / subgroupId；
-     2. 若旧版未发送 groups 的客户端（如 shortcuts.html）写入，则保留云端 groups/subgroups 以及未跨组站点的 subgroupId。 */
+     2. 若旧版未发送 groups 的客户端（如 shortcuts.html）写入，则保留云端 groups/subgroups 以及未跨组站点的 subgroupId；
+     3. 若任意旧版客户端（含旧 v3 或未支持 originalSubgroupId 的旧 v4）回写同一次删除的回收站记录，
+        自动补全云端已有 originalSubgroupId，避免静默丢失。 */
   const incomingVersion = Number(incoming.modelVersion || 1);
-  if (incomingVersion < 4 && current?.content) {
+  const needsTrashSubgroupBackfill =
+    Array.isArray(document.trash) && document.trash.some((t) => !t.purged && !t.originalSubgroupId);
+  if ((incomingVersion < 4 || needsTrashSubgroupBackfill) && current?.content) {
     let existing = null;
     try {
       const payload = JSON.parse(decoder.decode(fromBase64(current.content)));
@@ -861,38 +874,57 @@ async function writeWithOptimisticLock(incoming, env) {
     }
 
     if (existing) {
-      const cloudIsV4 = hasV4Hierarchy(existing);
-      if (cloudIsV4 && Array.isArray(incoming.groups)) {
-        return {
-          status: 426,
-          currentRevision,
-          error: "云端已升级至新版两级分组，请刷新页面后再保存（当前编辑已保留在本机）",
-        };
-      }
+      if (incomingVersion < 4) {
+        const cloudIsV4 = hasV4Hierarchy(existing);
+        if (cloudIsV4 && Array.isArray(incoming.groups)) {
+          return {
+            status: 426,
+            currentRevision,
+            error: "云端已升级至新版两级分组，请刷新页面后再保存（当前编辑已保留在本机）",
+          };
+        }
 
-      if (!Array.isArray(incoming.groups)) {
-        if (Array.isArray(existing.groups) && existing.groups.length > 0) {
-          document.groups = validateGroups(existing.groups);
-          if (existing.groupsUpdatedAt) {
-            document.groupsUpdatedAt = normaliseTimestamp(existing.groupsUpdatedAt);
+        if (!Array.isArray(incoming.groups)) {
+          if (Array.isArray(existing.groups) && existing.groups.length > 0) {
+            document.groups = validateGroups(existing.groups);
+            if (existing.groupsUpdatedAt) {
+              document.groupsUpdatedAt = normaliseTimestamp(existing.groupsUpdatedAt);
+            }
+          }
+          if (cloudIsV4) {
+            const existingSiteMap = new Map(
+              (existing.customSites || []).map((s) => [s.key, s]),
+            );
+            document.customSites = document.customSites.map((site) => {
+              if (site.subgroupId) return site;
+              const prev = existingSiteMap.get(site.key);
+              if (prev && prev.groupId === site.groupId && prev.subgroupId) {
+                return { ...site, subgroupId: prev.subgroupId };
+              }
+              return site;
+            });
+            if (document.groups) {
+              document.customSites = reconcileSiteSubgroups(document.customSites, document.groups);
+            }
+            document.version = 4;
           }
         }
-        if (cloudIsV4) {
-          const existingSiteMap = new Map(
-            (existing.customSites || []).map((s) => [s.key, s]),
-          );
-          document.customSites = document.customSites.map((site) => {
-            if (site.subgroupId) return site;
-            const prev = existingSiteMap.get(site.key);
-            if (prev && prev.groupId === site.groupId && prev.subgroupId) {
-              return { ...site, subgroupId: prev.subgroupId };
-            }
-            return site;
+      }
+
+      if (needsTrashSubgroupBackfill && Array.isArray(existing.trash) && existing.trash.length > 0) {
+        const existingTrashSubMap = new Map();
+        for (const t of existing.trash) {
+          if (!t || t.purged || typeof t.originalSubgroupId !== "string" || !t.originalSubgroupId.trim()) continue;
+          const sig = `${t.key}\0${t.deletedAt || ""}\0${t.originalGroupId || t.groupId || ""}`;
+          existingTrashSubMap.set(sig, t.originalSubgroupId.trim().slice(0, 50));
+        }
+        if (existingTrashSubMap.size > 0) {
+          document.trash = document.trash.map((t) => {
+            if (!t || t.purged || t.originalSubgroupId) return t;
+            const sig = `${t.key}\0${t.deletedAt || ""}\0${t.originalGroupId || t.groupId || ""}`;
+            const preservedSub = existingTrashSubMap.get(sig);
+            return preservedSub ? { ...t, originalSubgroupId: preservedSub } : t;
           });
-          if (document.groups) {
-            document.customSites = reconcileSiteSubgroups(document.customSites, document.groups);
-          }
-          document.version = 4;
         }
       }
     }

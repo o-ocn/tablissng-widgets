@@ -1033,3 +1033,67 @@ test("v4: 两端并发在同大组新增不同小组时均完整保留，不静�
   assert.equal(merged.customSites.find(s => s.key === "sb").subgroupId, "sub_b", "SB 归属不得退化为直属站点");
   assert.equal(merged.customSites.find(s => s.key === "sc").subgroupId, "sub_c");
 });
+
+test("v4: 回收站条目保留可选 originalSubgroupId 且空值不污染字段", () => {
+  const raw = {
+    version: 4,
+    updatedAt: at(1),
+    groupsUpdatedAt: at(1),
+    groups: [
+      { id: "ai", label: "AI", updatedAt: at(1), subgroups: [{ id: "sub_chat", label: "对话", updatedAt: at(1) }] }
+    ],
+    customSites: [],
+    iconOverrides: {},
+    groupOrder: {},
+    trash: [
+      {
+        key: "k_sub",
+        label: "Sub Site",
+        url: "https://sub.example.com/",
+        groupId: "ai",
+        icon: "",
+        deletedAt: at(2),
+        originalGroupId: "ai",
+        originalSubgroupId: "sub_chat",
+        originalIndex: 0
+      },
+      {
+        key: "k_direct",
+        label: "Direct Site",
+        url: "https://direct.example.com/",
+        groupId: "ai",
+        icon: "",
+        deletedAt: at(2),
+        originalGroupId: "ai",
+        originalSubgroupId: "",
+        originalIndex: 1
+      }
+    ]
+  };
+
+  const norm = normaliseV3Document(raw, { now: BASE });
+  assert.equal(norm.trash.find(t => t.key === "k_sub").originalSubgroupId, "sub_chat");
+  assert.equal("originalSubgroupId" in norm.trash.find(t => t.key === "k_direct"), false);
+
+  const { document: merged } = mergeSyncDocuments(norm, { ...norm, trash: [] }, { now: BASE });
+  assert.equal(merged.trash.find(t => t.key === "k_sub").originalSubgroupId, "sub_chat");
+  assert.equal("originalSubgroupId" in merged.trash.find(t => t.key === "k_direct"), false);
+
+  // Commutative backfill when one side has originalSubgroupId and the other lacks it (same key + deletedAt + originalGroupId)
+  const docWithoutSub = {
+    ...norm,
+    trash: norm.trash.map(({ originalSubgroupId, ...rest }) => rest)
+  };
+  const m1 = mergeSyncDocuments(docWithoutSub, norm, { now: BASE }).document;
+  const m2 = mergeSyncDocuments(norm, docWithoutSub, { now: BASE }).document;
+  assert.equal(m1.trash.find(t => t.key === "k_sub").originalSubgroupId, "sub_chat");
+  assert.equal(m2.trash.find(t => t.key === "k_sub").originalSubgroupId, "sub_chat");
+
+  // Leading whitespace is trimmed BEFORE 50-char slice (matches Worker)
+  const padded = "  " + "a".repeat(60);
+  const normPadded = normaliseV3Document({
+    ...raw,
+    trash: [{ ...raw.trash[0], originalSubgroupId: padded }]
+  }, { now: BASE });
+  assert.equal(normPadded.trash[0].originalSubgroupId.length, 50);
+});

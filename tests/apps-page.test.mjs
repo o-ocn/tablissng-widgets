@@ -291,8 +291,8 @@ test("v7 batch move, batch delete, quick menu, and scroll/perf invariants hold",
   assert.deepEqual(Array.from(del.trash, t => t.key), ["s1", "s3"]);
   assert.deepEqual(Array.from(del.groupOrder.local.items), ["s2"]);
 
-  // v9 markup & perf contract checks
-  assert.ok(appsHtml.includes('content="20261227-apps-v9"'), "apps.html should declare v9 UI meta tag");
+  // v10 markup & perf contract checks
+  assert.ok(appsHtml.includes('content="20261227-apps-v10"'), "apps.html should declare v10 UI meta tag");
   assert.ok(appsHtml.includes('id="cardQuickMenu"'), "apps.html should include floating quick menu");
   assert.ok(appsHtml.includes('id="batchActionBar"'), "apps.html should include batch action bar");
   assert.ok(appsHtml.includes('id="batchSelectBtnLabel"'), "batchSelectBtn should update dedicated span instead of wiping SVG icon");
@@ -382,7 +382,7 @@ test("v8 pure helpers: tracking param cleanup, HTML bookmark import, dormancy, r
     'id="privacyIconToggle"',
     'id="siteAliasInput"',
     'id="siteDupWarn"',
-    'id="newGroupEnInput"',
+    'id="newGroupNameInput"',
     'class="group-en-input"',
     "clearPrivateLocalData()",
     "auxclick",
@@ -584,7 +584,7 @@ test("v4 subgroup CRUD, mergeGroupIntoMacro, extractSubgroupToMacro, and subgrou
     'id="mobileSubtabs"',
     'id="searchGroupsBar"',
     'id="siteSubgroupSelect"',
-    './sync-model.js?v=43',
+    './sync-model.js?v=44',
     'const SITE_MODEL_VERSION = 4;',
     'resp.status === 426',
     'site-icon-fallback',
@@ -602,4 +602,100 @@ test("v4 subgroup CRUD, mergeGroupIntoMacro, extractSubgroupToMacro, and subgrou
   }
   assert.ok(!appsHtml.includes(".group-section"), "apps.html should not query non-existent .group-section");
   assert.ok(!appsHtml.includes(".sites-grid"), "apps.html should not query non-existent .sites-grid");
+});
+
+test("v10 bug fixes and modernized group manager invariants hold", () => {
+  const {
+    removeEmptyGroupsList,
+    buildReorgPlan,
+    reorderSiteByDrag,
+    mergeGroupIntoMacro,
+    batchDeleteSites
+  } = bootPureFuyuHelpers();
+
+  // 1. removeEmptyGroupsList protects groups that have subgroups (even with 0 direct sites)
+  const groupsWithEmptySub = [
+    { id: "ai", label: "AI", subgroups: [{ id: "sub_empty", label: "新小组" }] },
+    { id: "truly_empty", label: "真分组" },
+    { id: "work", label: "工作" }
+  ];
+  const sampleSites = [
+    { key: "s1", label: "Notion", url: "https://www.notion.so/", groupId: "work", icon: "" }
+  ];
+  const cleaned = removeEmptyGroupsList(groupsWithEmptySub, sampleSites);
+  assert.deepEqual(Array.from(cleaned.removed, g => g.id), ["truly_empty"]);
+  assert.deepEqual(Array.from(cleaned.groups, g => g.id), ["ai", "work"]);
+
+  // 2. buildReorgPlan preserves existing subgroups & en (even when a custom group has 0 sites), and only clears subgroupId when groupId changes
+  const reorgGroups = [
+    { id: "ai", label: "AI", en: "AI Hub", subgroups: [{ id: "sub_chat", label: "对话" }] },
+    { id: "custom_g", label: "私藏", en: "Vault", subgroups: [{ id: "sub_v", label: "文档" }] },
+    { id: "custom_empty_with_sub", label: "待整理", en: "Inbox", subgroups: [{ id: "sub_inbox", label: "空小组" }] }
+  ];
+  const reorgSites = [
+    { key: "s_ai", label: "ChatGPT", url: "https://chatgpt.com/", groupId: "ai", subgroupId: "sub_chat", icon: "" },
+    { key: "s_vault", label: "My Note", url: "https://vault.example/", groupId: "custom_g", subgroupId: "sub_v", icon: "" }
+  ];
+  const reorgPlan = buildReorgPlan(reorgSites, reorgGroups);
+  const reorgAi = reorgPlan.nextGroups.find(g => g.id === "ai");
+  const reorgCustom = reorgPlan.nextGroups.find(g => g.id === "custom_g");
+  const reorgEmptyCustom = reorgPlan.nextGroups.find(g => g.id === "custom_empty_with_sub");
+  assert.equal(reorgAi.subgroups.length, 1);
+  assert.equal(reorgAi.subgroups[0].id, "sub_chat");
+  assert.equal(reorgCustom.en, "Vault");
+  assert.equal(reorgCustom.subgroups[0].id, "sub_v");
+  assert.ok(reorgEmptyCustom, "custom empty group with subgroup must not be dropped by buildReorgPlan");
+  assert.equal(reorgEmptyCustom.en, "Inbox");
+  assert.equal(reorgEmptyCustom.subgroups[0].id, "sub_inbox");
+  assert.equal(reorgPlan.nextSites.find(s => s.key === "s_ai").subgroupId, "sub_chat");
+  assert.equal(reorgPlan.nextSites.find(s => s.key === "s_vault").subgroupId, "sub_v");
+
+  // 3. reorderSiteByDrag honors explicitTargetOrderKeys inside macro groups with subgroups
+  const subSites = [
+    { key: "d1", label: "Direct 1", url: "https://d1.example/", groupId: "ai", icon: "" },
+    { key: "sub_a", label: "Sub A", url: "https://a.example/", groupId: "ai", subgroupId: "s1", icon: "" },
+    { key: "sub_b", label: "Sub B", url: "https://b.example/", groupId: "ai", subgroupId: "s1", icon: "" }
+  ];
+  const subOrder = { ai: { items: ["d1", "sub_a", "sub_b"], updatedAt: "2026-12-27T00:00:00.000Z" } };
+  const dragged = reorderSiteByDrag(
+    subSites,
+    subOrder,
+    "sub_b",
+    "ai",
+    0,
+    "2026-12-27T01:00:00.000Z",
+    "s1",
+    ["d1", "sub_b", "sub_a"]
+  );
+  assert.equal(dragged.changed, true);
+  assert.deepEqual(Array.from(dragged.groupOrder.ai.items), ["d1", "sub_b", "sub_a"]);
+
+  // 4. mergeGroupIntoMacro blocks duplicate subgroup name collision
+  const dupGroups = [
+    { id: "ai", label: "AI", subgroups: [{ id: "sub_dup", label: "对话" }] },
+    { id: "chat_old", label: "对话" }
+  ];
+  const dupRes = mergeGroupIntoMacro(dupGroups, [], {}, "chat_old", "ai");
+  assert.equal(dupRes.ok, false);
+
+  // 5. batchDeleteSites records originalSubgroupId in trash entries
+  const delRes = batchDeleteSites(subSites, [], subOrder, ["sub_a", "d1"], "2026-12-27T02:00:00.000Z");
+  assert.equal(delRes.trash.find(t => t.key === "sub_a").originalSubgroupId, "s1");
+  assert.equal("originalSubgroupId" in delRes.trash.find(t => t.key === "d1"), false);
+
+  // 6. v10 UI & modernized modal markup anchors
+  for (const anchor of [
+    "is-empty-subgrid",
+    "is-empty-direct-grid",
+    ':scope > .site-grid',
+    "gm-sub-toggle",
+    "subshelf-inline-edit",
+    "mountQuickMenuNewSubgroupRow",
+    "MAX_SITES_TOTAL",
+    "hoverExpandTimer",
+    "hasLocalCache",
+    "skippedByCap"
+  ]) {
+    assert.ok(appsHtml.includes(anchor), `apps.html v10 should include ${anchor}`);
+  }
 });

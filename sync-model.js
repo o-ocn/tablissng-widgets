@@ -316,6 +316,9 @@
       entry.originalGroupId ?? entry.groupId,
       TRASH_FIELD_LIMITS.groupId
     );
+    const originalSubgroupId = typeof entry.originalSubgroupId === "string"
+      ? entry.originalSubgroupId.trim().slice(0, TRASH_FIELD_LIMITS.subgroupId)
+      : "";
     const originalIndex = Number.isFinite(Number(entry.originalIndex))
       ? Math.max(0, Math.min(TRASH_FIELD_LIMITS.originalIndex, Number(entry.originalIndex)))
       : 0;
@@ -324,7 +327,9 @@
       return null;
     }
 
-    return { key, label, url, groupId, icon, deletedAt, originalGroupId, originalIndex, purged: false };
+    const normalised = { key, label, url, groupId, icon, deletedAt, originalGroupId, originalIndex, purged: false };
+    if (originalSubgroupId) normalised.originalSubgroupId = originalSubgroupId;
+    return normalised;
   }
 
   function normaliseTrashEntries(value, now = Date.now()) {
@@ -663,10 +668,22 @@
 
         const localDeleted = localDead.deletedAt || "";
         const cloudDeleted = cloudDead.deletedAt || "";
-        const tombstone = localDeleted >= cloudDeleted ? localDead : cloudDead;
+        const winner = localDeleted >= cloudDeleted ? localDead : cloudDead;
+        const other = winner === localDead ? cloudDead : localDead;
 
-        if (tombstone) {
-          mergedTrash.push({ ...tombstone });
+        if (winner) {
+          const mergedDead = { ...winner };
+          if (
+            !mergedDead.originalSubgroupId &&
+            other &&
+            !other.purged &&
+            other.originalSubgroupId &&
+            (other.deletedAt || "") === (winner.deletedAt || "") &&
+            (other.originalGroupId || other.groupId) === (winner.originalGroupId || winner.groupId)
+          ) {
+            mergedDead.originalSubgroupId = other.originalSubgroupId;
+          }
+          mergedTrash.push(mergedDead);
         }
 
         continue;
