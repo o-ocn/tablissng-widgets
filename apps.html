@@ -5006,9 +5006,6 @@ body.is-dragging-active .shelf.is-drop-target > .site-grid.is-empty-direct-grid 
   }
 
   function hasLegacyMessyGroups() {
-    const legacyIds = new Set(["home", "mail", "forum", "tools", "social", "cloud", "live", "emoji"]);
-    const hasLegacyId = groups.some(g => legacyIds.has(g.id));
-    if (hasLegacyId) return true;
     const seen = new Set();
     for (const s of customSites) {
       if (isFolderSite(s) || String(s.groupId || "").startsWith("folder_")) continue;
@@ -5016,7 +5013,12 @@ body.is-dragging-active .shelf.is-drop-target > .site-grid.is-empty-direct-grid 
       if (seen.has(n)) return true;
       seen.add(n);
     }
-    return false;
+    // 已启用 v4 两级小组结构的用户，不再按历史分组 ID 误报“旧版多分组”
+    if (groups.some(g => Array.isArray(g.subgroups) && g.subgroups.length > 0)) {
+      return false;
+    }
+    const legacyIds = new Set(["home", "mail", "forum", "tools", "social", "cloud", "live", "emoji"]);
+    return groups.some(g => legacyIds.has(g.id));
   }
 
   /* ============================================================
@@ -7216,9 +7218,17 @@ body.is-dragging-active .shelf.is-drop-target > .site-grid.is-empty-direct-grid 
       banner.hidden = true;
       return;
     }
+    const hasModernSubgroups = groups.some(g => Array.isArray(g.subgroups) && g.subgroups.length > 0);
     const plan = buildReorgPlan(customSites, groups);
-    document.getElementById("reorgBannerDesc").textContent =
-      `当前有 ${groups.length} 个分组，可一键收敛为 ${plan.nextGroups.length} 个清晰大类并合并 ${plan.removedDuplicates.length} 个重复项。`;
+    const dupCount = plan.removedDuplicates.length;
+    const canReduceGroups = !hasModernSubgroups && plan.nextGroups.length < groups.length;
+    if (dupCount === 0 && !canReduceGroups) {
+      banner.hidden = true;
+      return;
+    }
+    document.getElementById("reorgBannerDesc").textContent = canReduceGroups
+      ? `当前有 ${groups.length} 个分组，可一键收敛为 ${plan.nextGroups.length} 个清晰大类并合并 ${dupCount} 个重复项。`
+      : `检测到 ${dupCount} 个重复网址，可一键合并清理（被合并项会安全放进回收站）。`;
     banner.hidden = false;
   }
 

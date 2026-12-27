@@ -694,7 +694,8 @@ test("v10 bug fixes and modernized group manager invariants hold", () => {
     "MAX_SITES_TOTAL",
     "hoverExpandTimer",
     "hasLocalCache",
-    "skippedByCap"
+    "skippedByCap",
+    "canReduceGroups"
   ]) {
     assert.ok(appsHtml.includes(anchor), `apps.html v10 should include ${anchor}`);
   }
