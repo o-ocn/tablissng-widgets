@@ -24,7 +24,7 @@
 
 ## 二、当前状态（做到哪里 / 运行事实）
 
-- **当前阶段**：长期维护阶段（2026-12-23 上线浮屿独立全量启动台 `apps.html`，2026-12-24 迭代至 `v5` 私人门禁与 Passkey，2026-12-25 迭代至 `v8` 全面加固与六大新功能，并完成全子域名 P0–P3 协同加固与订阅待续轻角标联动）
+- **当前阶段**：长期维护阶段（2026-12-23 上线浮屿独立全量启动台 `apps.html`，2026-12-24 迭代至 `v5` 私人门禁与 Passkey，2026-12-25 迭代至 `v8` 全面加固与六大新功能及分组英文/图标回溯，**2026-12-27 升级同步协议 `v4` 实现「大组 → 小组」两级结构、极简透明左侧目录树与分组/小组直搜**）
 - **发布分支**：`main`，嵌入组件版本以 `tabliss/` 中的嵌入文件为准；书签导航页主入口为 `https://nav.o-ous.com/`（Cloudflare Worker + SQLite Durable Object 私人门禁 `fuyu-nav`），GitHub Pages 备用入口 `https://o-ocn.github.io/tablissng-widgets/apps.html` 继续并行兼容。
 - **核心组件与页面运行事实**：
   - **浮屿导航私密书签站 (`apps.html`，`20261225-apps-v8`)**：2026-12-24 正式上线独立自有域名 `https://nav.o-ous.com/`（由 `worker/nav-worker.js` + `worker/nav-auth-do.js` + `worker/passkey-crypto.js` + `worker/nav-wrangler.toml` 托管于 Cloudflare Workers Static Assets `fuyu-nav`）；**整站开启私人门禁**——未登录访问仅展示浮屿双主题锁屏登录页，静态导航页与 `/api/sync` 全部拦截（401 / 302）；支持 **Passkey 通行密钥（1Password / Windows Hello / Apple 密码，ES256/RS256，强绑定 `nav.o-ous.com`）优先 + 管理密码（PBKDF2-SHA256 100k 次迭代 + IPv6 `/64` 与全局防爆破 + DO 故障闭锁 503）兜底**，登录一次签发 90 天 `__Host-fuyu_nav_session`（兼容平滑读取旧 Cookie 名）自动续期会话并支持全端一键下线（`session_epoch`）；登录后通过 Service Binding 同源代理 `/api/sync` 直连 `tablissng-sync`，**彻底免 2FA、前端零令牌暴露、所有修改自动实时上传云端**；**2026-12-25 `v8` 经 DSH 四模型（6.3a / Kimi / Qwen / GLM）独立会诊与交叉核实后完成三大块全量升级**——① **底层与安全加固**：根治云同步 `dirty`/并发编辑/409 覆盖与空文档竞态、15s 超时与断网/切回/跨标签页自动重连、退登/401 清空本机隐私缓存（保留主题）、修复多选按钮 SVG 图标丢失与回收站还原位置/自定义图标及分组管理 `pointercancel` 误提交、门禁新增严格 CSRF + 全端下线 + IPv6 `/64` 与 Passkey 限流 + 随机 `user.id` + HSTS/CSP/Permissions-Policy；② **交互、键盘与移动端/PWA 升级**：搜索 `↑`/`↓`/`Enter`/`Alt+1..9` 直达与别名检索、任意处 `Ctrl+V` 贴入网址自动去 `utm_*` 追踪参数并唤起新增弹窗、网址实时查重跳转、中键计数、弹窗焦点环与滚动锁定、手机端仅抓手起拖防误触（长按卡片出快捷菜单）+ TOP 5 横滑 + 轻量化 PWA（`/manifest.webmanifest`）、TOP 5 支持「总次数 / 近期常用」与置顶/隐藏、10 步 `Ctrl/Cmd+Z` 撤销栈、隐私图标开关；③ **六项实用新功能**：JSON 备份导出与 JSON/浏览器 HTML 书签预览导入、分组一键「打开全部」、可折叠分组（本机记忆）、排行榜扩展「点击排行 / 最近新增 / 沉睡书签（一键全选整理）」、3 态主题（跟随系统 / 白昼 / 夜色）以及「极简直达视图」（支持 `?focus=1`）；
@@ -32,7 +32,11 @@
   - **VPS 监控 (`index.html`) 与搜索框 (`search.html`)**：版本号分别由 [`tabliss/vps-widget.html`](tabliss/vps-widget.html)（`?v=11`，对齐 `US-VMISS-TRI` `68.68.250.223` 主备双端高可用拉取）与 [`tabliss/search-widget.html`](tabliss/search-widget.html)（`?v=17`，仅保留 Google / 百度 / Bing，紧凑宽度）单源维护；
   - **配套 Bonjourr v22.3.0 单排配置与透标资产**：主力 Edge 新标签页已于 2026-12-23 切换为 Bonjourr（原 2026-11-30 TablissNG 嵌入核实转入历史）；已生成单排 6 项风格 A 透明悬空导入配置 `E:\Document\AI-Workspace\tablissng-widgets\bonjourr-config\bonjourr-22.3.0-oocn-2026-12-23.json`（我的主页 / ChatGPT / Gemini / 哔哩哔哩 / VPS 监控 / 全部应用 → `apps.html`），并由配套图库 [`o-ocn/icons`](https://github.com/o-ocn/icons)（提交 `fa58a26`）新增 `icons/bonjourr/` 4 枚 512×512 透标（`fuyu-home.png`、`chatgpt.png`、`vps.png`、`apps.png`）；用户原始导出备份 `e:\Download\IDM\bonjourr-22.3.0 2026-12-23 15_55_19.json` 完整保留未改动；
   - **云端同步与图库底座**：新设备在标签页直接输入六位验证码配对一次后自动同步，全局连续错 5 次锁定新设备配对并由 Windows 工具解锁（旧私密恢复口令仅作恢复用途）；线上全部 68 款预设站点已 100% 完成 512×512 Apple 连续平滑圆角高清 PNG 自托管于 `o-ocn/icons`（零外链、零 `.ico`、零通用占位图）；
-  - **自动化守护**：全套 `npm test` 108 项单元测试 100% 通过（覆盖门禁加固与 Passkey、`apps.html v8` 全部纯逻辑/分组英文副标题/自建站与父域名图标回溯/防回退断言、订阅待续角标接口边界、云同步与分组 `en` 合并、设备配对及 Service Worker 缓存）。
+  - **自动化守护**：全套 `npm test` **117 项**单元测试 100% 通过（覆盖门禁加固与 Passkey、`apps.html` 全量纯逻辑/v4 两级分组与拼音搜分组/防回退断言、订阅待续角标接口边界、v4 同步逐小组合并、Worker v4 往返与 v1/v2/v3 降级 426 保护、设备配对及 Service Worker 缓存）。
+  - **2026-12-27 两级分组（大组 → 小组）、分组/小组直搜与 v4 同步协议升级（`tablissng-sync` Version `e1503ef1-ec66-48c9-ad66-22cda7c4d615`，`fuyu-nav` Version `0dd4b6fc-5d9f-4274-b06f-3269ce405d98`）**：
+    - **协议与降级保护 (`sync-model.js?v=43` + `worker/worker.js`)**：升级至 `SITE_MODEL_VERSION = 4`，支持 `groups[].subgroups[]`（每大组最多 12 个小组）与 `site.subgroupId`，将每组 `groupOrder` 上限由 `60` 放宽至 `200` 并自动清理悬空 `subgroupId`；对并发修改实现大组内逐小组合并（并发新增不同小组双端保留、单端删除仍干净清理）；Worker 对写入 v4 云端文档的 v1/v2 客户端及携带 `groups` 的旧版 v3 页面一律返回 HTTP `426`（`SCHEMA_UPGRADE_REQUIRED`）拒绝静默清空层级，对不带 `groups` 的旧版 `shortcuts.html` 自动保留云端小组与未跨组站点的 `subgroupId`；
+    - **界面与交互升级 (`apps.html`)**：桌面端（`≥1060px`）启用 208px 极简透明左侧目录树 `#sideTree`（自动隐藏顶栏重复大组标签、支持点击大组/展开小组聚焦与拖拽放置），移动端（`<1060px`）采用顶栏大组胶囊 + 二级小组联动胶囊 `#mobileSubtabs`；右侧内容区直属站点置顶、小组以轻描金眉标 `.subshelf` 分区呈现；搜索栏顶部新增「命中分组」条 `#searchGroupsBar`，支持中文、英文与拼音首字母同时检索大组与小组，保持「默认回车开首个站点 / `Alt+1..9` 严守开站点 / `↑`/`↓` 统一上下切换分组与站点焦点 / 仅命中分组时回车直达」；「管理分组」支持小组增删改排、一键「并入另一大组成为小组」（含防并发撤销）与「拆出为独立大组」，JSON 备份合并导入同步补齐已有大组的缺失小组；
+    - **独立复核与实测**：经 DSH `qwen/kimi-k3.1-pro` 只读独立代码复核，采纳并全部修补 5 处实质问题（v1/v2 绕过 426 防降级、并发新增不同小组丢失、多小组拖拽 `.shelf`/`.site-grid` 定位、恢复所有者确认的小猫缺图兜底、JSON 导入合并缺失小组）与 1 处侧栏计数类名；`npm test` **117/117** 全绿，无头 Edge（1280×860 昼/夜与 390×844 移动端）端到端核验 0 报错、0 溢出，线上 `tablissng-sync` 与 `nav.o-ous.com` 健康及门禁验收通过。
   - **2026-12-25 全子域名协同收口、分组英文/自建站/AI 参考整理与图标回溯兜底（`fuyu-nav` Version `28bb8770-6669-4377-8c9e-d77f734912f7`，`tablissng-sync` Version `9a546d6e-a2f7-4a48-8cf8-4914684ffe17`）**：补齐 `/robots.txt`（`Disallow: /`）与全站 `X-Robots-Tag: noindex, nofollow`；将浮屿共享山水装饰资源由 `monitor.o-ous.com` 切至 `icons.o-ous.com/fuyu/20261218/` 彻底解耦，并接入 `.o-ous.com` 根域 `fuyu_theme` Cookie（持久化 `dark/light/system` + `visibilitychange`/`focus` 跨页签实时回同步）实现全站明暗主题同步；新增已登录态 `GET /api/sub-badge`（未登录 `401`，经 Cloudflare 同账号 Service Binding `SUBSCRIPTION_MANAGER` + `INTERNAL_NAV_TOKEN` 内部调用 `sub.o-ous.com/internal/due-summary`，严格仅回传计数 `{ ok, overdueCount, dueSoonCount, totalAttention }`，零金额/零日期/零订阅名外泄），在导航页顶栏展示近 7 天待续轻角标 `#subBadgePill`（点击直达 `https://sub.o-ous.com/`）；同日晚间扩展 `sync-model.js?v=42`、`worker/worker.js` 与 `apps.html` 支持分组可选 `en` 英文副标题同步、常见中文分组自动匹配英文与「管理分组」弹窗内随时新建/手改英文，补齐 `sub`/`monitor`/`vps.monitor`/`ai.monitor`/`rules`/`loon.rules`/`clash.rules`/`cook`/`music.o-ous.com` 全部自建站专属图标映射，并经官方 `PUT /sync` v3 乐观锁置顶新建「我的网站（My Sites）」收齐 9 项常用自建站、新建「AI 参考（AI Reference）」收录「UI 风格图鉴（`https://ui.nite07.com/`）」、补齐全部 11 个分组英文并清理「游戏社区」重复「我的主页」（移入回收站可恢复），云端书签 `90 → 94` 项；随后针对子域名缺图问题新增 `/favicon.svg` 与安全父域名图标回溯（`resolveParentIconOrigins`），移除会返回 404 灰色箭头的 DuckDuckGo 探测，经 DSH `linux-do/gpt-6.3-astra` 独立复核采纳升级 `ICON_PROBE_VERSION = 3` 自动失效旧缓存，并按所有者确认将最终抓不到图标的默认兜底统一为 `https://icons.o-ous.com/icons/default-fallback.png`（「略——!!」小猫），同时将 `site-airef-ui-nite07` 云端图标显式设为 `https://nite07.com/apple-touch-icon.png`（revision `a76ef49f...`，端到端登录核验全绿）。
 - **当前采用方案与架构**：
   - 前端静态页面托管于 GitHub Pages，图标资产由独立图库 [`o-ocn/icons`](https://github.com/o-ocn/icons) 提供 `icons.o-ous.com` CORS-free 高清直链；
@@ -134,13 +138,13 @@
   - **实测与流水线证据**：`npm test` **108/108** 全通过；线上 `https://nav.o-ous.com/` 端到端登录核验确认未登录门禁正常、已登录首页加载新版 `apps.html`（`ICON_PROBE_VERSION = 3`、`DEFAULT_FALLBACK_ICON` 小猫生效、移除 DuckDuckGo 候选）与 `sync-model.js?v=42`、`/api/sync` 回传 11/11 分组均含 `en` 及 94 条书签且 `site-airef-ui-nite07` 图标为 `https://nite07.com/apple-touch-icon.png`，测试会话已退登清理；GitHub Actions `pages build and deployment`（[Run `51801949812`](https://github.com/o-ocn/tablissng-widgets/actions/runs/51801949812)，对应 `af6268e`）跑绿，仓库无草稿或残缺 Releases（0 Tags / 0 Releases）。
 
 ### 实测验证记录
-- **单元测试（`npm test`）**：**108/108 全部通过（0 fail, 0 skipped）**：
+- **单元测试（`npm test`）**：**117/117 全部通过（0 fail, 0 skipped）**：
   - `tests/nav-auth.test.mjs`：测试 PBKDF2 密码哈希、未登录全站拦截与严格 CSRF 403、`__Host-` Cookie 与旧 Cookie 平滑兼容、全端下线 `session_epoch`、IPv6 `/64` 限流与 DO 故障闭锁 503、未登录隐藏 `passkeyCount`、随机 `user.id`、`/manifest.webmanifest` 与 `Vary: Cookie`、WebAuthn ES256 全闭环与 `TablissSyncModel` 分组中文名/顺序合并（6 项子测试 pass）；
-  - `tests/apps-page.test.mjs`：测试浮屿视觉令牌、云同步键互通、6 大类 68 项去重自托管预设、旧 12 分组一键安全整理、TOP 5 降序/近期衰减/置顶隐藏、子域名高清匹配、隐私图标开关、本地/局域网端口隔离、拖拽重排与空分组清理、批量移动/批量删除、v8 去追踪参数/HTML 书签解析/沉睡书签/原位恢复/并发脏标记保护、分组英文副标题自动匹配与自建站图标映射、父域名图标回溯与 `default-fallback.png` 兜底及全量防回退断言（11 项子测试 pass）；
+  - `tests/apps-page.test.mjs`：测试浮屿视觉令牌、云同步键互通、6 大类 68 项去重自托管预设、旧 12 分组一键安全整理、TOP 5 降序/近期衰减/置顶隐藏、子域名高清匹配、隐私图标开关、本地/局域网端口隔离、拖拽重排与空分组清理、批量移动/批量删除、v8 去追踪参数/HTML 书签解析/沉睡书签/原位恢复/并发脏标记保护、分组英文副标题自动匹配与自建站图标映射、父域名图标回溯与 `default-fallback.png` 兜底、**v4 搜分组（中/英/拼音首字母）与小组增删并拆/跨小组拖拽回归断言**（13 项子测试 pass）；
   - `tests/pairing.test.mjs`：验证器时间步、配对门禁、原子重放防护、限次、撤销和服务失败回报（8 项子测试 pass）；
   - `tests/shortcuts-features.test.mjs`：测试 Apple 磨砂样式、高清图标解析管道、Google S2 16x16 假兜底过滤、多页滑动、分组拖拽算法、全部预设图标 100% 自托管 PNG 断言、搜索框精简断言与独立深色卡片模式断言（17 项子测试 pass）；
-  - `tests/sync-model.test.mjs`：测试 AES-GCM 数据模型、多版本兼容、并发合并冲突解决、站点墓碑与回收站清理（37 项子测试 pass）；
-  - `tests/worker.test.mjs`：测试 Cloudflare Worker 鉴权、409 冲突拦截、合法性校验、只读与写入隔离、逗号分隔多来源 CORS 白名单拦截及 v3 文档 `groups[].en` 英文副标题校验与往返（12 项子测试 pass）；
+  - `tests/sync-model.test.mjs`：测试 AES-GCM 数据模型、多版本兼容、并发合并冲突解决、站点墓碑与回收站清理、**v4 `subgroups`/`subgroupId`/200 条排序与并发新增不同小组逐小组合并**（40 项子测试 pass）；
+  - `tests/worker.test.mjs`：测试 Cloudflare Worker 鉴权、409 冲突拦截、合法性校验、只读与写入隔离、逗号分隔多来源 CORS 白名单拦截、v3 `groups[].en` 往返、**v4 往返、v1/v2/v3 旧客户端 426 防降级与 `shortcuts.html` 透明保留云端小组**（16 项子测试 pass）；
   - `tests/sw-shell.test.mjs`：Service Worker 外壳缓存版本淘汰策略与时效性验证（17 项子测试 pass）；
   - 静态安全断言：响应与异常显式不回显口令、密钥或私钥内容。
 - **2026-12-23 渲染、实机截图、线上页面与流水线验证证据**：
@@ -209,7 +213,7 @@
 ## 五、未完成事项（Bug / 风险 / 待核实 / 恢复办法）
 
 ### 1. 已知缺陷与技术债 (Known Issues)
-- 暂无阻塞性 Bug。全部 68 款预设快捷方式图标均已自托管为 512×512 PNG；`v8` 升级及 2026-12-25 晚间分组英文副标题、自建站/AI 参考归组、父域名图标回溯与默认小猫兜底已通过 `108/108` 单元测试、DSH `linux-do/gpt-6.3-astra` 独立复核及线上生产验收。
+- 暂无阻塞性 Bug。全部 68 款预设快捷方式图标均已自托管为 512×512 PNG；2026-12-27 两级分组（大组 → 小组）、搜分组与 v4 同步协议升级已通过 **117/117** 单元测试、DSH `qwen/kimi-k3.1-pro` 独立代码复核修补、无头 Edge 桌面/移动端实测及线上部署验收。
 
 ### 2. 待核实与下一阶段事项 (Open Questions / Unverified)
 > 注：2026-11-30 记录的「主力 Edge TablissNG 三组件对齐」属于历史核验结果；主力 Edge 新标签页已于 2026-12-23 切换为 **Bonjourr v22.3.0**。以下环节留待日常使用顺手核验：
@@ -263,7 +267,7 @@
    git status
    npm test
    ```
-   先对齐远端 Worker 可能新增的 `data/sync.enc.json` 提交，确认 108 项测试全部通过后再展开改动。
+   先对齐远端 Worker 可能新增的 `data/sync.enc.json` 提交，确认 117 项测试全部通过后再展开改动。
 2. **优先完成本阶段 2 项真机待核实闭环**：
    在主力 Edge 与手机真机刷新 `https://nav.o-ous.com/` 目视验收 11 个分组英文副标题、「我的网站」9 站与「AI 参考」中 `UI 风格图鉴` 的 `NITE` 图标、无图标站点回落小猫默认图、`#subBadgePill` 订阅角标及 `v8` 核心交互/PWA 添加到主屏幕，并确认主力 Edge Bonjourr 中「全部应用」已指向 `https://nav.o-ous.com/`。
 3. **日常维护与新图标收录规范**：

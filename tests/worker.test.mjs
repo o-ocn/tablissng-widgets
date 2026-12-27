@@ -475,3 +475,210 @@ test("版本 3 文档的 groups 英文副标题 en 正确校验与往返", async
   assert.equal(getRes.body.groups[1].en, "AI Reference");
   assert.equal("en" in getRes.body.groups[2], false);
 });
+
+test("版本 4 文档的 subgroups、subgroupId 与 >60 条 groupOrder 正确往返，悬空 subgroupId 被剥离", async () => {
+  const env = makeEnv();
+  const state = makeGithubState();
+
+  const customSites = [];
+  const orderItems = [];
+  for (let i = 0; i < 82; i += 1) {
+    const key = `site_${i}`;
+    customSites.push({
+      key,
+      label: `站点 ${i}`,
+      url: `https://s${i}.example.com/`,
+      groupId: "ai",
+      ...(i === 0 ? { subgroupId: "sub_relay" } : {}),
+      ...(i === 1 ? { subgroupId: "sub_orphan" } : {}),
+      icon: "",
+      updatedAt: "2026-12-27T10:00:00.000Z"
+    });
+    orderItems.push(key);
+  }
+
+  const v4Body = {
+    modelVersion: 4,
+    expectedRevision: "",
+    groupsUpdatedAt: "2026-12-27T10:00:00.000Z",
+    groups: [
+      {
+        id: "ai",
+        label: "AI 智能",
+        en: "Intelligence",
+        updatedAt: "2026-12-27T10:00:00.000Z",
+        subgroups: [
+          { id: "sub_relay", label: "公益站", en: "Relay", updatedAt: "2026-12-27T10:00:00.000Z" },
+          { id: "sub_img", label: "生图", updatedAt: "2026-12-27T10:00:00.000Z" }
+        ]
+      }
+    ],
+    customSites,
+    iconOverrides: {},
+    groupOrder: { ai: { items: orderItems, updatedAt: "2026-12-27T10:00:00.000Z" } },
+    trash: []
+  };
+
+  const putRes = await readJson(await callWorker(syncRequest("PUT", { body: v4Body }), env, state));
+  assert.equal(putRes.status, 200);
+
+  const getRes = await readJson(await callWorker(syncRequest("GET"), env, state));
+  assert.equal(getRes.status, 200);
+  assert.equal(getRes.body.version, 4);
+  assert.equal(getRes.body.groups[0].subgroups.length, 2);
+  assert.equal(getRes.body.groups[0].subgroups[0].id, "sub_relay");
+  assert.equal(getRes.body.groupOrder.ai.items.length, 82, "82 条 groupOrder 不得被旧 60 上限截断");
+  assert.equal(getRes.body.customSites.find(s => s.key === "site_0").subgroupId, "sub_relay");
+  assert.equal("subgroupId" in getRes.body.customSites.find(s => s.key === "site_1"), false, "悬空 subgroupId 必须剥离");
+});
+
+test("v4 降级保护：旧版 v3 页面带 groups 写入 v4 云端返回 426，不覆盖云端层级", async () => {
+  const env = makeEnv();
+  const state = makeGithubState();
+
+  const v4Seed = {
+    modelVersion: 4,
+    expectedRevision: "",
+    groupsUpdatedAt: "2026-12-27T10:00:00.000Z",
+    groups: [
+      {
+        id: "ai",
+        label: "AI 智能",
+        updatedAt: "2026-12-27T10:00:00.000Z",
+        subgroups: [{ id: "sub_relay", label: "公益站", updatedAt: "2026-12-27T10:00:00.000Z" }]
+      }
+    ],
+    customSites: [
+      { key: "s1", label: "S1", url: "https://s1.example.com/", groupId: "ai", subgroupId: "sub_relay", icon: "", updatedAt: "2026-12-27T10:00:00.000Z" }
+    ],
+    iconOverrides: {},
+    groupOrder: { ai: { items: ["s1"], updatedAt: "2026-12-27T10:00:00.000Z" } },
+    trash: []
+  };
+
+  const seedRes = await readJson(await callWorker(syncRequest("PUT", { body: v4Seed }), env, state));
+  assert.equal(seedRes.status, 200);
+  const rev1 = seedRes.body.revision;
+  const putsAfterSeed = state.putCalls;
+
+  // 缓存的旧版 apps.html（modelVersion: 3 且携带扁平 groups）尝试写回
+  const staleV3Apps = v3Document({
+    expectedRevision: rev1,
+    groups: [{ id: "ai", label: "AI 智能", updatedAt: "2026-12-27T10:05:00.000Z" }],
+    groupsUpdatedAt: "2026-12-27T10:05:00.000Z",
+    customSites: [
+      { key: "s1", label: "S1-旧页改名", url: "https://s1.example.com/", groupId: "ai", icon: "", updatedAt: "2026-12-27T10:05:00.000Z" }
+    ],
+    groupOrder: { ai: { items: ["s1"], updatedAt: "2026-12-27T10:05:00.000Z" } }
+  });
+
+  const staleRes = await readJson(await callWorker(syncRequest("PUT", { body: staleV3Apps }), env, state));
+  assert.equal(staleRes.status, 426);
+  assert.equal(staleRes.body.code, "SCHEMA_UPGRADE_REQUIRED");
+  assert.equal(state.putCalls, putsAfterSeed, "426 拦截时绝不写入 GitHub");
+
+  const verifyCloud = await readJson(await callWorker(syncRequest("GET"), env, state));
+  assert.equal(verifyCloud.body.version, 4);
+  assert.equal(verifyCloud.body.groups[0].subgroups[0].id, "sub_relay");
+  assert.equal(verifyCloud.body.customSites[0].subgroupId, "sub_relay");
+});
+
+test("v4 兼容保护：旧版 shortcuts.html（v3 且不带 groups）写入时保留云端小组与同组站点 subgroupId", async () => {
+  const env = makeEnv();
+  const state = makeGithubState();
+
+  const v4Seed = {
+    modelVersion: 4,
+    expectedRevision: "",
+    groupsUpdatedAt: "2026-12-27T10:00:00.000Z",
+    groups: [
+      {
+        id: "ai",
+        label: "AI 智能",
+        updatedAt: "2026-12-27T10:00:00.000Z",
+        subgroups: [{ id: "sub_relay", label: "公益站", updatedAt: "2026-12-27T10:00:00.000Z" }]
+      },
+      {
+        id: "work",
+        label: "效率与网盘",
+        updatedAt: "2026-12-27T10:00:00.000Z"
+      }
+    ],
+    customSites: [
+      { key: "s1", label: "S1", url: "https://s1.example.com/", groupId: "ai", subgroupId: "sub_relay", icon: "", updatedAt: "2026-12-27T10:00:00.000Z" },
+      { key: "s2", label: "S2", url: "https://s2.example.com/", groupId: "ai", subgroupId: "sub_relay", icon: "", updatedAt: "2026-12-27T10:00:00.000Z" }
+    ],
+    iconOverrides: {},
+    groupOrder: { ai: { items: ["s1", "s2"], updatedAt: "2026-12-27T10:00:00.000Z" } },
+    trash: []
+  };
+
+  const seedRes = await readJson(await callWorker(syncRequest("PUT", { body: v4Seed }), env, state));
+  assert.equal(seedRes.status, 200);
+
+  // shortcuts.html（v3、不带 groups、把 s1 改名仍留在 ai，把 s2 移到 work）
+  const shortcutsPut = v3Document({
+    expectedRevision: seedRes.body.revision,
+    customSites: [
+      { key: "s1", label: "S1-改名", url: "https://s1.example.com/", groupId: "ai", icon: "", updatedAt: "2026-12-27T10:10:00.000Z" },
+      { key: "s2", label: "S2-换组", url: "https://s2.example.com/", groupId: "work", icon: "", updatedAt: "2026-12-27T10:10:00.000Z" }
+    ],
+    groupOrder: {
+      ai: { items: ["s1"], updatedAt: "2026-12-27T10:10:00.000Z" },
+      work: { items: ["s2"], updatedAt: "2026-12-27T10:10:00.000Z" }
+    }
+  });
+
+  const putRes = await readJson(await callWorker(syncRequest("PUT", { body: shortcutsPut }), env, state));
+  assert.equal(putRes.status, 200);
+
+  const after = await readJson(await callWorker(syncRequest("GET"), env, state));
+  assert.equal(after.body.version, 4, "文档版本保持 4");
+  assert.equal(after.body.groups[0].subgroups[0].id, "sub_relay", "云端小组完整保留");
+  assert.equal(after.body.customSites.find(s => s.key === "s1").label, "S1-改名");
+  assert.equal(after.body.customSites.find(s => s.key === "s1").subgroupId, "sub_relay", "未换大组的站点保留原 subgroupId");
+  assert.equal("subgroupId" in after.body.customSites.find(s => s.key === "s2"), false, "换了大组的站点自动清空旧 subgroupId");
+});
+
+test("v4 降级保护：v1 / v2 旧版客户端尝试写入 v4 云端返回 426，绝不覆盖云端层级", async () => {
+  const env = makeEnv();
+  const state = makeGithubState();
+
+  const v4Seed = {
+    modelVersion: 4,
+    expectedRevision: "",
+    groupsUpdatedAt: "2026-12-27T10:00:00.000Z",
+    groups: [
+      {
+        id: "ai",
+        label: "AI 智能",
+        updatedAt: "2026-12-27T10:00:00.000Z",
+        subgroups: [{ id: "sub_relay", label: "公益站", updatedAt: "2026-12-27T10:00:00.000Z" }]
+      }
+    ],
+    customSites: [
+      { key: "s1", label: "S1", url: "https://s1.example.com/", groupId: "ai", subgroupId: "sub_relay", icon: "", updatedAt: "2026-12-27T10:00:00.000Z" }
+    ],
+    iconOverrides: {},
+    groupOrder: { ai: { items: ["s1"], updatedAt: "2026-12-27T10:00:00.000Z" } },
+    trash: []
+  };
+
+  const seedRes = await readJson(await callWorker(syncRequest("PUT", { body: v4Seed }), env, state));
+  assert.equal(seedRes.status, 200);
+  const putsAfterSeed = state.putCalls;
+
+  for (const legacyBody of [
+    { customSites: [{ key: "s1", label: "OldV1", url: "https://s1.example.com/", groupId: "ai", icon: "" }], iconOverrides: {} },
+    { modelVersion: 2, customSites: [{ key: "s1", label: "OldV2", url: "https://s1.example.com/", groupId: "ai", icon: "" }], iconOverrides: {} }
+  ]) {
+    const res = await readJson(await callWorker(syncRequest("PUT", { body: legacyBody }), env, state));
+    assert.equal(res.status, 426);
+    assert.equal(res.body.code, "SCHEMA_UPGRADE_REQUIRED");
+  }
+
+  assert.equal(state.putCalls, putsAfterSeed, "v1/v2 拦截时绝不发起 GitHub PUT");
+  const cloud = await readJson(await callWorker(syncRequest("GET"), env, state));
+  assert.equal(cloud.body.version, 4);
+  assert.equal(cloud.body.groups[0].subgroups[0].id, "sub_relay");
+});

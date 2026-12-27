@@ -29,7 +29,7 @@ function bootPureFuyuHelpers() {
     script.slice(start, end),
     script.slice(fnStart, fnEnd),
     script.slice(rankStart, rankEnd),
-    "module.exports = { FUYU_DEFAULT_GROUPS, KNOWN_GROUP_META, PRESET_SITES, normaliseUrlForDedup, displayDomain, buildReorgPlan, reorderSiteByDrag, reorderGroupsList, removeEmptyGroupsList, moveSitesToGroup, batchDeleteSites, cleanTrackingParams, guessLabelFromUrl, insertKeyAtOriginalIndex, shouldClearDirtyAfterPush, parseBrowserBookmarksHtml, filterSitesByDormancy, computeRecentScore, rankSitesByClicks, matchSelfHostedIcon, isPrivateOrLocalHost, resolveParentIconOrigins, buildIconCandidates, resolveGroupLabel, guessGroupEn, resolveGroupEn };"
+    "module.exports = { FUYU_DEFAULT_GROUPS, KNOWN_GROUP_META, PRESET_SITES, normaliseUrlForDedup, displayDomain, buildReorgPlan, reorderSiteByDrag, reorderGroupsList, removeEmptyGroupsList, moveSitesToGroup, batchDeleteSites, cleanTrackingParams, guessLabelFromUrl, insertKeyAtOriginalIndex, shouldClearDirtyAfterPush, parseBrowserBookmarksHtml, filterSitesByDormancy, computeRecentScore, rankSitesByClicks, matchSelfHostedIcon, isPrivateOrLocalHost, resolveParentIconOrigins, buildIconCandidates, resolveGroupLabel, guessGroupEn, resolveGroupEn, getPinyinInitials, matchSearchGroups, addSubgroupToMacro, deleteSubgroupFromMacro, mergeGroupIntoMacro, extractSubgroupToMacro };"
   ].join("\n");
 
   const sandbox = { module: { exports: {} }, URL };
@@ -445,4 +445,155 @@ test("subdomain icon probing falls back to parent domain before DuckDuckGo and s
   assert.ok(parentAtiIdx > -1, "should include parent domain apple-touch-icon.png");
   assert.ok(parentSvgIdx > parentAtiIdx, "should include parent domain favicon.svg");
   assert.ok(!candidates.some(u => u.includes("icons.duckduckgo.com")), "should not include DuckDuckGo 404 arrow fallback");
+});
+
+test("v4 search group matching supports Chinese, English, and pinyin initials across macro groups and subgroups", () => {
+  const { getPinyinInitials, matchSearchGroups } = bootPureFuyuHelpers();
+
+  assert.equal(getPinyinInitials("公益站"), "gyz");
+  assert.equal(getPinyinInitials("生图"), "st");
+  assert.equal(getPinyinInitials("UI 参考"), "uick");
+
+  const groups = [
+    {
+      id: "ai",
+      label: "AI 智能",
+      en: "Intelligence",
+      subgroups: [
+        { id: "sub_relay", label: "公益站", en: "Relay" },
+        { id: "sub_img", label: "生图", en: "Image Gen" },
+        { id: "sub_ui", label: "UI 参考", en: "UI Ref" }
+      ]
+    },
+    { id: "work", label: "效率与网盘", en: "Workspace" }
+  ];
+  const sites = [
+    { key: "s1", label: "Site 1", url: "https://s1.example/", groupId: "ai", subgroupId: "sub_relay" },
+    { key: "s2", label: "Site 2", url: "https://s2.example/", groupId: "ai", subgroupId: "sub_relay" },
+    { key: "s3", label: "Site 3", url: "https://s3.example/", groupId: "ai", subgroupId: "sub_img" },
+    { key: "s4", label: "Site 4", url: "https://s4.example/", groupId: "ai" }
+  ];
+
+  const byZh = matchSearchGroups(groups, sites, "公益");
+  assert.equal(byZh.length, 1);
+  assert.equal(byZh[0].type, "subgroup");
+  assert.equal(byZh[0].groupId, "ai");
+  assert.equal(byZh[0].subgroupId, "sub_relay");
+  assert.equal(byZh[0].parentLabel, "AI 智能");
+  assert.equal(byZh[0].count, 2);
+
+  const byPinyin = matchSearchGroups(groups, sites, "st");
+  assert.ok(byPinyin.some(h => h.subgroupId === "sub_img" && h.count === 1));
+
+  const byEn = matchSearchGroups(groups, sites, "workspace");
+  assert.equal(byEn[0].type, "group");
+  assert.equal(byEn[0].groupId, "work");
+  assert.equal(byEn[0].count, 0);
+
+  const byMacro = matchSearchGroups(groups, sites, "ai");
+  assert.equal(byMacro[0].type, "group");
+  assert.equal(byMacro[0].groupId, "ai");
+  assert.equal(byMacro[0].count, 4);
+});
+
+test("v4 subgroup CRUD, mergeGroupIntoMacro, extractSubgroupToMacro, and subgroup-aware move/drag invariants hold", () => {
+  const {
+    addSubgroupToMacro,
+    deleteSubgroupFromMacro,
+    mergeGroupIntoMacro,
+    extractSubgroupToMacro,
+    moveSitesToGroup,
+    reorderSiteByDrag
+  } = bootPureFuyuHelpers();
+
+  const initialGroups = [
+    { id: "ai", label: "AI 智能", en: "Intelligence" },
+    { id: "relay", label: "公益站", en: "Relay" },
+    { id: "work", label: "效率与网盘", en: "Workspace" }
+  ];
+  const initialSites = [
+    { key: "s1", label: "ChatGPT", url: "https://chatgpt.com/", groupId: "ai", icon: "" },
+    { key: "s2", label: "Relay A", url: "https://a.relay.example/", groupId: "relay", icon: "" },
+    { key: "s3", label: "Relay B", url: "https://b.relay.example/", groupId: "relay", icon: "" },
+    { key: "s4", label: "Notion", url: "https://www.notion.so/", groupId: "work", icon: "" }
+  ];
+  const initialOrder = {
+    ai: { items: ["s1"], updatedAt: "2026-12-27T00:00:00.000Z" },
+    relay: { items: ["s2", "s3"], updatedAt: "2026-12-27T00:00:00.000Z" },
+    work: { items: ["s4"], updatedAt: "2026-12-27T00:00:00.000Z" }
+  };
+
+  // 1. Add subgroup + duplicate guard
+  const added = addSubgroupToMacro(initialGroups, "ai", "生图", "Image Gen", "2026-12-27T01:00:00.000Z");
+  assert.equal(added.ok, true);
+  assert.equal(added.groups[0].subgroups.length, 1);
+  const dup = addSubgroupToMacro(added.groups, "ai", "生图");
+  assert.equal(dup.ok, false);
+
+  // 2. Merge existing macro group "relay" into "ai" as a subgroup
+  const merged = mergeGroupIntoMacro(added.groups, initialSites, initialOrder, "relay", "ai", "2026-12-27T02:00:00.000Z");
+  assert.equal(merged.ok, true);
+  assert.equal(merged.movedCount, 2);
+  assert.equal(merged.groups.some(g => g.id === "relay"), false);
+  const aiAfterMerge = merged.groups.find(g => g.id === "ai");
+  assert.equal(aiAfterMerge.subgroups.length, 2);
+  const relaySubId = merged.subgroup.id;
+  assert.equal(merged.sites.find(s => s.key === "s2").groupId, "ai");
+  assert.equal(merged.sites.find(s => s.key === "s2").subgroupId, relaySubId);
+  assert.deepEqual(Array.from(merged.groupOrder.ai.items), ["s1", "s2", "s3"]);
+  assert.equal("relay" in merged.groupOrder, false);
+
+  // Refuses merging a macro group that already contains subgroups
+  const badMerge = mergeGroupIntoMacro(merged.groups, merged.sites, merged.groupOrder, "ai", "work");
+  assert.equal(badMerge.ok, false);
+
+  // 3. Move site directly into a subgroup and reorder across subgroups / macro groups
+  const movedToSub = moveSitesToGroup(merged.sites, merged.groupOrder, ["s1"], "ai", "2026-12-27T03:00:00.000Z", relaySubId);
+  assert.equal(movedToSub.changed, true);
+  assert.equal(movedToSub.sites.find(s => s.key === "s1").subgroupId, relaySubId);
+
+  const dragToDirect = reorderSiteByDrag(movedToSub.sites, movedToSub.groupOrder, "s1", "ai", 0, "2026-12-27T03:10:00.000Z", "");
+  assert.equal(dragToDirect.changed, true);
+  assert.equal(dragToDirect.movedSubgroup, true);
+  assert.equal("subgroupId" in dragToDirect.sites.find(s => s.key === "s1"), false);
+
+  const dragCrossMacro = reorderSiteByDrag(dragToDirect.sites, dragToDirect.groupOrder, "s2", "work", 0, "2026-12-27T03:20:00.000Z");
+  assert.equal(dragCrossMacro.changed, true);
+  assert.equal(dragCrossMacro.movedGroup, true);
+  assert.equal(dragCrossMacro.sites.find(s => s.key === "s2").groupId, "work");
+  assert.equal("subgroupId" in dragCrossMacro.sites.find(s => s.key === "s2"), false, "跨大组拖拽必须清空旧 subgroupId");
+
+  // 4. Extract subgroup back to independent macro group
+  const extracted = extractSubgroupToMacro(merged.groups, merged.sites, merged.groupOrder, "ai", relaySubId, "2026-12-27T04:00:00.000Z");
+  assert.equal(extracted.ok, true);
+  assert.equal(extracted.movedCount, 2);
+  assert.ok(extracted.groups.some(g => g.id === extracted.newGroup.id && g.label === "公益站"));
+  assert.equal(extracted.sites.find(s => s.key === "s2").groupId, extracted.newGroup.id);
+  assert.equal("subgroupId" in extracted.sites.find(s => s.key === "s2"), false);
+
+  // 5. Delete subgroup releases its sites back to macro group direct shelf
+  const deletedSub = deleteSubgroupFromMacro(merged.groups, merged.sites, "ai", relaySubId, "2026-12-27T05:00:00.000Z");
+  assert.equal(deletedSub.ok, true);
+  assert.equal(deletedSub.releasedCount, 2);
+  assert.equal(deletedSub.sites.find(s => s.key === "s2").groupId, "ai");
+  assert.equal("subgroupId" in deletedSub.sites.find(s => s.key === "s2"), false);
+
+  // 6. v4 UI & sync protocol markup anchors
+  for (const anchor of [
+    'id="sideTree"',
+    'id="mobileSubtabs"',
+    'id="searchGroupsBar"',
+    'id="siteSubgroupSelect"',
+    './sync-model.js?v=43',
+    'const SITE_MODEL_VERSION = 4;',
+    'resp.status === 426',
+    'site-icon-fallback',
+    'img.src = DEFAULT_FALLBACK_ICON;',
+    'parentGrid?.closest(".shelf")',
+    'mergedSubgroupsByGroupId'
+  ]) {
+    assert.ok(appsHtml.includes(anchor), `apps.html v4 should include ${anchor}`);
+  }
+  assert.ok(!appsHtml.includes(".group-section"), "apps.html should not query non-existent .group-section");
+  assert.ok(!appsHtml.includes(".sites-grid"), "apps.html should not query non-existent .sites-grid");
 });

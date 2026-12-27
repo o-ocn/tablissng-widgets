@@ -1416,8 +1416,20 @@ body.is-dragging-active .site-card {
 }
 
 .site-icon-fallback {
-  font: 600 16px/1 var(--serif);
+  width: 100%;
+  height: 100%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font: 600 15px/1 var(--serif);
+  color: var(--ink);
+  background: color-mix(in srgb, var(--ink) 8%, var(--lift));
+  letter-spacing: 0;
+}
+
+[data-theme="dark"] .site-icon-fallback {
   color: var(--gold);
+  background: color-mix(in srgb, var(--gilt) 14%, var(--lift));
 }
 
 .site-info {
@@ -2388,6 +2400,535 @@ footer a:hover { color: var(--gold); }
   line-height: 1.6;
 }
 
+/* ==================== 方案 C：桌面左侧极细透明两级树 + 移动端双行胶囊 + 小组眉标 + 搜组条 ==================== */
+.nav-shell {
+  display: grid;
+  grid-template-columns: 208px minmax(0, 1fr);
+  gap: 28px;
+  align-items: start;
+}
+
+.nav-main {
+  min-width: 0;
+}
+
+.side-tree {
+  position: sticky;
+  top: 84px;
+  max-height: calc(100vh - 104px);
+  overflow-y: auto;
+  padding: 20px 14px 28px 0;
+  border-right: 1px solid color-mix(in srgb, var(--line) 58%, transparent);
+  scrollbar-width: thin;
+}
+
+.side-tree-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.side-tree-row {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  min-height: 34px;
+  border-radius: 8px;
+  transition: background 0.15s ease;
+}
+
+.side-tree-row:hover {
+  background: var(--thin);
+}
+
+.side-tree-row.is-active {
+  background: color-mix(in srgb, var(--gilt) 14%, transparent);
+}
+
+.side-tree-row.tab-drop-ready {
+  border: 1px dashed color-mix(in srgb, var(--gilt) 70%, transparent);
+}
+
+.side-tree-row.is-tab-drop-hover {
+  background: var(--ink);
+  color: var(--paper);
+}
+
+.side-tree-row.is-tab-drop-hover .side-tree-btn,
+.side-tree-row.is-tab-drop-hover .side-tree-count,
+.side-tree-row.is-tab-drop-hover .side-tree-chev {
+  color: var(--paper);
+}
+
+.side-tree-chev {
+  flex: none;
+  width: 24px;
+  height: 30px;
+  border-radius: 6px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--soft);
+  font-size: 11px;
+  transition: transform 0.16s ease, color 0.15s ease, background 0.15s ease;
+}
+
+.side-tree-chev:hover {
+  background: color-mix(in srgb, var(--gilt) 16%, transparent);
+  color: var(--ink);
+}
+
+.side-tree-chev[aria-expanded="false"] svg {
+  transform: rotate(-90deg);
+}
+
+.side-tree-chev svg {
+  width: 12px;
+  height: 12px;
+  transition: transform 0.16s ease;
+}
+
+.side-tree-spacer {
+  flex: none;
+  width: 24px;
+  height: 24px;
+}
+
+.side-tree-btn {
+  flex: 1;
+  min-width: 0;
+  min-height: 32px;
+  padding: 4px 8px 4px 2px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  text-align: left;
+  color: var(--text);
+  font: 500 13.5px/1.3 var(--serif);
+  letter-spacing: 0.04em;
+}
+
+.side-tree-row.is-active .side-tree-btn {
+  color: var(--gold);
+  font-weight: 600;
+}
+
+.side-tree-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.side-tree-count {
+  flex: none;
+  font: 400 11.5px/1 var(--ui);
+  color: var(--soft);
+  font-variant-numeric: tabular-nums;
+}
+
+.side-tree-sublist {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  margin: 2px 0 6px 12px;
+  padding-left: 12px;
+  border-left: 1px solid color-mix(in srgb, var(--gilt) 36%, transparent);
+}
+
+.side-tree-subbtn {
+  min-height: 30px;
+  padding: 4px 8px;
+  border-radius: 7px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  text-align: left;
+  color: var(--soft);
+  font: 400 13px/1.3 var(--ui);
+  transition: background 0.14s ease, color 0.14s ease;
+}
+
+.side-tree-subbtn:hover {
+  background: var(--thin);
+  color: var(--ink);
+}
+
+.side-tree-subbtn.is-active {
+  background: color-mix(in srgb, var(--gilt) 16%, transparent);
+  color: var(--gold);
+  font-weight: 600;
+}
+
+.side-tree-subbtn.is-tab-drop-hover {
+  background: var(--ink);
+  color: var(--paper);
+}
+
+.side-tree-subbtn.is-tab-drop-hover .side-tree-count {
+  color: var(--paper);
+}
+
+.side-tree-sublabel {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.side-tree-sublabel::before {
+  content: "";
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: currentColor;
+  opacity: 0.45;
+  flex: none;
+}
+
+.side-tree-subbtn.is-active .side-tree-sublabel::before {
+  background: var(--gilt);
+  opacity: 1;
+}
+
+.side-tree-footer {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid color-mix(in srgb, var(--line) 48%, transparent);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.side-tree-add-form {
+  display: flex;
+  gap: 6px;
+  padding: 4px 2px;
+}
+
+.side-tree-add-form input {
+  flex: 1;
+  min-width: 0;
+  height: 30px;
+  padding: 0 9px;
+  border-radius: 7px;
+  border: 1px solid var(--gold);
+  background: var(--clear);
+  color: var(--ink);
+  font-size: 12.5px;
+}
+
+.side-tree-add-form button {
+  flex: none;
+  height: 30px;
+  padding: 0 9px;
+  border-radius: 7px;
+  background: var(--ink);
+  color: var(--paper);
+  font-size: 12px;
+}
+
+/* 移动端第二行小组胶囊 */
+.mobile-subtabs {
+  display: none;
+  align-items: center;
+  gap: 8px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding: 6px 0 8px;
+  border-top: 1px solid color-mix(in srgb, var(--line) 45%, transparent);
+}
+.mobile-subtabs::-webkit-scrollbar { display: none; }
+
+.subtab-pill {
+  flex: none;
+  min-height: 30px;
+  padding: 0 12px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--line) 85%, transparent);
+  background: var(--lift);
+  color: var(--text);
+  font: 500 12.5px/1 var(--ui);
+  white-space: nowrap;
+  transition: border-color 0.15s ease, background 0.15s ease, color 0.15s ease;
+}
+
+.subtab-pill[aria-pressed="true"] {
+  border-color: var(--gilt);
+  background: color-mix(in srgb, var(--gilt) 18%, var(--clear));
+  color: var(--gold);
+  font-weight: 600;
+}
+
+@media (min-width: 1060px) {
+  #categoryTabs { display: none; }
+  .mobile-subtabs { display: none !important; }
+  .toolbar .lookup { max-width: 520px; }
+}
+
+@media (max-width: 1059px) {
+  .nav-shell { display: block; }
+  .side-tree { display: none; }
+  .mobile-subtabs:not([hidden]) { display: flex; }
+}
+
+/* 搜索结果顶部：匹配分组条 */
+.search-groups-bar {
+  margin-top: 18px;
+  padding: 11px 14px;
+  border-radius: 10px;
+  border: 1px solid color-mix(in srgb, var(--gilt) 48%, transparent);
+  background: var(--clear);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.search-groups-bar[hidden] { display: none; }
+
+.search-groups-label {
+  flex: none;
+  font: 600 12px/1 var(--serif);
+  letter-spacing: 0.12em;
+  color: var(--gold);
+  padding-right: 4px;
+}
+
+.search-group-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 30px;
+  padding: 0 11px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--line) 85%, transparent);
+  background: var(--lift);
+  color: var(--ink);
+  font: 500 13px/1 var(--ui);
+  transition: border-color 0.15s ease, background 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.search-group-chip:hover {
+  border-color: var(--gilt);
+  color: var(--gold);
+  background: var(--clear);
+}
+
+.search-group-chip.is-kbd-active {
+  border-color: var(--gold);
+  background: color-mix(in srgb, var(--gilt) 20%, var(--clear));
+  color: var(--ink);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--gilt) 38%, transparent);
+}
+
+.search-group-parent {
+  color: var(--soft);
+  font-size: 12px;
+}
+
+.search-group-count {
+  font: 500 11.5px/1 var(--ui);
+  color: var(--soft);
+  font-variant-numeric: tabular-nums;
+}
+
+/* 小组描金小眉标（大组内分段标题） */
+.subshelf {
+  margin-top: 20px;
+}
+
+.subshelf:first-of-type {
+  margin-top: 6px;
+}
+
+.subshelf-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+  padding: 2px 2px 6px;
+  border-bottom: 1px dashed color-mix(in srgb, var(--gilt) 36%, transparent);
+}
+
+.subshelf-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font: 600 14px/1.3 var(--serif);
+  letter-spacing: 0.08em;
+  color: var(--ink);
+}
+
+.subshelf-title::before {
+  content: "";
+  width: 5px;
+  height: 5px;
+  transform: rotate(45deg);
+  background: var(--gilt);
+  flex: none;
+}
+
+.subshelf-en {
+  font: 500 10.5px/1 Georgia, serif;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--soft);
+}
+
+.subshelf-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 12px;
+  color: var(--soft);
+}
+
+.shelf-sub-crumb {
+  font: 500 15px/1.2 var(--serif);
+  color: var(--gold);
+  letter-spacing: 0.06em;
+}
+
+.shelf-back-btn {
+  min-height: 26px;
+  padding: 0 9px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--line) 85%, transparent);
+  background: var(--lift);
+  color: var(--soft);
+  font-size: 12px;
+}
+
+.shelf-back-btn:hover {
+  border-color: var(--gilt);
+  color: var(--gold);
+}
+
+.shelf.is-collapsed .subshelf {
+  display: none;
+}
+
+@keyframes fuyuJumpFlash {
+  0% { background: color-mix(in srgb, var(--gilt) 26%, transparent); }
+  100% { background: transparent; }
+}
+
+.is-jump-flash {
+  border-radius: 8px;
+  animation: fuyuJumpFlash 1.2s ease-out;
+}
+
+/* 管理分组弹窗：小组与合入大组 UI */
+.group-manage-block {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid color-mix(in srgb, var(--line) 45%, transparent);
+}
+
+.group-manage-block:last-child {
+  border-bottom: none;
+  padding-bottom: 0;
+}
+
+.group-merge-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 8px 10px;
+  margin-left: 24px;
+  border-radius: 8px;
+  border: 1px dashed color-mix(in srgb, var(--gilt) 60%, transparent);
+  background: color-mix(in srgb, var(--gilt) 8%, var(--paper));
+  font-size: 12.5px;
+  color: var(--ink);
+}
+
+.group-merge-bar select {
+  height: 30px;
+  padding: 0 8px;
+  border-radius: 6px;
+  border: 1px solid var(--line);
+  background: var(--clear);
+  color: var(--ink);
+  font-size: 12.5px;
+}
+
+.group-sub-panel {
+  margin-left: 24px;
+  padding-left: 12px;
+  border-left: 1.5px solid color-mix(in srgb, var(--gilt) 42%, transparent);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.group-sub-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.group-sub-row input {
+  flex: 1 1 110px;
+  min-width: 0;
+  height: 30px;
+  padding: 0 8px;
+  border-radius: 6px;
+  border: 1px solid var(--line);
+  background: var(--clear);
+  color: var(--ink);
+  font-size: 12.5px;
+}
+
+.group-sub-add-form {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.group-sub-add-form input {
+  flex: 1;
+  min-width: 0;
+  height: 28px;
+  padding: 0 8px;
+  border-radius: 6px;
+  border: 1px dashed var(--line);
+  background: var(--paper);
+  color: var(--ink);
+  font-size: 12px;
+}
+
+.group-sub-add-form input:focus {
+  border-style: solid;
+  border-color: var(--gold);
+  background: var(--clear);
+  outline: none;
+}
+
+.quick-menu-item.is-sub-item {
+  padding-left: 22px;
+  font-size: 12.5px;
+  color: var(--soft);
+}
+
+.quick-menu-item.is-sub-item:hover,
+.quick-menu-item.is-sub-item.is-current {
+  color: var(--ink);
+}
+
 /* ==================== 响应式适配 ==================== */
 @media (max-width: 1120px) {
   .frequent-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
@@ -2538,64 +3079,70 @@ footer a:hover { color: var(--gold); }
         <output class="count-badge" id="siteCount" aria-live="polite"></output>
       </div>
     </div>
+    <div class="bound mobile-subtabs" id="mobileSubtabs" hidden role="group" aria-label="小组筛选"></div>
   </div>
 
-  <div class="bound">
-    <div class="reorg-banner" id="reorgBanner" hidden>
-      <div class="reorg-banner-text">
-        <strong>检测到旧版多分组数据</strong>
-        <span id="reorgBannerDesc"></span>
-      </div>
-      <div style="display:flex;gap:8px;">
-        <button type="button" class="btn btn-primary" id="reorgBannerOpen">预览一键整理</button>
-        <button type="button" class="btn btn-ghost" id="reorgBannerDismiss">暂不</button>
-      </div>
-    </div>
-
-    <section class="frequent-section" id="frequentSection" aria-label="最常访问前五">
-      <div class="frequent-head">
-        <div class="frequent-title">
-          <span>最常访问</span>
-          <span class="top-tag">TOP 5</span>
-          <small id="frequentMeta"></small>
+  <div class="bound nav-shell">
+    <aside class="side-tree" id="sideTree" aria-label="两级分类目录"></aside>
+    <div class="nav-main">
+      <div class="reorg-banner" id="reorgBanner" hidden>
+        <div class="reorg-banner-text">
+          <strong>检测到旧版多分组数据</strong>
+          <span id="reorgBannerDesc"></span>
         </div>
-        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
-          <div class="freq-mode-pill" role="group" aria-label="最常访问排序方式">
-            <button type="button" id="freqModeTotalBtn" aria-pressed="true">总次数</button>
-            <button type="button" id="freqModeRecentBtn" aria-pressed="false">近期常用</button>
+        <div style="display:flex;gap:8px;">
+          <button type="button" class="btn btn-primary" id="reorgBannerOpen">预览一键整理</button>
+          <button type="button" class="btn btn-ghost" id="reorgBannerDismiss">暂不</button>
+        </div>
+      </div>
+
+      <section class="frequent-section" id="frequentSection" aria-label="最常访问前五">
+        <div class="frequent-head">
+          <div class="frequent-title">
+            <span>最常访问</span>
+            <span class="top-tag">TOP 5</span>
+            <small id="frequentMeta"></small>
           </div>
-          <button type="button" class="btn btn-ghost" id="openRankFromFreq" style="min-height:30px;padding:0 10px;font-size:12.5px;">完整排行</button>
-          <button type="button" class="btn btn-ghost" id="toggleFreqBtn" style="min-height:30px;padding:0 10px;font-size:12.5px;">收起</button>
-        </div>
-      </div>
-      <div class="frequent-grid" id="frequentGrid"></div>
-      <p class="frequent-empty" id="frequentEmpty" hidden>暂无点击记录——正常点开下方任意网站，或右键「置顶到最常访问」，最常用的 5 个会自动排在这里。</p>
-    </section>
-
-    <div class="sections-wrap" id="sectionsContainer"></div>
-
-    <section class="rank-panel" id="rankPanel" hidden aria-label="访问数据与书签体检">
-      <div class="rank-header">
-        <div>
-          <h2 id="rankPanelTitle">点击排行</h2>
-          <p id="rankSummary">按本机真实点击次数自动统计，仅保存在本机浏览器</p>
-        </div>
-        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
-          <div class="insight-tabs" role="group" aria-label="数据视图切换">
-            <button type="button" class="insight-tab" id="insightTabClicks" data-insight="clicks" aria-pressed="true">点击排行</button>
-            <button type="button" class="insight-tab" id="insightTabRecent" data-insight="recent" aria-pressed="false">最近新增</button>
-            <button type="button" class="insight-tab" id="insightTabDormant" data-insight="dormant" aria-pressed="false">沉睡书签</button>
+          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+            <div class="freq-mode-pill" role="group" aria-label="最常访问排序方式">
+              <button type="button" id="freqModeTotalBtn" aria-pressed="true">总次数</button>
+              <button type="button" id="freqModeRecentBtn" aria-pressed="false">近期常用</button>
+            </div>
+            <button type="button" class="btn btn-ghost" id="openRankFromFreq" style="min-height:30px;padding:0 10px;font-size:12.5px;">完整排行</button>
+            <button type="button" class="btn btn-ghost" id="toggleFreqBtn" style="min-height:30px;padding:0 10px;font-size:12.5px;">收起</button>
           </div>
-          <button type="button" class="btn btn-ghost" id="selectDormantBtn" hidden>全选沉睡项整理</button>
-          <button type="button" class="btn btn-danger" id="resetClicksBtn">清空统计</button>
         </div>
-      </div>
-      <div class="rank-list" id="rankList"></div>
-    </section>
+        <div class="frequent-grid" id="frequentGrid"></div>
+        <p class="frequent-empty" id="frequentEmpty" hidden>暂无点击记录——正常点开下方任意网站，或右键「置顶到最常访问」，最常用的 5 个会自动排在这里。</p>
+      </section>
 
-    <div class="empty-box" id="emptyBox" hidden>
-      <p id="emptyMsg">没有找到匹配的网站</p>
-      <button type="button" class="btn btn-ghost" id="emptyResetBtn">清除筛选</button>
+      <div class="search-groups-bar" id="searchGroupsBar" hidden role="region" aria-label="匹配到的分组"></div>
+
+      <div class="sections-wrap" id="sectionsContainer"></div>
+
+      <section class="rank-panel" id="rankPanel" hidden aria-label="访问数据与书签体检">
+        <div class="rank-header">
+          <div>
+            <h2 id="rankPanelTitle">点击排行</h2>
+            <p id="rankSummary">按本机真实点击次数自动统计，仅保存在本机浏览器</p>
+          </div>
+          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+            <div class="insight-tabs" role="group" aria-label="数据视图切换">
+              <button type="button" class="insight-tab" id="insightTabClicks" data-insight="clicks" aria-pressed="true">点击排行</button>
+              <button type="button" class="insight-tab" id="insightTabRecent" data-insight="recent" aria-pressed="false">最近新增</button>
+              <button type="button" class="insight-tab" id="insightTabDormant" data-insight="dormant" aria-pressed="false">沉睡书签</button>
+            </div>
+            <button type="button" class="btn btn-ghost" id="selectDormantBtn" hidden>全选沉睡项整理</button>
+            <button type="button" class="btn btn-danger" id="resetClicksBtn">清空统计</button>
+          </div>
+        </div>
+        <div class="rank-list" id="rankList"></div>
+      </section>
+
+      <div class="empty-box" id="emptyBox" hidden>
+        <p id="emptyMsg">没有找到匹配的网站</p>
+        <button type="button" class="btn btn-ghost" id="emptyResetBtn">清除筛选</button>
+      </div>
     </div>
   </div>
 </main>
@@ -2633,6 +3180,10 @@ footer a:hover { color: var(--gold); }
       <div class="field">
         <label for="siteGroupSelect">所属分类</label>
         <select id="siteGroupSelect"></select>
+      </div>
+      <div class="field" id="siteSubgroupField" hidden>
+        <label for="siteSubgroupSelect">所属小组（可选）</label>
+        <select id="siteSubgroupSelect"></select>
       </div>
       <div class="field">
         <label for="siteAliasInput">搜索别名 / 关键词（可选，仅存本机，逗号分隔）</label>
@@ -2813,7 +3364,7 @@ footer a:hover { color: var(--gold); }
   <button type="button" class="toast-act" id="toastAction" hidden></button>
 </div>
 
-<script src="./sync-model.js?v=42"></script>
+<script src="./sync-model.js?v=43"></script>
 <script>
 (() => {
   "use strict";
@@ -2833,7 +3384,9 @@ footer a:hover { color: var(--gold); }
   const SYNC_TOKEN_STORAGE_KEY = "tabliss-shortcuts-sync-token-v1";
   const SYNC_META_STORAGE_KEY = "tabliss-shortcuts-sync-meta-v1";
   const SITE_MODEL_VERSION_KEY = "tabliss-shortcuts-site-model-version";
-  const SITE_MODEL_VERSION = 3;
+  const SITE_MODEL_VERSION = 4;
+  const MAX_SUBGROUPS_PER_GROUP = 12;
+  const MAX_SITES_PER_GROUP_ORDER = 200;
   const SYNC_ENDPOINT = "https://tablissng-sync.o-ous.workers.dev/sync";
   const MANAGED_SYNC_ENDPOINT = "/api/sync";
   const PAIRING_ENDPOINT = new URL("./pair", SYNC_ENDPOINT).href;
@@ -2856,6 +3409,7 @@ footer a:hover { color: var(--gold); }
   const REORG_DISMISSED_KEY = "fuyu-apps-reorg-dismissed-v1";
   const ALIASES_STORAGE_KEY = "fuyu-apps-aliases-v1";
   const COLLAPSED_GROUPS_KEY = "fuyu-apps-collapsed-groups-v1";
+  const EXPANDED_SIDEBAR_KEY = "fuyu-apps-expanded-groups-v1";
   const PINNED_TOP_KEY = "fuyu-apps-top-pins-v1";
   const HIDDEN_TOP_KEY = "fuyu-apps-top-hidden-v1";
   const FOCUS_MODE_KEY = "fuyu-apps-focus-mode-v1";
@@ -3371,14 +3925,20 @@ footer a:hover { color: var(--gold); }
   let clickStats = {};
   let siteAliases = {};
   let collapsedGroups = new Set();
+  let expandedSidebarGroups = new Set();
   let pinnedTopKeys = [];
   let hiddenTopKeys = new Set();
 
   let activeTab = "all"; // "all" | "rank" | groupId
+  let activeSubgroupId = ""; // "" | subgroupId (仅当 activeTab 为具体大组时生效)
   let activeInsightTab = "clicks"; // "clicks" | "recent" | "dormant"
   let searchQuery = "";
   let searchDebounceTimer = null;
   let activeSearchIndex = -1;
+  let searchFocusState = { kind: "none", index: -1 };
+  let lastMatchedGroups = [];
+  let pendingMergeSourceId = "";
+  let sideAddingGroup = false;
   let freqCollapsed = false;
   let freqMode = "total"; // "total" | "recent"
   let focusMode = false;
@@ -3535,13 +4095,18 @@ footer a:hover { color: var(--gold); }
     return { nextSites, nextGroups, removedDuplicates, countsByGroup };
   }
 
-  function reorderSiteByDrag(sitesList, groupOrderMap, draggedKey, targetGroupId, targetIndex, nowIso = new Date().toISOString()) {
+  function reorderSiteByDrag(sitesList, groupOrderMap, draggedKey, targetGroupId, targetIndex, nowIso = new Date().toISOString(), targetSubgroupId = undefined) {
     const dragged = (sitesList || []).find(s => s && s.key === draggedKey);
     if (!dragged || !targetGroupId) {
-      return { sites: sitesList, groupOrder: groupOrderMap, changed: false, movedGroup: false };
+      return { sites: sitesList, groupOrder: groupOrderMap, changed: false, movedGroup: false, movedSubgroup: false };
     }
     const sourceGroupId = dragged.groupId;
     const movedGroup = sourceGroupId !== targetGroupId;
+    const curSubgroupId = String(dragged.subgroupId || "");
+    const nextSubgroupId = targetSubgroupId !== undefined
+      ? String(targetSubgroupId || "").trim().slice(0, 50)
+      : (movedGroup ? "" : curSubgroupId);
+    const movedSubgroup = curSubgroupId !== nextSubgroupId;
 
     const getOrderedKeys = (gid) => {
       const inGroup = sitesList.filter(s => s && s.groupId === gid);
@@ -3557,15 +4122,27 @@ footer a:hover { color: var(--gold); }
     const sourceKeys = getOrderedKeys(sourceGroupId);
     const oldIdx = sourceKeys.indexOf(draggedKey);
 
+    const applySiteUpdate = (s) => {
+      if (!s || s.key !== draggedKey) return s;
+      const updated = { ...s, groupId: targetGroupId, updatedAt: nowIso };
+      if (nextSubgroupId) updated.subgroupId = nextSubgroupId;
+      else delete updated.subgroupId;
+      return updated;
+    };
+
     if (!movedGroup) {
       const remaining = sourceKeys.filter(k => k !== draggedKey);
       const clamped = Math.max(0, Math.min(targetIndex, remaining.length));
       remaining.splice(clamped, 0, draggedKey);
-      if (oldIdx === clamped && Array.isArray(groupOrderMap?.[sourceGroupId]?.items)) {
-        return { sites: sitesList, groupOrder: groupOrderMap, changed: false, movedGroup: false };
+      const orderChanged = !(oldIdx === clamped && Array.isArray(groupOrderMap?.[sourceGroupId]?.items));
+      if (!orderChanged && !movedSubgroup) {
+        return { sites: sitesList, groupOrder: groupOrderMap, changed: false, movedGroup: false, movedSubgroup: false };
       }
-      nextGroupOrder[sourceGroupId] = { items: remaining, updatedAt: nowIso };
-      return { sites: sitesList, groupOrder: nextGroupOrder, changed: true, movedGroup: false };
+      if (orderChanged) {
+        nextGroupOrder[sourceGroupId] = { items: remaining, updatedAt: nowIso };
+      }
+      const nextSites = movedSubgroup ? sitesList.map(applySiteUpdate) : sitesList;
+      return { sites: nextSites, groupOrder: nextGroupOrder, changed: true, movedGroup: false, movedSubgroup };
     }
 
     const nextSourceKeys = sourceKeys.filter(k => k !== draggedKey);
@@ -3573,12 +4150,10 @@ footer a:hover { color: var(--gold); }
     const clamped = Math.max(0, Math.min(targetIndex, targetKeys.length));
     targetKeys.splice(clamped, 0, draggedKey);
 
-    const nextSites = sitesList.map(s =>
-      s && s.key === draggedKey ? { ...s, groupId: targetGroupId, updatedAt: nowIso } : s
-    );
+    const nextSites = sitesList.map(applySiteUpdate);
     nextGroupOrder[sourceGroupId] = { items: nextSourceKeys, updatedAt: nowIso };
     nextGroupOrder[targetGroupId] = { items: targetKeys, updatedAt: nowIso };
-    return { sites: nextSites, groupOrder: nextGroupOrder, changed: true, movedGroup: true };
+    return { sites: nextSites, groupOrder: nextGroupOrder, changed: true, movedGroup: true, movedSubgroup };
   }
 
   function reorderGroupsList(groupsList, draggedGroupId, targetIndex) {
@@ -3605,24 +4180,33 @@ footer a:hover { color: var(--gold); }
     return { groups: kept, removed };
   }
 
-  function moveSitesToGroup(sitesList, groupOrder, keysList, targetGroupId, nowIso = new Date().toISOString()) {
+  function moveSitesToGroup(sitesList, groupOrder, keysList, targetGroupId, nowIso = new Date().toISOString(), targetSubgroupId = undefined) {
     const keySet = new Set(Array.isArray(keysList) ? keysList.filter(Boolean) : []);
     if (keySet.size === 0 || !targetGroupId) {
-      return { sites: [...(sitesList || [])], groupOrder: { ...(groupOrder || {}) }, movedCount: 0, changed: false, previousGroups: {} };
+      return { sites: [...(sitesList || [])], groupOrder: { ...(groupOrder || {}) }, movedCount: 0, changed: false, previousGroups: {}, previousSubgroups: {} };
     }
+    const explicitSub = typeof targetSubgroupId === "string" ? targetSubgroupId.trim().slice(0, 50) : "";
     const previousGroups = {};
+    const previousSubgroups = {};
     const movedKeys = [];
     const affectedOldGroups = new Set();
     const nextSites = (sitesList || []).map(s => {
-      if (!s || !keySet.has(s.key) || s.groupId === targetGroupId) return s;
+      if (!s || !keySet.has(s.key)) return s;
+      const curSub = String(s.subgroupId || "");
+      const nextSub = targetSubgroupId === undefined ? "" : explicitSub;
+      if (s.groupId === targetGroupId && curSub === nextSub) return s;
       previousGroups[s.key] = s.groupId;
+      previousSubgroups[s.key] = curSub;
       affectedOldGroups.add(s.groupId);
       movedKeys.push(s.key);
-      return { ...s, groupId: targetGroupId, updatedAt: nowIso };
+      const updated = { ...s, groupId: targetGroupId, updatedAt: nowIso };
+      if (nextSub) updated.subgroupId = nextSub;
+      else delete updated.subgroupId;
+      return updated;
     });
 
     if (movedKeys.length === 0) {
-      return { sites: nextSites, groupOrder: { ...(groupOrder || {}) }, movedCount: 0, changed: false, previousGroups };
+      return { sites: nextSites, groupOrder: { ...(groupOrder || {}) }, movedCount: 0, changed: false, previousGroups, previousSubgroups };
     }
 
     const movedSet = new Set(movedKeys);
@@ -3641,6 +4225,7 @@ footer a:hover { color: var(--gold); }
     };
 
     for (const oldGid of affectedOldGroups) {
+      if (oldGid === targetGroupId) continue;
       const remaining = getGroupKeys(oldGid).filter(k => !movedSet.has(k));
       nextGroupOrder[oldGid] = { items: remaining, updatedAt: nowIso };
     }
@@ -3653,7 +4238,8 @@ footer a:hover { color: var(--gold); }
       groupOrder: nextGroupOrder,
       movedCount: movedKeys.length,
       changed: true,
-      previousGroups
+      previousGroups,
+      previousSubgroups
     };
   }
 
@@ -3846,6 +4432,279 @@ footer a:hover { color: var(--gold); }
     return out;
   }
 
+  const PINYIN_BOUNDARIES = [
+    ["a", "阿"], ["b", "芭"], ["c", "擦"], ["d", "搭"], ["e", "蛾"], ["f", "发"],
+    ["g", "噶"], ["h", "哈"], ["j", "击"], ["k", "喀"], ["l", "垃"], ["m", "妈"],
+    ["n", "拿"], ["o", "哦"], ["p", "啪"], ["q", "期"], ["r", "然"], ["s", "撒"],
+    ["t", "塌"], ["w", "挖"], ["x", "昔"], ["y", "压"], ["z", "匝"]
+  ];
+  const PINYIN_COLLATOR = typeof Intl !== "undefined" && Intl.Collator
+    ? new Intl.Collator("zh-Hans-CN-u-co-pinyin")
+    : null;
+
+  function getPinyinInitials(str) {
+    const text = String(str || "").trim();
+    if (!text) return "";
+    let out = "";
+    for (const ch of text) {
+      if (/[a-z0-9]/i.test(ch)) {
+        out += ch.toLowerCase();
+        continue;
+      }
+      if (!PINYIN_COLLATOR || !/[\u4e00-\u9fff]/.test(ch)) continue;
+      if (PINYIN_COLLATOR.compare(ch, PINYIN_BOUNDARIES[0][1]) < 0) continue;
+      for (let i = PINYIN_BOUNDARIES.length - 1; i >= 0; i -= 1) {
+        if (PINYIN_COLLATOR.compare(ch, PINYIN_BOUNDARIES[i][1]) >= 0) {
+          out += PINYIN_BOUNDARIES[i][0];
+          break;
+        }
+      }
+    }
+    return out;
+  }
+
+  function matchSearchGroups(groupsList, sitesList, rawQuery) {
+    const q = String(rawQuery || "").trim().toLowerCase();
+    if (!q || !Array.isArray(groupsList)) return [];
+    const safeSites = Array.isArray(sitesList)
+      ? sitesList.filter(s => s && !isFolderSite(s) && !String(s.groupId || "").startsWith("folder_"))
+      : [];
+
+    const scoreText = (label, en = "") => {
+      const l = String(label || "").toLowerCase();
+      const e = String(en || "").toLowerCase();
+      const py = getPinyinInitials(label);
+      if (l === q || e === q) return 100;
+      if (l.startsWith(q) || e.startsWith(q) || (py && py.startsWith(q))) return 80;
+      if (l.includes(q) || e.includes(q) || (py && py.includes(q))) return 60;
+      return 0;
+    };
+
+    const hits = [];
+    for (const g of groupsList) {
+      if (!g || !g.id) continue;
+      const gEn = resolveGroupEn(g);
+      const groupSites = safeSites.filter(s => s.groupId === g.id);
+      const gScore = scoreText(g.label, gEn);
+      if (gScore > 0) {
+        hits.push({
+          type: "group",
+          groupId: g.id,
+          subgroupId: "",
+          label: g.label,
+          parentLabel: "",
+          count: groupSites.length,
+          score: gScore + 5
+        });
+      }
+      const subs = Array.isArray(g.subgroups) ? g.subgroups : [];
+      for (const sg of subs) {
+        if (!sg || !sg.id) continue;
+        const sgEn = String(sg.en || "").trim();
+        const combined = `${g.label} ${sg.label}`;
+        const sgScore = Math.max(scoreText(sg.label, sgEn), scoreText(combined, `${gEn} ${sgEn}`) - 10);
+        if (sgScore > 0) {
+          hits.push({
+            type: "subgroup",
+            groupId: g.id,
+            subgroupId: sg.id,
+            label: sg.label,
+            parentLabel: g.label,
+            count: groupSites.filter(s => s.subgroupId === sg.id).length,
+            score: sgScore
+          });
+        }
+      }
+    }
+
+    hits.sort((a, b) => (b.score - a.score) || (b.count - a.count));
+    return hits.slice(0, 8);
+  }
+
+  function addSubgroupToMacro(groupsList, macroGroupId, rawLabel, rawEn = "", nowIso = new Date().toISOString()) {
+    const label = String(rawLabel || "").trim().slice(0, 40);
+    const en = String(rawEn || "").trim().slice(0, 40);
+    if (!macroGroupId || !label) return { ok: false, reason: "请填写小组名称" };
+    const target = (groupsList || []).find(g => g && g.id === macroGroupId);
+    if (!target) return { ok: false, reason: "未找到目标大组" };
+    const existing = Array.isArray(target.subgroups) ? target.subgroups : [];
+    if (existing.length >= 12) return { ok: false, reason: "单个大组最多保留 12 个小组" };
+    if (existing.some(sg => sg.label === label)) return { ok: false, reason: `「${target.label}」下已有同名小组` };
+    const id = "sub_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 5);
+    const nextSub = { id, label, ...(en ? { en } : {}), updatedAt: nowIso };
+    const nextGroups = groupsList.map(g => g.id !== macroGroupId
+      ? g
+      : { ...g, subgroups: [...existing, nextSub], updatedAt: nowIso });
+    return { ok: true, groups: nextGroups, subgroup: nextSub };
+  }
+
+  function deleteSubgroupFromMacro(groupsList, sitesList, macroGroupId, subgroupId, nowIso = new Date().toISOString()) {
+    const target = (groupsList || []).find(g => g && g.id === macroGroupId);
+    if (!target || !Array.isArray(target.subgroups)) return { ok: false, reason: "未找到对应小组" };
+    const remaining = target.subgroups.filter(sg => sg.id !== subgroupId);
+    if (remaining.length === target.subgroups.length) return { ok: false, reason: "未找到对应小组" };
+    const nextGroups = groupsList.map(g => {
+      if (g.id !== macroGroupId) return g;
+      const copy = { ...g, updatedAt: nowIso };
+      if (remaining.length > 0) copy.subgroups = remaining;
+      else delete copy.subgroups;
+      return copy;
+    });
+    let releasedCount = 0;
+    const nextSites = (sitesList || []).map(s => {
+      if (s && s.groupId === macroGroupId && s.subgroupId === subgroupId) {
+        releasedCount += 1;
+        const copy = { ...s, updatedAt: nowIso };
+        delete copy.subgroupId;
+        return copy;
+      }
+      return s;
+    });
+    return { ok: true, groups: nextGroups, sites: nextSites, releasedCount };
+  }
+
+  function mergeGroupIntoMacro(groupsList, sitesList, groupOrder, sourceGroupId, targetGroupId, nowIso = new Date().toISOString()) {
+    if (!sourceGroupId || !targetGroupId || sourceGroupId === targetGroupId) {
+      return { ok: false, reason: "请选择不同的目标大组" };
+    }
+    const source = (groupsList || []).find(g => g && g.id === sourceGroupId);
+    const target = (groupsList || []).find(g => g && g.id === targetGroupId);
+    if (!source || !target) return { ok: false, reason: "源分组或目标大组不存在" };
+    if (Array.isArray(source.subgroups) && source.subgroups.length > 0) {
+      return { ok: false, reason: `「${source.label}」下已有小组，请先移出或清理其小组后再并入` };
+    }
+    const targetSubs = Array.isArray(target.subgroups) ? target.subgroups : [];
+    if (targetSubs.length >= 12) {
+      return { ok: false, reason: `「${target.label}」已有 12 个小组，已达上限` };
+    }
+    const sourceSiteCount = (sitesList || []).filter(s => s && s.groupId === sourceGroupId).length;
+    const targetSiteCount = (sitesList || []).filter(s => s && s.groupId === targetGroupId).length;
+    if (sourceSiteCount + targetSiteCount > 200) {
+      return { ok: false, reason: `合并后站点总数超过 200 条上限，已拦截` };
+    }
+
+    const baseSubId = `sub_${source.id}`.slice(0, 44);
+    const existingSubIds = new Set(targetSubs.map(sg => sg.id));
+    const subId = existingSubIds.has(baseSubId)
+      ? `${baseSubId.slice(0, 36)}_${Date.now().toString(36)}`
+      : baseSubId;
+    const newSub = {
+      id: subId,
+      label: source.label,
+      ...(source.en ? { en: source.en } : {}),
+      updatedAt: nowIso
+    };
+
+    const nextGroups = groupsList
+      .filter(g => g.id !== sourceGroupId)
+      .map(g => g.id !== targetGroupId
+        ? g
+        : { ...g, subgroups: [...targetSubs, newSub], updatedAt: nowIso });
+
+    const movedKeys = [];
+    const nextSites = (sitesList || []).map(s => {
+      if (s && s.groupId === sourceGroupId) {
+        movedKeys.push(s.key);
+        return { ...s, groupId: targetGroupId, subgroupId: subId, updatedAt: nowIso };
+      }
+      return s;
+    });
+
+    const nextGroupOrder = { ...(groupOrder || {}) };
+    const existingTargetItems = Array.isArray(nextGroupOrder[targetGroupId]?.items)
+      ? nextGroupOrder[targetGroupId].items
+      : nextSites.filter(s => s && s.groupId === targetGroupId && !movedKeys.includes(s.key)).map(s => s.key);
+    const existingSourceItems = Array.isArray(nextGroupOrder[sourceGroupId]?.items)
+      ? nextGroupOrder[sourceGroupId].items.filter(k => movedKeys.includes(k))
+      : movedKeys;
+    const mergedItems = [];
+    for (const k of [...existingTargetItems, ...existingSourceItems, ...movedKeys]) {
+      if (k && !mergedItems.includes(k)) mergedItems.push(k);
+    }
+    nextGroupOrder[targetGroupId] = { items: mergedItems.slice(0, 200), updatedAt: nowIso };
+    delete nextGroupOrder[sourceGroupId];
+
+    return {
+      ok: true,
+      groups: nextGroups,
+      sites: nextSites,
+      groupOrder: nextGroupOrder,
+      subgroup: newSub,
+      movedCount: movedKeys.length
+    };
+  }
+
+  function extractSubgroupToMacro(groupsList, sitesList, groupOrder, macroGroupId, subgroupId, nowIso = new Date().toISOString()) {
+    const macro = (groupsList || []).find(g => g && g.id === macroGroupId);
+    if (!macro || !Array.isArray(macro.subgroups)) return { ok: false, reason: "未找到对应小组" };
+    const sub = macro.subgroups.find(sg => sg.id === subgroupId);
+    if (!sub) return { ok: false, reason: "未找到对应小组" };
+    if (groupsList.length >= 60) return { ok: false, reason: "大组数量已达 60 个上限" };
+
+    const usedIds = new Set(groupsList.map(g => g.id));
+    let newGroupId = sub.id.replace(/^sub_/, "") || ("grp_" + Date.now().toString(36));
+    if (usedIds.has(newGroupId)) {
+      newGroupId = `grp_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 5)}`;
+    }
+    const remainingSubs = macro.subgroups.filter(sg => sg.id !== subgroupId);
+    const newMacro = {
+      id: newGroupId,
+      label: sub.label,
+      ...(sub.en ? { en: sub.en } : {}),
+      updatedAt: nowIso
+    };
+
+    const nextGroups = [];
+    for (const g of groupsList) {
+      if (g.id === macroGroupId) {
+        const copy = { ...g, updatedAt: nowIso };
+        if (remainingSubs.length > 0) copy.subgroups = remainingSubs;
+        else delete copy.subgroups;
+        nextGroups.push(copy, newMacro);
+      } else {
+        nextGroups.push(g);
+      }
+    }
+
+    const movedKeys = [];
+    const nextSites = (sitesList || []).map(s => {
+      if (s && s.groupId === macroGroupId && s.subgroupId === subgroupId) {
+        movedKeys.push(s.key);
+        const copy = { ...s, groupId: newGroupId, updatedAt: nowIso };
+        delete copy.subgroupId;
+        return copy;
+      }
+      return s;
+    });
+
+    const movedSet = new Set(movedKeys);
+    const nextGroupOrder = { ...(groupOrder || {}) };
+    const macroItems = Array.isArray(nextGroupOrder[macroGroupId]?.items)
+      ? nextGroupOrder[macroGroupId].items
+      : [];
+    const orderedMoved = macroItems.filter(k => movedSet.has(k));
+    for (const k of movedKeys) {
+      if (!orderedMoved.includes(k)) orderedMoved.push(k);
+    }
+    nextGroupOrder[macroGroupId] = {
+      items: macroItems.filter(k => !movedSet.has(k)),
+      updatedAt: nowIso
+    };
+    nextGroupOrder[newGroupId] = {
+      items: orderedMoved,
+      updatedAt: nowIso
+    };
+
+    return {
+      ok: true,
+      groups: nextGroups,
+      sites: nextSites,
+      groupOrder: nextGroupOrder,
+      newGroup: newMacro,
+      movedCount: movedKeys.length
+    };
+  }
+
   function hasLegacyMessyGroups() {
     const legacyIds = new Set(["home", "mail", "forum", "tools", "social", "cloud", "live", "emoji"]);
     const hasLegacyId = groups.some(g => legacyIds.has(g.id));
@@ -3891,10 +4750,14 @@ footer a:hover { color: var(--gold); }
     };
     saveClickStats();
     renderFrequentSection();
+    const totalClicks = Object.values(clickStats).reduce((sum, r) => sum + (Number(r?.count) || 0), 0);
     const rankTab = document.querySelector('#categoryTabs [data-tab="rank"]');
     if (rankTab) {
-      const totalClicks = Object.values(clickStats).reduce((sum, r) => sum + (Number(r?.count) || 0), 0);
       rankTab.textContent = totalClicks > 0 ? `点击排行 (${totalClicks})` : "点击排行";
+    }
+    const sideRankCount = document.querySelector('#sideTree [data-side-rank] .side-tree-count');
+    if (sideRankCount) {
+      sideRankCount.textContent = totalClicks > 0 ? String(totalClicks) : "";
     }
     if (activeTab === "rank") {
       renderRankPanel();
@@ -4020,6 +4883,8 @@ footer a:hover { color: var(--gold); }
     siteAliases = rawAliases && typeof rawAliases === "object" && !Array.isArray(rawAliases) ? rawAliases : {};
     const rawCollapsed = readJsonStorage(COLLAPSED_GROUPS_KEY, []);
     collapsedGroups = new Set(Array.isArray(rawCollapsed) ? rawCollapsed.filter(Boolean) : []);
+    const rawExpanded = readJsonStorage(EXPANDED_SIDEBAR_KEY, null);
+    expandedSidebarGroups = new Set(Array.isArray(rawExpanded) ? rawExpanded.filter(Boolean) : []);
     const rawPins = readJsonStorage(PINNED_TOP_KEY, []);
     pinnedTopKeys = Array.isArray(rawPins) ? rawPins.filter(Boolean) : [];
     const rawHidden = readJsonStorage(HIDDEN_TOP_KEY, []);
@@ -4039,10 +4904,14 @@ footer a:hover { color: var(--gold); }
           .filter(g => g && typeof g.id === "string" && g.id.trim())
           .map(g => {
             const en = typeof g.en === "string" ? g.en.trim().slice(0, 40) : "";
+            const subs = window.TablissSyncModel && window.TablissSyncModel.normaliseSubgroups
+              ? window.TablissSyncModel.normaliseSubgroups(g.subgroups)
+              : (Array.isArray(g.subgroups) ? g.subgroups : []);
             return {
               id: g.id.slice(0, 50),
               label: resolveGroupLabel(g.id, g.label),
               ...(en ? { en } : {}),
+              ...(subs.length > 0 ? { subgroups: subs } : {}),
               updatedAt: typeof g.updatedAt === "string" ? g.updatedAt : ""
             };
           });
@@ -4402,19 +5271,28 @@ footer a:hover { color: var(--gold); }
     const nowIso = new Date().toISOString();
     const cleanGroups = groups.map(g => {
       const en = String(g.en || "").trim().slice(0, 40);
+      const subs = Array.isArray(g.subgroups) && g.subgroups.length > 0
+        ? (Model && Model.normaliseSubgroups ? Model.normaliseSubgroups(g.subgroups, g.updatedAt || nowIso) : g.subgroups)
+        : [];
       return {
         id: String(g.id || "").slice(0, 50),
         label: String(g.label || g.id || "").slice(0, 40),
         ...(en ? { en } : {}),
+        ...(subs.length > 0 ? { subgroups: subs } : {}),
         updatedAt: g.updatedAt || groupsUpdatedAt || nowIso
       };
     });
+    const safeGroups = Model && Model.normaliseGroups ? Model.normaliseGroups(cleanGroups, nowIso) : cleanGroups;
+    const rawSites = Model ? Model.normaliseSiteList(customSites) : customSites;
+    const safeSites = Model && Model.reconcileSiteSubgroups
+      ? Model.reconcileSiteSubgroups(rawSites, safeGroups)
+      : rawSites;
     return {
       modelVersion: SITE_MODEL_VERSION,
-      customSites: Model ? Model.normaliseSiteList(customSites) : customSites,
+      customSites: safeSites,
       iconOverrides: Model ? Model.normaliseIconOverrides(iconOverrides) : iconOverrides,
       groupOrder: Model ? Model.normaliseGroupOrder(groupOrderState) : groupOrderState,
-      groups: Model && Model.normaliseGroups ? Model.normaliseGroups(cleanGroups, nowIso) : cleanGroups,
+      groups: safeGroups,
       groupsUpdatedAt: groupsUpdatedAt || nowIso,
       trash: Model ? Model.normaliseTrashEntries(trashEntries) : trashEntries
     };
@@ -4458,9 +5336,11 @@ footer a:hover { color: var(--gold); }
     if (!resp.ok) {
       const msg = resp.status === 401
         ? "同步凭证已失效，请重新配对"
-        : resp.status === 409
-          ? "云端有新改动，正在自动合并"
-          : (data.error || "云端同步暂时不可用");
+        : resp.status === 426
+          ? (data.error || "云端已升级至新版结构，请刷新页面后再保存（当前编辑已保留在本机）")
+          : resp.status === 409
+            ? "云端有新改动，正在自动合并"
+            : (data.error || "云端同步暂时不可用");
       const err = new Error(msg);
       err.status = resp.status;
       err.body = data;
@@ -4479,10 +5359,12 @@ footer a:hover { color: var(--gold); }
     if (Array.isArray(norm.groups) && norm.groups.length > 0) {
       groups = norm.groups.map(g => {
         const en = typeof g.en === "string" ? g.en.trim().slice(0, 40) : "";
+        const subs = Array.isArray(g.subgroups) && g.subgroups.length > 0 ? g.subgroups : [];
         return {
           id: g.id,
           label: resolveGroupLabel(g.id, g.label),
           ...(en ? { en } : {}),
+          ...(subs.length > 0 ? { subgroups: subs } : {}),
           updatedAt: g.updatedAt || ""
         };
       });
@@ -4637,9 +5519,13 @@ footer a:hover { color: var(--gold); }
       }
       return true;
     } catch (err) {
-      setSyncPill("error", err.status === 401 ? "需要验证" : "待重试同步");
-      if (err.status !== 401) scheduleSyncRetry();
-      if (notify) showToast(err.message || "上传同步失败");
+      setSyncPill("error", err.status === 401 ? "需要验证" : err.status === 426 ? "请刷新同步" : "待重试同步");
+      if (err.status === 426) {
+        showToast(err.message || "云端已升级，请刷新页面后再同步（本机编辑已保留）", "刷新页面", () => location.reload());
+      } else {
+        if (err.status !== 401) scheduleSyncRetry();
+        if (notify) showToast(err.message || "上传同步失败");
+      }
       return false;
     } finally {
       syncInFlight = false;
@@ -4864,6 +5750,254 @@ footer a:hover { color: var(--gold); }
       .replace(/"/g, "&quot;");
   }
 
+  function persistExpandedSidebarGroups() {
+    writeJsonStorage(EXPANDED_SIDEBAR_KEY, [...expandedSidebarGroups]);
+  }
+
+  function renderMobileSubtabs() {
+    const bar = document.getElementById("mobileSubtabs");
+    if (!bar) return;
+    const activeGroup = activeTab !== "all" && activeTab !== "rank"
+      ? groups.find(g => g.id === activeTab)
+      : null;
+    const subs = activeGroup && Array.isArray(activeGroup.subgroups) ? activeGroup.subgroups : [];
+    if (!activeGroup || subs.length === 0) {
+      bar.hidden = true;
+      bar.innerHTML = "";
+      return;
+    }
+
+    bar.hidden = false;
+    bar.innerHTML = "";
+    const groupSites = customSites.filter(s => s && s.groupId === activeGroup.id);
+
+    const makePill = (subId, label, count) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "subtab-pill";
+      const isSelected = activeSubgroupId === subId;
+      btn.setAttribute("aria-pressed", String(isSelected));
+      btn.textContent = count > 0 ? `${label} · ${count}` : label;
+      btn.addEventListener("click", () => {
+        activeSubgroupId = subId;
+        renderAll();
+      });
+      return btn;
+    };
+
+    bar.appendChild(makePill("", "全部", groupSites.length));
+    for (const sg of subs) {
+      const cnt = groupSites.filter(s => s.subgroupId === sg.id).length;
+      bar.appendChild(makePill(sg.id, sg.label, cnt));
+    }
+
+    const activeEl = bar.querySelector('[aria-pressed="true"]');
+    if (activeEl && typeof activeEl.scrollIntoView === "function") {
+      try { activeEl.scrollIntoView({ inline: "center", block: "nearest", behavior: "smooth" }); } catch {}
+    }
+  }
+
+  function renderSideTree() {
+    const aside = document.getElementById("sideTree");
+    if (!aside) return;
+    aside.innerHTML = "";
+
+    const list = document.createElement("div");
+    list.className = "side-tree-list";
+
+    const liveSites = customSites.filter(s => s && !String(s.groupId || "").startsWith("folder_"));
+    const allRow = document.createElement("div");
+    allRow.className = "side-tree-row" + (activeTab === "all" ? " is-active" : "");
+    allRow.innerHTML = `<span class="side-tree-spacer" aria-hidden="true"></span>`;
+    const allBtn = document.createElement("button");
+    allBtn.type = "button";
+    allBtn.className = "side-tree-btn";
+    allBtn.innerHTML = `<span class="side-tree-label">全部书签</span><span class="side-tree-count">${liveSites.length}</span>`;
+    allBtn.addEventListener("click", () => {
+      activeTab = "all";
+      activeSubgroupId = "";
+      renderAll();
+    });
+    allRow.appendChild(allBtn);
+    list.appendChild(allRow);
+
+    const chevSvg = `<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4.5 6 7.5 9 4.5"/></svg>`;
+
+    for (const g of groups) {
+      const subs = Array.isArray(g.subgroups) ? g.subgroups : [];
+      const hasSubs = subs.length > 0;
+      const isExpanded = hasSubs && expandedSidebarGroups.has(g.id);
+      const groupSites = liveSites.filter(s => s.groupId === g.id);
+
+      const row = document.createElement("div");
+      row.className = "side-tree-row" + (activeTab === g.id && !activeSubgroupId ? " is-active" : "");
+      row.dataset.dropGroup = g.id;
+
+      if (hasSubs) {
+        const chevBtn = document.createElement("button");
+        chevBtn.type = "button";
+        chevBtn.className = "side-tree-chev";
+        chevBtn.setAttribute("aria-expanded", String(isExpanded));
+        chevBtn.setAttribute("aria-label", isExpanded ? `收起「${g.label}」小组` : `展开「${g.label}」小组`);
+        chevBtn.title = isExpanded ? "收起小组" : "展开小组";
+        chevBtn.innerHTML = chevSvg;
+        chevBtn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          if (expandedSidebarGroups.has(g.id)) expandedSidebarGroups.delete(g.id);
+          else expandedSidebarGroups.add(g.id);
+          persistExpandedSidebarGroups();
+          renderSideTree();
+        });
+        row.appendChild(chevBtn);
+      } else {
+        const sp = document.createElement("span");
+        sp.className = "side-tree-spacer";
+        sp.setAttribute("aria-hidden", "true");
+        row.appendChild(sp);
+      }
+
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "side-tree-btn";
+      btn.title = g.label;
+      btn.innerHTML = `<span class="side-tree-label">${escapeHtml(g.label)}</span><span class="side-tree-count">${groupSites.length}</span>`;
+      btn.addEventListener("click", () => {
+        activeTab = g.id;
+        activeSubgroupId = "";
+        renderAll();
+      });
+      row.appendChild(btn);
+      list.appendChild(row);
+
+      if (isExpanded) {
+        const subWrap = document.createElement("div");
+        subWrap.className = "side-tree-sublist";
+        for (const sg of subs) {
+          const subCount = groupSites.filter(s => s.subgroupId === sg.id).length;
+          const subBtn = document.createElement("button");
+          subBtn.type = "button";
+          subBtn.className = "side-tree-subbtn" + (activeTab === g.id && activeSubgroupId === sg.id ? " is-active" : "");
+          subBtn.dataset.dropGroup = g.id;
+          subBtn.dataset.dropSubgroup = sg.id;
+          subBtn.title = `${g.label} / ${sg.label}`;
+          subBtn.innerHTML = `<span class="side-tree-sublabel">${escapeHtml(sg.label)}</span><span class="side-tree-count">${subCount}</span>`;
+          subBtn.addEventListener("click", () => {
+            activeTab = g.id;
+            activeSubgroupId = sg.id;
+            expandedSidebarGroups.add(g.id);
+            persistExpandedSidebarGroups();
+            renderAll();
+          });
+          subWrap.appendChild(subBtn);
+        }
+        list.appendChild(subWrap);
+      }
+    }
+
+    const footer = document.createElement("div");
+    footer.className = "side-tree-footer";
+
+    if (sideAddingGroup) {
+      const form = document.createElement("form");
+      form.className = "side-tree-add-form";
+      form.innerHTML = `<input type="text" placeholder="新大组名称" maxlength="30" aria-label="新大组名称" required /><button type="submit">创建</button>`;
+      const inp = form.querySelector("input");
+      form.addEventListener("submit", (e) => {
+        e.preventDefault();
+        const name = inp.value.trim().slice(0, 30);
+        if (!name) { inp.focus(); return; }
+        const id = "grp_" + Date.now().toString(36);
+        const en = guessGroupEn(name);
+        groups.push({ id, label: name, ...(en ? { en } : {}), updatedAt: new Date().toISOString() });
+        sideAddingGroup = false;
+        markGroupsChanged(id);
+        persistLocal({ dirty: true });
+        renderAll();
+        showToast(`已新建分组「${name}」`);
+      });
+      inp.addEventListener("keydown", (e) => {
+        if (e.key === "Escape") {
+          e.stopPropagation();
+          sideAddingGroup = false;
+          renderSideTree();
+        }
+      });
+      footer.appendChild(form);
+      setTimeout(() => inp.focus(), 10);
+    } else {
+      const addRow = document.createElement("div");
+      addRow.className = "side-tree-row";
+      addRow.dataset.dropNewGroup = "1";
+      addRow.innerHTML = `<span class="side-tree-spacer" aria-hidden="true"></span>`;
+      const addBtn = document.createElement("button");
+      addBtn.type = "button";
+      addBtn.className = "side-tree-btn";
+      addBtn.title = "新建大组（拖拽卡片到此处也可新建并移入）";
+      addBtn.innerHTML = `<span class="side-tree-label" style="color:var(--soft);">+ 新建分组</span>`;
+      addBtn.addEventListener("click", () => {
+        sideAddingGroup = true;
+        renderSideTree();
+      });
+      addRow.appendChild(addBtn);
+      footer.appendChild(addRow);
+    }
+
+    const totalClicks = Object.values(clickStats).reduce((sum, r) => sum + (Number(r?.count) || 0), 0);
+    const rankRow = document.createElement("div");
+    rankRow.className = "side-tree-row" + (activeTab === "rank" ? " is-active" : "");
+    rankRow.innerHTML = `<span class="side-tree-spacer" aria-hidden="true"></span>`;
+    const rankBtn = document.createElement("button");
+    rankBtn.type = "button";
+    rankBtn.className = "side-tree-btn";
+    rankBtn.dataset.sideRank = "1";
+    rankBtn.innerHTML = `<span class="side-tree-label">点击排行</span><span class="side-tree-count">${totalClicks > 0 ? totalClicks : ""}</span>`;
+    rankBtn.addEventListener("click", () => {
+      activeTab = "rank";
+      activeSubgroupId = "";
+      renderAll();
+    });
+    rankRow.appendChild(rankBtn);
+    footer.appendChild(rankRow);
+
+    aside.append(list, footer);
+  }
+
+  function jumpToGroup(groupId, subgroupId = "") {
+    const searchInput = document.getElementById("searchInput");
+    const searchClear = document.getElementById("searchClear");
+    const searchKbd = document.getElementById("searchKbd");
+    if (searchInput) searchInput.value = "";
+    if (searchClear) searchClear.hidden = true;
+    if (searchKbd) searchKbd.hidden = false;
+    searchQuery = "";
+    lastMatchedGroups = [];
+    searchFocusState = { kind: "none", index: -1 };
+    activeSearchIndex = -1;
+
+    activeTab = groupId || "all";
+    activeSubgroupId = subgroupId || "";
+    if (groupId && subgroupId) {
+      expandedSidebarGroups.add(groupId);
+      persistExpandedSidebarGroups();
+    }
+    collapsedGroups.delete(groupId);
+    writeJsonStorage(COLLAPSED_GROUPS_KEY, [...collapsedGroups]);
+    renderAll();
+
+    requestAnimationFrame(() => {
+      const targetEl = subgroupId
+        ? (document.querySelector(`#sectionsContainer .shelf[data-group-id="${CSS.escape(groupId)}"] .shelf-head`) ||
+           document.querySelector(`#sectionsContainer .subshelf[data-subgroup-id="${CSS.escape(subgroupId)}"] .subshelf-head`))
+        : document.querySelector(`#sectionsContainer .shelf[data-group-id="${CSS.escape(groupId)}"] .shelf-head`);
+      if (targetEl) {
+        targetEl.scrollIntoView({ behavior: "smooth", block: "center" });
+        targetEl.classList.remove("is-jump-flash");
+        void targetEl.offsetWidth;
+        targetEl.classList.add("is-jump-flash");
+      }
+    });
+  }
+
   function renderTabs() {
     const wrap = document.getElementById("categoryTabs");
     wrap.innerHTML = "";
@@ -4878,6 +6012,7 @@ footer a:hover { color: var(--gold); }
       btn.addEventListener("click", () => {
         tabAddingGroup = false;
         activeTab = id;
+        activeSubgroupId = "";
         renderAll();
       });
       return btn;
@@ -5157,21 +6292,106 @@ footer a:hover { color: var(--gold); }
     });
   }
 
+  function renderSearchGroupsBar(q) {
+    const bar = document.getElementById("searchGroupsBar");
+    if (!bar) return [];
+    if (!q || activeTab === "rank") {
+      bar.hidden = true;
+      bar.innerHTML = "";
+      lastMatchedGroups = [];
+      return [];
+    }
+    const matches = matchSearchGroups(groups, customSites, q);
+    lastMatchedGroups = matches;
+    if (matches.length === 0) {
+      bar.hidden = true;
+      bar.innerHTML = "";
+      return [];
+    }
+
+    bar.hidden = false;
+    bar.innerHTML = `<span class="search-groups-label">匹配分组</span>`;
+    matches.forEach((m, idx) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "search-group-chip";
+      btn.dataset.searchGroupIdx = String(idx);
+      btn.title = m.type === "subgroup"
+        ? `跳转到「${m.parentLabel} / ${m.label}」`
+        : `跳转到「${m.label}」`;
+      btn.innerHTML = m.type === "subgroup"
+        ? `<span class="search-group-parent">${escapeHtml(m.parentLabel)} /</span><span>${escapeHtml(m.label)}</span><span class="search-group-count">${m.count}</span>`
+        : `<span>${escapeHtml(m.label)}</span><span class="search-group-count">${m.count}</span>`;
+      btn.addEventListener("click", () => jumpToGroup(m.groupId, m.subgroupId));
+      bar.appendChild(btn);
+    });
+    return matches;
+  }
+
   function updateSearchKeyboardHighlight({ scroll = false } = {}) {
+    const groupChips = [...document.querySelectorAll("#searchGroupsBar .search-group-chip")];
     const cards = [...document.querySelectorAll("#sectionsContainer .site-card[data-site-key]")];
+    groupChips.forEach(el => el.classList.remove("is-kbd-active"));
     cards.forEach(el => el.classList.remove("is-kbd-active"));
-    if (!searchQuery.trim() || cards.length === 0) {
+
+    if (!searchQuery.trim() || (cards.length === 0 && groupChips.length === 0)) {
       activeSearchIndex = -1;
+      searchFocusState = { kind: "none", index: -1 };
       return;
     }
-    if (activeSearchIndex < 0 || activeSearchIndex >= cards.length) {
-      activeSearchIndex = 0;
+
+    if (searchFocusState.kind === "group") {
+      if (groupChips.length === 0) {
+        searchFocusState = cards.length > 0 ? { kind: "site", index: 0 } : { kind: "none", index: -1 };
+      } else {
+        searchFocusState.index = Math.max(0, Math.min(groupChips.length - 1, searchFocusState.index));
+      }
+    } else if (searchFocusState.kind === "site") {
+      if (cards.length === 0) {
+        searchFocusState = groupChips.length > 0 ? { kind: "group", index: 0 } : { kind: "none", index: -1 };
+      } else {
+        searchFocusState.index = Math.max(0, Math.min(cards.length - 1, searchFocusState.index));
+      }
+    } else {
+      if (cards.length > 0) searchFocusState = { kind: "site", index: 0 };
+      else if (groupChips.length > 0) searchFocusState = { kind: "group", index: 0 };
     }
-    const target = cards[activeSearchIndex];
-    if (target) {
-      target.classList.add("is-kbd-active");
-      if (scroll) target.scrollIntoView({ block: "nearest", behavior: "smooth" });
+
+    if (searchFocusState.kind === "group") {
+      activeSearchIndex = -1;
+      const chip = groupChips[searchFocusState.index];
+      if (chip) {
+        chip.classList.add("is-kbd-active");
+        if (scroll) chip.scrollIntoView({ block: "nearest", behavior: "smooth" });
+      }
+      return;
     }
+
+    if (searchFocusState.kind === "site") {
+      activeSearchIndex = searchFocusState.index;
+      const target = cards[activeSearchIndex];
+      if (target) {
+        target.classList.add("is-kbd-active");
+        if (scroll) target.scrollIntoView({ block: "nearest", behavior: "smooth" });
+      }
+    }
+  }
+
+  function activateFocusedSearchResult() {
+    if (searchFocusState.kind === "group") {
+      const m = lastMatchedGroups[searchFocusState.index];
+      if (m) {
+        jumpToGroup(m.groupId, m.subgroupId);
+        return true;
+      }
+    }
+    const idx = searchFocusState.kind === "site" ? searchFocusState.index : (activeSearchIndex >= 0 ? activeSearchIndex : 0);
+    if (openSearchResultAt(idx)) return true;
+    if (lastMatchedGroups.length > 0) {
+      jumpToGroup(lastMatchedGroups[0].groupId, lastMatchedGroups[0].subgroupId);
+      return true;
+    }
+    return false;
   }
 
   function openSearchResultAt(index) {
@@ -5217,12 +6437,14 @@ footer a:hover { color: var(--gold); }
     const q = searchQuery.trim().toLowerCase();
 
     if (activeTab === "rank") {
+      renderSearchGroupsBar("");
       container.hidden = true;
       emptyBox.hidden = true;
       countBadge.textContent = `${customSites.filter(s => !String(s.groupId || "").startsWith("folder_")).length} 项网站`;
       return;
     }
 
+    const matchedGroups = renderSearchGroupsBar(q);
     container.hidden = false;
     container.innerHTML = "";
 
@@ -5230,21 +6452,47 @@ footer a:hover { color: var(--gold); }
     let visibleShelfIndex = 0;
     let searchRankCounter = 0;
 
+    const appendCard = (gridEl, site) => {
+      const kbdIndex = q ? (++searchRankCounter <= 9 ? searchRankCounter : 0) : 0;
+      gridEl.appendChild(createSiteCard(site, { showClicks: true, kbdIndex }));
+    };
+
     for (const g of groups) {
       if (activeTab !== "all" && g.id !== activeTab) continue;
+      const subs = Array.isArray(g.subgroups) ? g.subgroups : [];
+      const subById = new Map(subs.map(sg => [sg.id, sg]));
+      const focusedSub = (!q && activeTab === g.id && activeSubgroupId) ? subById.get(activeSubgroupId) : null;
       let items = orderedSitesInGroup(g.id);
+
+      if (focusedSub) {
+        items = items.filter(s => s.subgroupId === focusedSub.id);
+      }
 
       if (q) {
         const gLabel = g.label.toLowerCase();
-        items = items.filter(s =>
-          s.label.toLowerCase().includes(q) ||
-          s.url.toLowerCase().includes(q) ||
-          gLabel.includes(q) ||
-          String(siteAliases[s.key] || "").toLowerCase().includes(q)
-        );
+        const gPy = getPinyinInitials(g.label);
+        const gEn = resolveGroupEn(g).toLowerCase();
+        items = items.filter(s => {
+          const sg = s.subgroupId ? subById.get(s.subgroupId) : null;
+          const sgLabel = sg ? sg.label.toLowerCase() : "";
+          const sgPy = sg ? getPinyinInitials(sg.label) : "";
+          const sgEn = sg ? String(sg.en || "").toLowerCase() : "";
+          return (
+            s.label.toLowerCase().includes(q) ||
+            s.url.toLowerCase().includes(q) ||
+            gLabel.includes(q) ||
+            (gPy && gPy.includes(q)) ||
+            (gEn && gEn.includes(q)) ||
+            (sgLabel && sgLabel.includes(q)) ||
+            (sgPy && sgPy.includes(q)) ||
+            (sgEn && sgEn.includes(q)) ||
+            String(siteAliases[s.key] || "").toLowerCase().includes(q)
+          );
+        });
       }
 
-      if (items.length === 0) continue;
+      const showEmptySingleMacro = !q && activeTab === g.id && !focusedSub && subs.length > 0;
+      if (items.length === 0 && !showEmptySingleMacro && !focusedSub) continue;
       visibleShelfIndex += 1;
       visibleTotal += items.length;
 
@@ -5257,7 +6505,7 @@ footer a:hover { color: var(--gold); }
       const head = document.createElement("div");
       head.className = "shelf-head";
       const numStr = String(visibleShelfIndex).padStart(2, "0");
-      const enSub = resolveGroupEn(g);
+      const enSub = focusedSub ? (focusedSub.en || "") : resolveGroupEn(g);
       const canDragGroup = activeTab === "all" && !q && groups.length > 1;
       const canCollapse = activeTab === "all" && !q;
       const openableCount = items.filter(s => !isFolderSite(s)).length;
@@ -5272,19 +6520,30 @@ footer a:hover { color: var(--gold); }
           ${canCollapse
             ? `<button type="button" class="shelf-name-btn" aria-expanded="${!isCollapsed}" title="${isCollapsed ? "点击展开此分组" : "点击折叠此分组"}"><span class="shelf-name">${escapeHtml(g.label)}</span><span class="shelf-chevron" aria-hidden="true">▾</span></button>`
             : `<span class="shelf-name">${escapeHtml(g.label)}</span>`}
+          ${focusedSub ? `<span class="shelf-sub-crumb">/ ${escapeHtml(focusedSub.label)}</span>` : ""}
           ${enSub ? `<span class="shelf-en">${escapeHtml(enSub)}</span>` : ""}
         </h2>
         <div class="shelf-meta">
+          ${focusedSub ? `<button type="button" class="shelf-back-btn" data-back-macro="1">返回「${escapeHtml(g.label)}」全部</button>` : ""}
           <span>${items.length} 项</span>
-          ${openableCount > 1 ? `<button type="button" class="shelf-open-all-btn" data-open-all="${escapeHtml(g.id)}" title="一次性打开「${escapeHtml(g.label)}」的全部网站">打开全部</button>` : ""}
-          <button type="button" class="shelf-add-btn" data-add-group="${escapeHtml(g.id)}" title="新增网站到「${escapeHtml(g.label)}」">+ 添加</button>
+          ${openableCount > 1 ? `<button type="button" class="shelf-open-all-btn" data-open-all="${escapeHtml(g.id)}" title="一次性打开全部网站">打开全部</button>` : ""}
+          <button type="button" class="shelf-add-btn" data-add-group="${escapeHtml(g.id)}" title="新增网站">+ 添加</button>
         </div>
       `;
 
-      head.querySelector("[data-add-group]").addEventListener("click", () => openSiteModal(null, g.id));
+      head.querySelector("[data-add-group]").addEventListener("click", () => {
+        openSiteModal(null, g.id, null, focusedSub ? focusedSub.id : "");
+      });
+      const backBtn = head.querySelector("[data-back-macro]");
+      if (backBtn) {
+        backBtn.addEventListener("click", () => {
+          activeSubgroupId = "";
+          renderAll();
+        });
+      }
       const openAllBtn = head.querySelector("[data-open-all]");
       if (openAllBtn) {
-        openAllBtn.addEventListener("click", () => openAllSitesInGroup(g, items));
+        openAllBtn.addEventListener("click", () => openAllSitesInGroup(focusedSub || g, items));
       }
       const collapseBtn = head.querySelector(".shelf-name-btn");
       if (collapseBtn) {
@@ -5303,30 +6562,88 @@ footer a:hover { color: var(--gold); }
         dragZone.addEventListener("pointerdown", (e) => startGroupLongPress(e, sec, g, items.length));
       }
 
-      const grid = document.createElement("div");
-      grid.className = "site-grid";
-      grid.dataset.groupId = g.id;
-      for (const s of items) {
-        const kbdIndex = q ? (++searchRankCounter <= 9 ? searchRankCounter : 0) : 0;
-        grid.appendChild(createSiteCard(s, { showClicks: true, kbdIndex }));
+      sec.appendChild(head);
+
+      if (subs.length > 0 && !focusedSub) {
+        const directItems = items.filter(s => !s.subgroupId || !subById.has(s.subgroupId));
+        if (directItems.length > 0) {
+          const directGrid = document.createElement("div");
+          directGrid.className = "site-grid";
+          directGrid.dataset.groupId = g.id;
+          for (const s of directItems) appendCard(directGrid, s);
+          sec.appendChild(directGrid);
+        }
+
+        for (const sg of subs) {
+          const sgItems = items.filter(s => s.subgroupId === sg.id);
+          if (sgItems.length === 0 && (q || activeTab === "all")) continue;
+
+          const subSec = document.createElement("div");
+          subSec.className = "subshelf";
+          subSec.dataset.groupId = g.id;
+          subSec.dataset.subgroupId = sg.id;
+
+          const subHead = document.createElement("div");
+          subHead.className = "subshelf-head";
+          subHead.innerHTML = `
+            <h3 class="subshelf-title">
+              <span>${escapeHtml(sg.label)}</span>
+              ${sg.en ? `<span class="subshelf-en">${escapeHtml(sg.en)}</span>` : ""}
+            </h3>
+            <div class="subshelf-meta">
+              <span>${sgItems.length} 项</span>
+              <button type="button" class="shelf-add-btn" data-add-sub="${escapeHtml(sg.id)}" title="新增网站到「${escapeHtml(sg.label)}」">+ 添加</button>
+            </div>
+          `;
+          subHead.querySelector("[data-add-sub]").addEventListener("click", () => {
+            openSiteModal(null, g.id, null, sg.id);
+          });
+          subSec.appendChild(subHead);
+
+          if (sgItems.length > 0) {
+            const subGrid = document.createElement("div");
+            subGrid.className = "site-grid";
+            subGrid.dataset.groupId = g.id;
+            subGrid.dataset.subgroupId = sg.id;
+            for (const s of sgItems) appendCard(subGrid, s);
+            subSec.appendChild(subGrid);
+          } else {
+            const emptyHint = document.createElement("p");
+            emptyHint.style.cssText = "margin:0;font-size:12.5px;color:var(--soft);padding:2px 4px;";
+            emptyHint.textContent = "该小组暂无网站，点右侧「+ 添加」或拖动卡片到左侧小组即可归入";
+            subSec.appendChild(emptyHint);
+          }
+
+          sec.appendChild(subSec);
+        }
+      } else {
+        const grid = document.createElement("div");
+        grid.className = "site-grid";
+        grid.dataset.groupId = g.id;
+        if (focusedSub) grid.dataset.subgroupId = focusedSub.id;
+        for (const s of items) appendCard(grid, s);
+        sec.appendChild(grid);
       }
 
-      sec.append(head, grid);
       container.appendChild(sec);
     }
 
     countBadge.textContent = q
-      ? `匹配 ${visibleTotal} 项`
+      ? (matchedGroups.length > 0 && visibleTotal === 0
+        ? `匹配 ${matchedGroups.length} 个分组`
+        : `匹配 ${visibleTotal} 项`)
       : `${visibleTotal} 项网站`;
 
-    emptyBox.hidden = visibleTotal > 0;
-    if (visibleTotal === 0) {
+    const hasSearchMatches = visibleTotal > 0 || (q && matchedGroups.length > 0);
+    const hasRenderedSections = container.children.length > 0;
+    emptyBox.hidden = hasSearchMatches || (!q && hasRenderedSections);
+    if (!emptyBox.hidden) {
       document.getElementById("emptyMsg").textContent = awaitingInitialCloudLoad
         ? "正在从云端加载你的私人书签…"
         : initialLoadFailed
           ? "连接云端失败，请检查网络后重试"
           : q
-            ? `没有找到包含「${searchQuery.trim()}」的网站`
+            ? `没有找到包含「${searchQuery.trim()}」的网站或分组`
             : "这个分类下暂时没有网站";
       if (emptyResetBtn) {
         emptyResetBtn.textContent = initialLoadFailed ? "重新连接云端" : "清除筛选";
@@ -5334,9 +6651,19 @@ footer a:hover { color: var(--gold); }
     }
 
     if (q) {
-      activeSearchIndex = visibleTotal > 0 ? 0 : -1;
+      if (visibleTotal > 0) {
+        searchFocusState = { kind: "site", index: 0 };
+        activeSearchIndex = 0;
+      } else if (matchedGroups.length > 0) {
+        searchFocusState = { kind: "group", index: 0 };
+        activeSearchIndex = -1;
+      } else {
+        searchFocusState = { kind: "none", index: -1 };
+        activeSearchIndex = -1;
+      }
       updateSearchKeyboardHighlight({ scroll: false });
     } else {
+      searchFocusState = { kind: "none", index: -1 };
       activeSearchIndex = -1;
     }
   }
@@ -5362,7 +6689,20 @@ footer a:hover { color: var(--gold); }
 
   function renderAll() {
     closeQuickMenu();
+    if (activeTab !== "all" && activeTab !== "rank") {
+      const activeGroup = groups.find(g => g.id === activeTab);
+      if (!activeGroup) {
+        activeTab = "all";
+        activeSubgroupId = "";
+      } else if (activeSubgroupId && !(activeGroup.subgroups || []).some(sg => sg.id === activeSubgroupId)) {
+        activeSubgroupId = "";
+      }
+    } else {
+      activeSubgroupId = "";
+    }
     renderTabs();
+    renderMobileSubtabs();
+    renderSideTree();
     renderReorgBanner();
     renderFrequentSection();
     renderSections();
@@ -5433,7 +6773,7 @@ footer a:hover { color: var(--gold); }
     const setTopDropBarActive = (active) => {
       if (toolbarWrap) toolbarWrap.classList.toggle("is-card-dragging", active);
       if (dragHint) dragHint.textContent = active ? `松手拖到顶部分组即可换组：${site.label}` : "松手即可移动到该分组";
-      document.querySelectorAll("#categoryTabs [data-drop-group], #categoryTabs [data-drop-new-group]").forEach(el => {
+      document.querySelectorAll("#categoryTabs [data-drop-group], #categoryTabs [data-drop-new-group], #sideTree [data-drop-group], #sideTree [data-drop-new-group]").forEach(el => {
         el.classList.toggle("tab-drop-ready", active);
         if (!active) el.classList.remove("is-tab-drop-hover");
       });
@@ -5512,7 +6852,13 @@ footer a:hover { color: var(--gold); }
       }
       if (!targetShelf) return;
 
-      const targetGrid = targetShelf.querySelector(".site-grid");
+      const hitGrid = hit ? hit.closest(".site-grid") : null;
+      const hitSubshelf = hit ? hit.closest(".subshelf") : null;
+      const targetGrid = (hitGrid && targetShelf.contains(hitGrid))
+        ? hitGrid
+        : (hitSubshelf && targetShelf.contains(hitSubshelf)
+          ? hitSubshelf.querySelector(".site-grid")
+          : targetShelf.querySelector(".site-grid"));
       if (!targetGrid) return;
       if (targetShelf.dataset.groupId !== site.groupId && currentDropShelf !== targetShelf) {
         targetShelf.classList.add("is-drop-target");
@@ -5573,8 +6919,9 @@ footer a:hover { color: var(--gold); }
           return;
         }
         const targetGid = droppedTab.dataset.dropGroup;
-        if (targetGid && targetGid !== site.groupId) {
-          performMoveSitesToGroup([site.key], targetGid);
+        const targetSub = droppedTab.dataset.dropSubgroup || "";
+        if (targetGid && (targetGid !== site.groupId || targetSub !== String(site.subgroupId || ""))) {
+          performMoveSitesToGroup([site.key], targetGid, { targetSubgroupId: targetSub });
         } else {
           renderAll();
         }
@@ -5583,16 +6930,34 @@ footer a:hover { color: var(--gold); }
 
       const parentGrid = card.parentElement;
       const targetGroupId = parentGrid?.dataset?.groupId || site.groupId;
-      const targetIndex = [...(parentGrid?.children || [])].indexOf(card);
-      const res = reorderSiteByDrag(customSites, groupOrderState, site.key, targetGroupId, Math.max(0, targetIndex));
+      const targetSubgroupId = parentGrid?.dataset?.subgroupId || "";
+      const sectionEl = parentGrid?.closest(".shelf");
+      const allSectionCards = sectionEl
+        ? [...sectionEl.querySelectorAll('.site-grid .site-card[data-site-key]')]
+        : [...(parentGrid?.children || [])];
+      const targetIndex = allSectionCards.indexOf(card);
+      const res = reorderSiteByDrag(
+        customSites,
+        groupOrderState,
+        site.key,
+        targetGroupId,
+        Math.max(0, targetIndex),
+        new Date().toISOString(),
+        targetSubgroupId
+      );
       if (res.changed) {
         customSites = res.sites;
         groupOrderState = res.groupOrder;
         persistLocal({ dirty: true });
         renderAll();
-        if (res.movedGroup) {
-          const gName = groups.find(g => g.id === targetGroupId)?.label || targetGroupId;
-          showToast(`已将「${site.label}」移至「${gName}」`);
+        if (res.movedGroup || res.movedSubgroup) {
+          const g = groups.find(item => item.id === targetGroupId);
+          const gName = g?.label || targetGroupId;
+          const subName = targetSubgroupId
+            ? (Array.isArray(g?.subgroups) ? g.subgroups.find(sg => sg.id === targetSubgroupId)?.label : "")
+            : "";
+          const destName = subName ? `${gName} / ${subName}` : gName;
+          showToast(`已将「${site.label}」移至「${destName}」`);
         } else {
           showToast(`已更新「${site.label}」排序`);
         }
@@ -5843,19 +7208,23 @@ footer a:hover { color: var(--gold); }
     menu.style.top = `${Math.round(top)}px`;
   }
 
-  function undoMoveSites(previousGroups) {
+  function undoMoveSites(previousGroups, previousSubgroups = {}) {
     const entries = Object.entries(previousGroups || {});
     if (entries.length === 0) return;
     const nowIso = new Date().toISOString();
     const byTarget = new Map();
     for (const [k, oldGid] of entries) {
-      if (!groups.some(g => g.id === oldGid)) continue;
-      if (!byTarget.has(oldGid)) byTarget.set(oldGid, []);
-      byTarget.get(oldGid).push(k);
+      const grp = groups.find(g => g.id === oldGid);
+      if (!grp) continue;
+      const oldSub = String(previousSubgroups?.[k] || "");
+      const validSub = oldSub && (grp.subgroups || []).some(sg => sg.id === oldSub) ? oldSub : "";
+      const bucket = `${oldGid}:::${validSub}`;
+      if (!byTarget.has(bucket)) byTarget.set(bucket, { oldGid, validSub, keys: [] });
+      byTarget.get(bucket).keys.push(k);
     }
     let changed = false;
-    for (const [oldGid, keys] of byTarget.entries()) {
-      const r = moveSitesToGroup(customSites, groupOrderState, keys, oldGid, nowIso);
+    for (const { oldGid, validSub, keys } of byTarget.values()) {
+      const r = moveSitesToGroup(customSites, groupOrderState, keys, oldGid, nowIso, validSub);
       if (r.changed) {
         customSites = r.sites;
         groupOrderState = r.groupOrder;
@@ -5890,8 +7259,8 @@ footer a:hover { color: var(--gold); }
     return false;
   }
 
-  function performMoveSitesToGroup(keysList, targetGroupId, { clearSelection = false } = {}) {
-    const res = moveSitesToGroup(customSites, groupOrderState, keysList, targetGroupId);
+  function performMoveSitesToGroup(keysList, targetGroupId, { clearSelection = false, targetSubgroupId = "" } = {}) {
+    const res = moveSitesToGroup(customSites, groupOrderState, keysList, targetGroupId, new Date().toISOString(), targetSubgroupId);
     if (!res.changed) {
       closeQuickMenu();
       return;
@@ -5905,11 +7274,13 @@ footer a:hover { color: var(--gold); }
     closeQuickMenu();
     persistLocal({ dirty: true });
     renderAll();
-    const gName = groups.find(g => g.id === targetGroupId)?.label || targetGroupId;
+    const targetGrp = groups.find(g => g.id === targetGroupId);
+    const targetSub = targetSubgroupId && targetGrp ? (targetGrp.subgroups || []).find(sg => sg.id === targetSubgroupId) : null;
+    const destName = targetSub ? `${targetGrp.label} / ${targetSub.label}` : (targetGrp?.label || targetGroupId);
     const labelText = res.movedCount === 1
-      ? `已将「${customSites.find(s => s.key === keysList[0])?.label || "网站"}」移至「${gName}」`
-      : `已将 ${res.movedCount} 项移至「${gName}」`;
-    const undoFn = pushUndoAction(labelText, () => undoMoveSites(res.previousGroups));
+      ? `已将「${customSites.find(s => s.key === keysList[0])?.label || "网站"}」移至「${destName}」`
+      : `已将 ${res.movedCount} 项移至「${destName}」`;
+    const undoFn = pushUndoAction(labelText, () => undoMoveSites(res.previousGroups, res.previousSubgroups));
     showToast(labelText, "撤销", undoFn);
   }
 
@@ -5995,19 +7366,36 @@ footer a:hover { color: var(--gold); }
     const groupBox = document.createElement("div");
     groupBox.className = "quick-menu-groups";
     for (const g of groups) {
-      const isCurrent = g.id === site.groupId;
+      const subs = Array.isArray(g.subgroups) ? g.subgroups : [];
+      const isCurrentDirect = g.id === site.groupId && !site.subgroupId;
       const item = document.createElement("button");
       item.type = "button";
-      item.className = "quick-menu-item" + (isCurrent ? " is-current" : "");
-      item.innerHTML = `<span>${escapeHtml(g.label)}</span><span>${isCurrent ? "✓" : ""}</span>`;
+      item.className = "quick-menu-item" + (isCurrentDirect ? " is-current" : "");
+      item.innerHTML = `<span>${escapeHtml(g.label)}${subs.length > 0 ? "（直属）" : ""}</span><span>${isCurrentDirect ? "✓" : ""}</span>`;
       item.addEventListener("click", () => {
-        if (isCurrent) {
+        if (isCurrentDirect) {
           closeQuickMenu();
           return;
         }
-        performMoveSitesToGroup([site.key], g.id);
+        performMoveSitesToGroup([site.key], g.id, { targetSubgroupId: "" });
       });
       groupBox.appendChild(item);
+
+      for (const sg of subs) {
+        const isCurrentSub = g.id === site.groupId && site.subgroupId === sg.id;
+        const subItem = document.createElement("button");
+        subItem.type = "button";
+        subItem.className = "quick-menu-item is-sub-item" + (isCurrentSub ? " is-current" : "");
+        subItem.innerHTML = `<span>↳ ${escapeHtml(sg.label)}</span><span>${isCurrentSub ? "✓" : ""}</span>`;
+        subItem.addEventListener("click", () => {
+          if (isCurrentSub) {
+            closeQuickMenu();
+            return;
+          }
+          performMoveSitesToGroup([site.key], g.id, { targetSubgroupId: sg.id });
+        });
+        groupBox.appendChild(subItem);
+      }
     }
     menu.appendChild(groupBox);
 
@@ -6111,14 +7499,26 @@ footer a:hover { color: var(--gold); }
     const groupBox = document.createElement("div");
     groupBox.className = "quick-menu-groups";
     for (const g of groups) {
+      const subs = Array.isArray(g.subgroups) ? g.subgroups : [];
       const item = document.createElement("button");
       item.type = "button";
       item.className = "quick-menu-item";
-      item.innerHTML = `<span>${escapeHtml(g.label)}</span>`;
+      item.innerHTML = `<span>${escapeHtml(g.label)}${subs.length > 0 ? "（直属）" : ""}</span>`;
       item.addEventListener("click", () => {
-        performMoveSitesToGroup(keys, g.id, { clearSelection: true });
+        performMoveSitesToGroup(keys, g.id, { clearSelection: true, targetSubgroupId: "" });
       });
       groupBox.appendChild(item);
+
+      for (const sg of subs) {
+        const subItem = document.createElement("button");
+        subItem.type = "button";
+        subItem.className = "quick-menu-item is-sub-item";
+        subItem.innerHTML = `<span>↳ ${escapeHtml(sg.label)}</span>`;
+        subItem.addEventListener("click", () => {
+          performMoveSitesToGroup(keys, g.id, { clearSelection: true, targetSubgroupId: sg.id });
+        });
+        groupBox.appendChild(subItem);
+      }
     }
     menu.appendChild(groupBox);
 
@@ -6346,7 +7746,24 @@ footer a:hover { color: var(--gold); }
     warnBox.hidden = false;
   }
 
-  function openSiteModal(site = null, defaultGroupId = "", prefill = null) {
+  function syncSiteSubgroupOptions(groupId, selectedSubgroupId = "") {
+    const field = document.getElementById("siteSubgroupField");
+    const subSelect = document.getElementById("siteSubgroupSelect");
+    if (!field || !subSelect) return;
+    const grp = groups.find(g => g.id === groupId);
+    const subs = grp && Array.isArray(grp.subgroups) ? grp.subgroups : [];
+    if (subs.length === 0) {
+      field.hidden = true;
+      subSelect.innerHTML = "";
+      return;
+    }
+    field.hidden = false;
+    subSelect.innerHTML = `<option value="">直属「${escapeHtml(grp.label)}」（不归小组）</option>` +
+      subs.map(sg => `<option value="${escapeHtml(sg.id)}">${escapeHtml(sg.label)}</option>`).join("");
+    subSelect.value = subs.some(sg => sg.id === selectedSubgroupId) ? selectedSubgroupId : "";
+  }
+
+  function openSiteModal(site = null, defaultGroupId = "", prefill = null, defaultSubgroupId = "") {
     const title = document.getElementById("siteModalTitle");
     const editKey = document.getElementById("siteEditKey");
     const labelInput = document.getElementById("siteLabelInput");
@@ -6368,6 +7785,7 @@ footer a:hover { color: var(--gold); }
       labelInput.value = site.label;
       urlInput.value = site.url;
       groupSelect.value = site.groupId;
+      syncSiteSubgroupOptions(site.groupId, site.subgroupId || "");
       if (aliasInput) aliasInput.value = siteAliases[site.key] || "";
       iconInput.value = iconOverrides[site.key] || site.icon || "";
       delBtn.hidden = false;
@@ -6376,7 +7794,10 @@ footer a:hover { color: var(--gold); }
       editKey.value = "";
       labelInput.value = prefill?.label || "";
       urlInput.value = prefill?.url || "";
-      groupSelect.value = defaultGroupId || (activeTab !== "all" && activeTab !== "rank" ? activeTab : groups[0]?.id || "ai");
+      const initGroup = defaultGroupId || (activeTab !== "all" && activeTab !== "rank" ? activeTab : groups[0]?.id || "ai");
+      groupSelect.value = initGroup;
+      const initSub = defaultSubgroupId || (initGroup === activeTab ? activeSubgroupId : "");
+      syncSiteSubgroupOptions(initGroup, initSub);
       if (aliasInput) aliasInput.value = "";
       iconInput.value = "";
       delBtn.hidden = true;
@@ -6397,6 +7818,11 @@ footer a:hover { color: var(--gold); }
     const label = document.getElementById("siteLabelInput").value.trim().slice(0, 50);
     let url = document.getElementById("siteUrlInput").value.trim();
     const groupId = document.getElementById("siteGroupSelect").value;
+    const rawSubgroupId = (document.getElementById("siteSubgroupSelect")?.value || "").trim().slice(0, 50);
+    const targetGrp = groups.find(g => g.id === groupId);
+    const subgroupId = rawSubgroupId && targetGrp && (targetGrp.subgroups || []).some(sg => sg.id === rawSubgroupId)
+      ? rawSubgroupId
+      : "";
     const aliasVal = (document.getElementById("siteAliasInput")?.value || "").trim().slice(0, 120);
     const icon = document.getElementById("siteIconInput").value.trim();
 
@@ -6423,7 +7849,7 @@ footer a:hover { color: var(--gold); }
       const idx = customSites.findIndex(s => s.key === key);
       if (idx !== -1) {
         const oldGroup = customSites[idx].groupId;
-        customSites[idx] = {
+        const nextEntry = {
           ...customSites[idx],
           label,
           url,
@@ -6431,6 +7857,9 @@ footer a:hover { color: var(--gold); }
           icon: /^https:\/\//i.test(icon) ? icon : customSites[idx].icon,
           updatedAt: nowIso
         };
+        if (subgroupId) nextEntry.subgroupId = subgroupId;
+        else delete nextEntry.subgroupId;
+        customSites[idx] = nextEntry;
         if (icon) iconOverrides[key] = icon;
         else delete iconOverrides[key];
         clearCachedResolvedIcon(key);
@@ -6441,14 +7870,16 @@ footer a:hover { color: var(--gold); }
       showToast(`已更新「${label}」`);
     } else {
       targetKey = "site-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 6);
-      customSites.push({
+      const nextEntry = {
         key: targetKey,
         label,
         url,
         groupId,
         icon: /^https:\/\//i.test(icon) ? icon : "",
         updatedAt: nowIso
-      });
+      };
+      if (subgroupId) nextEntry.subgroupId = subgroupId;
+      customSites.push(nextEntry);
       if (icon) iconOverrides[targetKey] = icon;
       groupOrderState = buildGroupOrderFromCurrent(nowIso);
       showToast(`已添加「${label}」`);
@@ -6594,6 +8025,7 @@ footer a:hover { color: var(--gold); }
   }
 
   function openReorgModal() {
+    pendingMergeSourceId = "";
     const plan = buildReorgPlan(customSites, groups);
     const dupCount = plan.removedDuplicates.length;
     const advSummary = document.getElementById("reorgAdvancedSummary");
@@ -6647,8 +8079,9 @@ footer a:hover { color: var(--gold); }
     list.innerHTML = "";
 
     const emptyCount = groups.filter(g => customSites.filter(s => s.groupId === g.id).length === 0).length;
+    const totalSubCount = groups.reduce((acc, g) => acc + (Array.isArray(g.subgroups) ? g.subgroups.length : 0), 0);
     if (summaryEl) {
-      summaryEl.textContent = `共 ${groups.length} 个分组 · 拖动左侧手柄排序，点名称或英文副标题可直接修改`;
+      summaryEl.textContent = `共 ${groups.length} 个大组${totalSubCount > 0 ? ` · ${totalSubCount} 个小组` : ""} · 支持大组下建小组，或一键把现有大组合入为小组`;
     }
     if (cleanBtn) {
       cleanBtn.hidden = emptyCount === 0 || groups.length <= 1;
@@ -6659,7 +8092,14 @@ footer a:hover { color: var(--gold); }
 
     groups.forEach((g, idx) => {
       const count = customSites.filter(s => s.groupId === g.id).length;
+      const subs = Array.isArray(g.subgroups) ? g.subgroups : [];
       const autoEn = KNOWN_GROUP_META[g.id]?.en || guessGroupEn(g.label);
+      const canMerge = groups.length > 1 && subs.length === 0;
+
+      const block = document.createElement("div");
+      block.className = "group-manage-block";
+      block.dataset.groupId = g.id;
+
       const row = document.createElement("div");
       row.className = "group-manage-row" + (count === 0 ? " is-empty" : "");
       row.dataset.groupId = g.id;
@@ -6668,6 +8108,7 @@ footer a:hover { color: var(--gold); }
         <input type="text" class="group-name-input" value="${escapeHtml(g.label)}" maxlength="30" aria-label="分组名称">
         <input type="text" class="group-en-input" value="${escapeHtml(g.en || "")}" placeholder="${escapeHtml(autoEn || "英文副标题")}" maxlength="40" aria-label="分组英文副标题" title="英文副标题（留空则自动匹配）">
         <span class="group-count-pill">${count === 0 ? "空 · 0项" : `${count} 项`}</span>
+        ${canMerge ? `<button type="button" class="group-row-btn" style="width:auto;padding:0 7px;font-size:11.5px;" title="将该大组合入另一大组成为小组" data-merge-toggle>并入</button>` : ""}
         <button type="button" class="group-row-btn" title="上移" aria-label="上移" ${idx === 0 ? "disabled" : ""} data-up>↑</button>
         <button type="button" class="group-row-btn" title="下移" aria-label="下移" ${idx === groups.length - 1 ? "disabled" : ""} data-down>↓</button>
         <button type="button" class="group-row-btn del" title="删除分组" aria-label="删除分组" ${groups.length <= 1 ? "disabled" : ""} data-del>×</button>
@@ -6700,17 +8141,25 @@ footer a:hover { color: var(--gold); }
         });
       }
 
+      const mergeToggleBtn = row.querySelector("[data-merge-toggle]");
+      if (mergeToggleBtn) {
+        mergeToggleBtn.addEventListener("click", () => {
+          pendingMergeSourceId = pendingMergeSourceId === g.id ? "" : g.id;
+          renderGroupManageList();
+        });
+      }
+
       const grip = row.querySelector(".group-row-grip");
       grip.addEventListener("pointerdown", (ev) => {
         if (ev.button !== 0 || groups.length <= 1) return;
         ev.preventDefault();
         const pid = ev.pointerId;
-        row.classList.add("is-row-dragging");
+        block.classList.add("is-row-dragging");
         document.body.classList.add("is-dragging-active");
 
         const onMove = (mv) => {
           if (mv.pointerId !== pid) return;
-          const siblings = [...list.querySelectorAll(":scope > .group-manage-row")].filter(el => el !== row);
+          const siblings = [...list.querySelectorAll(":scope > .group-manage-block")].filter(el => el !== block);
           let insertBefore = null;
           for (const el of siblings) {
             const r = el.getBoundingClientRect();
@@ -6719,22 +8168,22 @@ footer a:hover { color: var(--gold); }
               break;
             }
           }
-          if (insertBefore) list.insertBefore(row, insertBefore);
-          else list.appendChild(row);
+          if (insertBefore) list.insertBefore(block, insertBefore);
+          else list.appendChild(block);
         };
 
         const cleanupDrag = () => {
           window.removeEventListener("pointermove", onMove);
           window.removeEventListener("pointerup", onEnd);
           window.removeEventListener("pointercancel", onCancel);
-          row.classList.remove("is-row-dragging");
+          block.classList.remove("is-row-dragging");
           document.body.classList.remove("is-dragging-active");
         };
 
         const onEnd = (up) => {
           if (up.pointerId !== pid) return;
           cleanupDrag();
-          const newOrderIds = [...list.querySelectorAll(":scope > .group-manage-row")].map(el => el.dataset.groupId);
+          const newOrderIds = [...list.querySelectorAll(":scope > .group-manage-block")].map(el => el.dataset.groupId);
           const targetIdx = newOrderIds.indexOf(g.id);
           const res = reorderGroupsList(groups, g.id, targetIdx);
           if (res.changed) {
@@ -6778,18 +8227,22 @@ footer a:hover { color: var(--gold); }
       row.querySelector("[data-del]").addEventListener("click", () => {
         if (groups.length <= 1) return;
         const fallbackGroup = groups.find(x => x.id !== g.id);
-        if (count > 0 && !confirm(`删除「${g.label}」后，里面的 ${count} 个网站将移入「${fallbackGroup.label}」，确定继续吗？`)) {
+        if (count > 0 && !confirm(`删除「${g.label}」后，里面的 ${count} 个网站将移入「${fallbackGroup.label}」（直属），确定继续吗？`)) {
           return;
         }
         const nowIso = new Date().toISOString();
         customSites.forEach(s => {
           if (s.groupId === g.id) {
             s.groupId = fallbackGroup.id;
+            delete s.subgroupId;
             s.updatedAt = nowIso;
           }
         });
         groups.splice(idx, 1);
-        if (activeTab === g.id) activeTab = "all";
+        if (activeTab === g.id) {
+          activeTab = "all";
+          activeSubgroupId = "";
+        }
         groupOrderState = buildGroupOrderFromCurrent(nowIso);
         markGroupsChanged();
         persistLocal({ dirty: true });
@@ -6797,7 +8250,188 @@ footer a:hover { color: var(--gold); }
         renderAll();
       });
 
-      list.appendChild(row);
+      block.appendChild(row);
+
+      if (pendingMergeSourceId === g.id && canMerge) {
+        const mergeBar = document.createElement("div");
+        mergeBar.className = "group-merge-bar";
+        const targets = groups.filter(x => x.id !== g.id);
+        mergeBar.innerHTML = `
+          <span>将「${escapeHtml(g.label)}」并入为小组：</span>
+          <select aria-label="选择目标大组">
+            ${targets.map(t => `<option value="${escapeHtml(t.id)}">${escapeHtml(t.label)}</option>`).join("")}
+          </select>
+          <button type="button" class="btn btn-primary" style="min-height:28px;padding:0 10px;font-size:12px;" data-confirm-merge>确认并入</button>
+          <button type="button" class="btn btn-ghost" style="min-height:28px;padding:0 10px;font-size:12px;" data-cancel-merge>取消</button>
+        `;
+        mergeBar.querySelector("[data-cancel-merge]").addEventListener("click", () => {
+          pendingMergeSourceId = "";
+          renderGroupManageList();
+        });
+        mergeBar.querySelector("[data-confirm-merge]").addEventListener("click", () => {
+          const targetId = mergeBar.querySelector("select").value;
+          const targetObj = groups.find(x => x.id === targetId);
+          const nowIso = new Date().toISOString();
+          const res = mergeGroupIntoMacro(groups, customSites, groupOrderState, g.id, targetId, nowIso);
+          if (!res.ok) {
+            showToast(res.reason || "无法合并分组");
+            return;
+          }
+          groups = res.groups;
+          customSites = res.sites;
+          groupOrderState = res.groupOrder;
+          pendingMergeSourceId = "";
+          expandedSidebarGroups.add(targetId);
+          persistExpandedSidebarGroups();
+          if (activeTab === g.id) {
+            activeTab = targetId;
+            activeSubgroupId = res.subgroup.id;
+          }
+          markGroupsChanged(targetId);
+          persistLocal({ dirty: true });
+          const seqAfterMerge = localMutationSeq;
+          const createdSubId = res.subgroup.id;
+          renderGroupManageList();
+          renderAll();
+          const undoFn = pushUndoAction(`并入小组「${res.subgroup.label}」`, () => {
+            if (localMutationSeq !== seqAfterMerge) {
+              showToast("合并后已有新编辑，请在「管理分组」点该小组的「移出」按钮还原");
+              return;
+            }
+            const ext = extractSubgroupToMacro(groups, customSites, groupOrderState, targetId, createdSubId, new Date().toISOString());
+            if (ext.ok) {
+              groups = ext.groups;
+              customSites = ext.sites;
+              groupOrderState = ext.groupOrder;
+              if (activeTab === targetId && activeSubgroupId === createdSubId) {
+                activeTab = ext.newGroup.id;
+                activeSubgroupId = "";
+              }
+              markGroupsChanged();
+              persistLocal({ dirty: true });
+              renderGroupManageList();
+              renderAll();
+              showToast(`已撤销并还原独立大组「${ext.newGroup.label}」`);
+            }
+          });
+          showToast(`已将「${g.label}」并入「${targetObj?.label || targetId}」为小组（${res.movedCount} 项）`, "撤销", undoFn);
+        });
+        block.appendChild(mergeBar);
+      }
+
+      const subPanel = document.createElement("div");
+      subPanel.className = "group-sub-panel";
+
+      subs.forEach((sg, sIdx) => {
+        const subCount = customSites.filter(s => s.groupId === g.id && s.subgroupId === sg.id).length;
+        const subRow = document.createElement("div");
+        subRow.className = "group-sub-row";
+        subRow.innerHTML = `
+          <span style="color:var(--gilt);font-size:12px;">↳</span>
+          <input type="text" value="${escapeHtml(sg.label)}" maxlength="30" aria-label="小组名称">
+          <span class="group-count-pill">${subCount} 项</span>
+          <button type="button" class="group-row-btn" title="小组上移" ${sIdx === 0 ? "disabled" : ""} data-sub-up>↑</button>
+          <button type="button" class="group-row-btn" title="小组下移" ${sIdx === subs.length - 1 ? "disabled" : ""} data-sub-down>↓</button>
+          <button type="button" class="group-row-btn" style="width:auto;padding:0 7px;font-size:11.5px;" title="将该小组独立移出为顶级大组" data-sub-extract>移出</button>
+          <button type="button" class="group-row-btn del" title="删除小组（站点保留在所属大组直属）" data-sub-del>×</button>
+        `;
+        const subInp = subRow.querySelector("input");
+        subInp.addEventListener("change", () => {
+          const nextLabel = subInp.value.trim().slice(0, 30);
+          if (nextLabel) {
+            sg.label = nextLabel;
+            sg.updatedAt = new Date().toISOString();
+            markGroupsChanged(g.id);
+            persistLocal({ dirty: true });
+            renderAll();
+          } else {
+            subInp.value = sg.label;
+          }
+        });
+        subRow.querySelector("[data-sub-up]").addEventListener("click", () => {
+          if (sIdx === 0) return;
+          [g.subgroups[sIdx - 1], g.subgroups[sIdx]] = [g.subgroups[sIdx], g.subgroups[sIdx - 1]];
+          markGroupsChanged(g.id);
+          persistLocal({ dirty: true });
+          renderGroupManageList();
+          renderAll();
+        });
+        subRow.querySelector("[data-sub-down]").addEventListener("click", () => {
+          if (sIdx >= g.subgroups.length - 1) return;
+          [g.subgroups[sIdx + 1], g.subgroups[sIdx]] = [g.subgroups[sIdx], g.subgroups[sIdx + 1]];
+          markGroupsChanged(g.id);
+          persistLocal({ dirty: true });
+          renderGroupManageList();
+          renderAll();
+        });
+        subRow.querySelector("[data-sub-extract]").addEventListener("click", () => {
+          const ext = extractSubgroupToMacro(groups, customSites, groupOrderState, g.id, sg.id, new Date().toISOString());
+          if (!ext.ok) {
+            showToast(ext.reason || "无法移出小组");
+            return;
+          }
+          groups = ext.groups;
+          customSites = ext.sites;
+          groupOrderState = ext.groupOrder;
+          if (activeTab === g.id && activeSubgroupId === sg.id) {
+            activeTab = ext.newGroup.id;
+            activeSubgroupId = "";
+          }
+          markGroupsChanged();
+          persistLocal({ dirty: true });
+          renderGroupManageList();
+          renderAll();
+          showToast(`已将小组「${sg.label}」移出为独立大组（${ext.movedCount} 项）`);
+        });
+        subRow.querySelector("[data-sub-del]").addEventListener("click", () => {
+          if (subCount > 0 && !confirm(`删除小组「${sg.label}」后，里面的 ${subCount} 个网站会保留在「${g.label}」直属，不丢失站点。确定继续吗？`)) {
+            return;
+          }
+          const delRes = deleteSubgroupFromMacro(groups, customSites, g.id, sg.id, new Date().toISOString());
+          if (!delRes.ok) return;
+          groups = delRes.groups;
+          customSites = delRes.sites;
+          if (activeTab === g.id && activeSubgroupId === sg.id) activeSubgroupId = "";
+          markGroupsChanged(g.id);
+          persistLocal({ dirty: true });
+          renderGroupManageList();
+          renderAll();
+          showToast(`已删除小组「${sg.label}」${delRes.releasedCount > 0 ? `（${delRes.releasedCount} 项已回直属）` : ""}`);
+        });
+        subPanel.appendChild(subRow);
+      });
+
+      if (subs.length < MAX_SUBGROUPS_PER_GROUP) {
+        const subAddForm = document.createElement("form");
+        subAddForm.className = "group-sub-add-form";
+        subAddForm.innerHTML = `
+          <input type="text" maxlength="30" placeholder="+ 在「${escapeHtml(g.label)}」下添加小组…" aria-label="添加小组">
+          <button type="submit" class="btn btn-ghost" style="min-height:28px;padding:0 9px;font-size:12px;">添加小组</button>
+        `;
+        subAddForm.addEventListener("submit", (e) => {
+          e.preventDefault();
+          const subInp = subAddForm.querySelector("input");
+          const label = subInp.value.trim();
+          if (!label) { subInp.focus(); return; }
+          const addRes = addSubgroupToMacro(groups, g.id, label, "", new Date().toISOString());
+          if (!addRes.ok) {
+            showToast(addRes.reason || "无法添加小组");
+            return;
+          }
+          groups = addRes.groups;
+          expandedSidebarGroups.add(g.id);
+          persistExpandedSidebarGroups();
+          markGroupsChanged(g.id);
+          persistLocal({ dirty: true });
+          renderGroupManageList();
+          renderAll();
+          showToast(`已在「${g.label}」下新增小组「${label}」`);
+        });
+        subPanel.appendChild(subAddForm);
+      }
+
+      block.appendChild(subPanel);
+      list.appendChild(block);
     });
   }
 
@@ -7221,21 +8855,90 @@ footer a:hover { color: var(--gold); }
     const existingGroupIds = new Set(groups.map(g => g.id));
     const existingGroupByLabel = new Map(groups.map(g => [g.label.trim().toLowerCase(), g.id]));
     const newGroups = [];
+    const mergedSubgroupsByGroupId = new Map();
     const newSites = [];
     let skipped = 0;
     let importedAliases = {};
 
-    const ensureTargetGroup = (rawId, rawLabel, rawEn = "") => {
+    const normaliseImportSubs = (rawSubgroups) => (
+      Array.isArray(rawSubgroups)
+        ? rawSubgroups
+          .filter(sg => sg && typeof sg.id === "string" && sg.id.trim() && typeof sg.label === "string" && sg.label.trim())
+          .slice(0, MAX_SUBGROUPS_PER_GROUP)
+          .map(sg => ({
+            id: sg.id.trim().slice(0, 50),
+            label: sg.label.trim().slice(0, 30),
+            ...(typeof sg.en === "string" && sg.en.trim() ? { en: sg.en.trim().slice(0, 40) } : {}),
+            updatedAt: new Date().toISOString()
+          }))
+        : []
+    );
+
+    const mergeSubgroupsForGroup = (gid, rawSubgroups) => {
+      const cleanSubs = normaliseImportSubs(rawSubgroups);
+      if (cleanSubs.length === 0) return new Map();
+      const idRemap = new Map();
+      const targetExisting = groups.find(g => g.id === gid);
+      const targetNew = newGroups.find(g => g.id === gid);
+      const currentSubs = [
+        ...(Array.isArray(targetExisting?.subgroups) ? targetExisting.subgroups : []),
+        ...(Array.isArray(targetNew?.subgroups) ? targetNew.subgroups : []),
+        ...(mergedSubgroupsByGroupId.get(gid) || [])
+      ];
+      for (const sg of cleanSubs) {
+        const byId = currentSubs.find(cur => cur.id === sg.id);
+        if (byId) {
+          idRemap.set(sg.id, byId.id);
+          continue;
+        }
+        const byLabel = currentSubs.find(cur => cur.label.trim().toLowerCase() === sg.label.trim().toLowerCase());
+        if (byLabel) {
+          idRemap.set(sg.id, byLabel.id);
+          continue;
+        }
+        if (currentSubs.length >= MAX_SUBGROUPS_PER_GROUP) continue;
+        if (targetNew) {
+          if (!Array.isArray(targetNew.subgroups)) targetNew.subgroups = [];
+          targetNew.subgroups.push(sg);
+        } else {
+          const list = mergedSubgroupsByGroupId.get(gid) || [];
+          list.push(sg);
+          mergedSubgroupsByGroupId.set(gid, list);
+        }
+        currentSubs.push(sg);
+        idRemap.set(sg.id, sg.id);
+      }
+      return idRemap;
+    };
+
+    const ensureTargetGroup = (rawId, rawLabel, rawEn = "", rawSubgroups = []) => {
       const label = String(rawLabel || rawId || "导入书签").trim().slice(0, 30) || "导入书签";
       const lower = label.toLowerCase();
-      if (rawId && existingGroupIds.has(rawId)) return rawId;
-      if (existingGroupByLabel.has(lower)) return existingGroupByLabel.get(lower);
-      const pendingMatch = newGroups.find(g => g.label.toLowerCase() === lower);
-      if (pendingMatch) return pendingMatch.id;
-      const newId = "grp_" + Date.now().toString(36) + "_" + (newGroups.length + 1);
-      const en = String(rawEn || "").trim().slice(0, 40) || guessGroupEn(label);
-      newGroups.push({ id: newId, label, ...(en ? { en } : {}), updatedAt: new Date().toISOString() });
-      return newId;
+      let gid = "";
+      if (rawId && existingGroupIds.has(rawId)) {
+        gid = rawId;
+      } else if (existingGroupByLabel.has(lower)) {
+        gid = existingGroupByLabel.get(lower);
+      } else {
+        const pendingMatch = newGroups.find(g => g.label.toLowerCase() === lower);
+        if (pendingMatch) gid = pendingMatch.id;
+      }
+      if (!gid) {
+        gid = "grp_" + Date.now().toString(36) + "_" + (newGroups.length + 1);
+        const en = String(rawEn || "").trim().slice(0, 40) || guessGroupEn(label);
+        const cleanSubs = normaliseImportSubs(rawSubgroups);
+        newGroups.push({
+          id: gid,
+          label,
+          ...(en ? { en } : {}),
+          ...(cleanSubs.length > 0 ? { subgroups: cleanSubs } : {}),
+          updatedAt: new Date().toISOString()
+        });
+        const idRemap = new Map(cleanSubs.map(sg => [sg.id, sg.id]));
+        return { gid, idRemap };
+      }
+      const idRemap = mergeSubgroupsForGroup(gid, rawSubgroups);
+      return { gid, idRemap };
     };
 
     const trimmed = String(text || "").trim();
@@ -7247,7 +8950,7 @@ footer a:hover { color: var(--gold); }
         const norm = normaliseUrlForDedup(s.url);
         if (existingUrls.has(norm)) { skipped += 1; continue; }
         existingUrls.add(norm);
-        const gid = ensureTargetGroup("", s.groupLabel);
+        const { gid } = ensureTargetGroup("", s.groupLabel);
         newSites.push({ label: s.label, url: s.url, groupId: gid, icon: "" });
       }
     } else {
@@ -7260,7 +8963,10 @@ footer a:hover { color: var(--gold); }
             ? { customSites: parsed, groups: [] }
             : null;
       if (!doc) throw new Error("无法识别该备份文件的格式");
-      const srcGroupMap = new Map((doc.groups || []).map(g => [g.id, { label: g.label || g.id, en: g.en || "" }]));
+      const srcGroupMap = new Map((doc.groups || []).map(g => [
+        g.id,
+        { label: g.label || g.id, en: g.en || "", subgroups: Array.isArray(g.subgroups) ? g.subgroups : [] }
+      ]));
       if (parsed?.localPrefs?.aliases && typeof parsed.localPrefs.aliases === "object") {
         importedAliases = parsed.localPrefs.aliases;
       }
@@ -7272,18 +8978,35 @@ footer a:hover { color: var(--gold); }
         if (existingUrls.has(norm)) { skipped += 1; continue; }
         existingUrls.add(norm);
         const srcMeta = srcGroupMap.get(s.groupId);
-        const gid = ensureTargetGroup(s.groupId, srcMeta?.label || resolveGroupLabel(s.groupId, ""), srcMeta?.en || "");
+        const { gid, idRemap } = ensureTargetGroup(
+          s.groupId,
+          srcMeta?.label || resolveGroupLabel(s.groupId, ""),
+          srcMeta?.en || "",
+          srcMeta?.subgroups || []
+        );
+        const rawSubId = typeof s.subgroupId === "string" ? s.subgroupId.trim().slice(0, 50) : "";
+        const mappedSubId = rawSubId ? (idRemap.get(rawSubId) || rawSubId) : "";
+        const targetGroupObj = groups.find(g => g.id === gid) || newGroups.find(g => g.id === gid);
+        const queuedSubs = mergedSubgroupsByGroupId.get(gid) || [];
+        const allValidSubs = [
+          ...(Array.isArray(targetGroupObj?.subgroups) ? targetGroupObj.subgroups : []),
+          ...queuedSubs
+        ];
+        const validSubId = mappedSubId && allValidSubs.some(sg => sg.id === mappedSubId)
+          ? mappedSubId
+          : "";
         newSites.push({
           key: typeof s.key === "string" && s.key && !customSites.some(c => c.key === s.key) ? s.key : "",
           label: String(s.label || guessLabelFromUrl(url)).trim().slice(0, 50),
           url,
           groupId: gid,
+          ...(validSubId ? { subgroupId: validSubId } : {}),
           icon: typeof s.icon === "string" && /^https:\/\//i.test(s.icon) ? s.icon : ""
         });
       }
     }
 
-    pendingImportPlan = { newGroups, newSites, skipped, importedAliases };
+    pendingImportPlan = { newGroups, mergedSubgroupsByGroupId, newSites, skipped, importedAliases };
     const box = document.getElementById("importPreviewBox");
     const sum = document.getElementById("importPreviewSummary");
     if (sum) {
@@ -7298,10 +9021,21 @@ footer a:hover { color: var(--gold); }
 
   function commitPendingImport() {
     if (!pendingImportPlan || pendingImportPlan.newSites.length === 0) return;
-    const { newGroups, newSites, importedAliases } = pendingImportPlan;
+    const { newGroups, mergedSubgroupsByGroupId, newSites, importedAliases } = pendingImportPlan;
     const nowIso = new Date().toISOString();
     for (const g of newGroups) groups.push(g);
-    if (newGroups.length > 0) markGroupsChanged();
+    let mergedAnySubs = false;
+    if (mergedSubgroupsByGroupId instanceof Map) {
+      for (const [gid, subsToAdd] of mergedSubgroupsByGroupId.entries()) {
+        const g = groups.find(item => item.id === gid);
+        if (!g || !Array.isArray(subsToAdd) || subsToAdd.length === 0) continue;
+        const existing = Array.isArray(g.subgroups) ? g.subgroups : [];
+        g.subgroups = [...existing, ...subsToAdd].slice(0, MAX_SUBGROUPS_PER_GROUP);
+        g.updatedAt = nowIso;
+        mergedAnySubs = true;
+      }
+    }
+    if (newGroups.length > 0 || mergedAnySubs) markGroupsChanged();
     let seq = 0;
     for (const s of newSites) {
       seq += 1;
@@ -7311,6 +9045,7 @@ footer a:hover { color: var(--gold); }
         label: s.label,
         url: s.url,
         groupId: s.groupId,
+        ...(s.subgroupId ? { subgroupId: s.subgroupId } : {}),
         icon: s.icon || "",
         updatedAt: nowIso
       });
@@ -7435,10 +9170,17 @@ footer a:hover { color: var(--gold); }
           clearTimeout(searchDebounceTimer);
           applySearchPartialRender();
         }
+        const groupChips = [...document.querySelectorAll("#searchGroupsBar .search-group-chip")];
         const cards = [...document.querySelectorAll("#sectionsContainer .site-card[data-site-key]")];
-        if (cards.length === 0) return;
+        const slots = [
+          ...groupChips.map((_, i) => ({ kind: "group", index: i })),
+          ...cards.map((_, i) => ({ kind: "site", index: i }))
+        ];
+        if (slots.length === 0) return;
+        const curPos = slots.findIndex(s => s.kind === searchFocusState.kind && s.index === searchFocusState.index);
         const delta = e.key === "ArrowDown" ? 1 : -1;
-        activeSearchIndex = (activeSearchIndex + delta + cards.length) % cards.length;
+        const nextPos = curPos < 0 ? (delta > 0 ? 0 : slots.length - 1) : (curPos + delta + slots.length) % slots.length;
+        searchFocusState = slots[nextPos];
         updateSearchKeyboardHighlight({ scroll: true });
       } else if (e.key === "Enter" && searchInput.value.trim()) {
         e.preventDefault();
@@ -7446,7 +9188,7 @@ footer a:hover { color: var(--gold); }
           clearTimeout(searchDebounceTimer);
           applySearchPartialRender();
         }
-        openSearchResultAt(activeSearchIndex >= 0 ? activeSearchIndex : 0);
+        activateFocusedSearchResult();
       }
     });
 
@@ -7481,6 +9223,8 @@ footer a:hover { color: var(--gold); }
 
       if (e.altKey && !e.ctrlKey && !e.metaKey && /^[1-9]$/.test(e.key) && searchQuery.trim() && !openModalEl) {
         const idx = Number(e.key) - 1;
+        searchFocusState = { kind: "site", index: idx };
+        updateSearchKeyboardHighlight({ scroll: false });
         if (openSearchResultAt(idx)) {
           e.preventDefault();
         }
@@ -7675,6 +9419,7 @@ footer a:hover { color: var(--gold); }
       searchInput.value = "";
       searchQuery = "";
       activeTab = "all";
+      activeSubgroupId = "";
       searchClear.hidden = true;
       searchKbd.hidden = false;
       renderAll();
@@ -7692,6 +9437,9 @@ footer a:hover { color: var(--gold); }
 
     /* 站点表单与实时重复网址检测 */
     document.getElementById("siteForm").addEventListener("submit", saveSiteFromForm);
+    document.getElementById("siteGroupSelect").addEventListener("change", (e) => {
+      syncSiteSubgroupOptions(e.target.value, "");
+    });
     document.getElementById("siteUrlInput").addEventListener("input", updateSiteDupWarning);
     document.getElementById("siteDupJumpBtn")?.addEventListener("click", (e) => {
       const targetKey = e.currentTarget.dataset.jumpKey;
@@ -7704,6 +9452,7 @@ footer a:hover { color: var(--gold); }
         writeJsonStorage(COLLAPSED_GROUPS_KEY, [...collapsedGroups]);
       }
       activeTab = "all";
+      activeSubgroupId = "";
       searchInput.value = "";
       searchQuery = "";
       renderAll();
@@ -7912,7 +9661,13 @@ footer a:hover { color: var(--gold); }
     matchSelfHostedIcon,
     isPrivateOrLocalHost,
     buildIconCandidates,
-    resolveGroupLabel
+    resolveGroupLabel,
+    getPinyinInitials,
+    matchSearchGroups,
+    addSubgroupToMacro,
+    deleteSubgroupFromMacro,
+    mergeGroupIntoMacro,
+    extractSubgroupToMacro
   };
 
   loadLocalData();

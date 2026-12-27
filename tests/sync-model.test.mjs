@@ -858,3 +858,178 @@ test("P4: 模拟远未来系统时间下，合并的回收站清理仍以传入 
     Date.now = realNow;
   }
 });
+
+/* ========================================
+   v4 层级分组（大组 → 小组）回归测试
+   ======================================== */
+
+test("v4: normaliseV3Document 保留 subgroups、subgroupId 与 200 条 groupOrder，并清理悬空 subgroupId", () => {
+  const manySites = [];
+  const manyOrder = [];
+  for (let i = 0; i < 85; i += 1) {
+    const key = `s_${i}`;
+    manySites.push({
+      key,
+      label: `Site ${i}`,
+      url: `https://s${i}.example.com/`,
+      groupId: "ai",
+      ...(i === 0 ? { subgroupId: "sub_relay" } : {}),
+      ...(i === 1 ? { subgroupId: "sub_ghost" } : {}),
+      icon: "",
+      updatedAt: at(5)
+    });
+    manyOrder.push(key);
+  }
+
+  const rawV4 = {
+    version: 4,
+    updatedAt: at(2),
+    groupsUpdatedAt: at(2),
+    groups: [
+      {
+        id: "ai",
+        label: "AI 智能",
+        en: "Intelligence",
+        updatedAt: at(2),
+        subgroups: [
+          { id: "sub_relay", label: "公益站", en: "Relay", updatedAt: at(2) },
+          { id: "sub_img", label: "生图", updatedAt: at(2) }
+        ]
+      }
+    ],
+    customSites: manySites,
+    iconOverrides: {},
+    groupOrder: {
+      ai: { items: manyOrder, updatedAt: at(2) }
+    },
+    trash: []
+  };
+
+  const norm = normaliseV3Document(rawV4, { now: BASE });
+  assert.equal(norm.version, 4);
+  assert.equal(norm.groups[0].subgroups.length, 2);
+  assert.equal(norm.groups[0].subgroups[0].id, "sub_relay");
+  assert.equal(norm.groupOrder.ai.items.length, 85, "超过旧 60 上限的 85 条排序不能被截断");
+  assert.equal(norm.customSites.find(s => s.key === "s_0").subgroupId, "sub_relay");
+  assert.equal("subgroupId" in norm.customSites.find(s => s.key === "s_1"), false, "不存在的 subgroupId 必须清理");
+});
+
+test("v4: mergeSyncDocuments 保留 v4 结构、自动清理失效 subgroupId 并感知 subgroupId 变更冲突", () => {
+  const groupsV4 = [
+    {
+      id: "ai",
+      label: "AI 智能",
+      updatedAt: at(1),
+      subgroups: [
+        { id: "sub_relay", label: "公益站", updatedAt: at(1) },
+        { id: "sub_img", label: "生图", updatedAt: at(1) }
+      ]
+    }
+  ];
+
+  const local = {
+    version: 4,
+    updatedAt: at(1),
+    groupsUpdatedAt: at(1),
+    groups: groupsV4,
+    customSites: [
+      { key: "k1", label: "K1", url: "https://k1.example.com/", groupId: "ai", subgroupId: "sub_relay", icon: "", updatedAt: at(5) },
+      { key: "k2", label: "K2", url: "https://k2.example.com/", groupId: "ai", subgroupId: "sub_removed", icon: "", updatedAt: at(3) }
+    ],
+    iconOverrides: {},
+    groupOrder: { ai: { items: ["k1", "k2"], updatedAt: at(2) } },
+    trash: []
+  };
+
+  const cloud = {
+    version: 4,
+    updatedAt: at(2),
+    groupsUpdatedAt: at(10),
+    groups: [
+      {
+        id: "ai",
+        label: "AI 智能",
+        updatedAt: at(10),
+        subgroups: [
+          { id: "sub_relay", label: "公益站", updatedAt: at(10) },
+          { id: "sub_img", label: "生图", updatedAt: at(10) },
+          { id: "sub_removed", label: "已删小组", updatedAt: at(10) }
+        ]
+      }
+    ],
+    customSites: [
+      { key: "k1", label: "K1", url: "https://k1.example.com/", groupId: "ai", subgroupId: "sub_img", icon: "", updatedAt: at(5) },
+      { key: "k2", label: "K2", url: "https://k2.example.com/", groupId: "ai", subgroupId: "sub_removed", icon: "", updatedAt: at(8) }
+    ],
+    iconOverrides: {},
+    groupOrder: { ai: { items: ["k1", "k2"], updatedAt: at(8) } },
+    trash: []
+  };
+
+  const { document: merged, conflicts } = mergeSyncDocuments(local, cloud, { now: BASE });
+  assert.equal(merged.version, 4);
+  assert.equal(merged.groups[0].subgroups.length, 2, "较新的本机 groups 获胜，已删小组不再出现");
+  assert.equal("subgroupId" in merged.customSites.find(s => s.key === "k2"), false, "指向已删小组的 subgroupId 被清理");
+  assert.equal(conflicts.length, 1, "同时间戳仅 subgroupId 不同必须报冲突");
+  assert.equal(conflicts[0].type, "site");
+  assert.equal(conflicts[0].id, "k1");
+});
+
+test("v4: 两端并发在同大组新增不同小组时均完整保留，不静默丢小组或站点归属", () => {
+  const local = {
+    version: 4,
+    updatedAt: at(5),
+    groupsUpdatedAt: at(5),
+    groups: [
+      {
+        id: "ai",
+        label: "AI 智能",
+        updatedAt: at(5),
+        subgroups: [
+          { id: "sub_a", label: "基础", updatedAt: at(20) },
+          { id: "sub_b", label: "公益站", updatedAt: at(5) }
+        ]
+      }
+    ],
+    customSites: [
+      { key: "sa", label: "SA", url: "https://sa.example.com/", groupId: "ai", subgroupId: "sub_a", icon: "", updatedAt: at(20) },
+      { key: "sb", label: "SB", url: "https://sb.example.com/", groupId: "ai", subgroupId: "sub_b", icon: "", updatedAt: at(5) }
+    ],
+    iconOverrides: {},
+    groupOrder: { ai: { items: ["sa", "sb"], updatedAt: at(5) } },
+    trash: []
+  };
+
+  const cloud = {
+    version: 4,
+    updatedAt: at(2),
+    groupsUpdatedAt: at(2),
+    groups: [
+      {
+        id: "ai",
+        label: "AI 智能",
+        updatedAt: at(2),
+        subgroups: [
+          { id: "sub_a", label: "基础", updatedAt: at(20) },
+          { id: "sub_c", label: "生图", updatedAt: at(2) }
+        ]
+      }
+    ],
+    customSites: [
+      { key: "sa", label: "SA", url: "https://sa.example.com/", groupId: "ai", subgroupId: "sub_a", icon: "", updatedAt: at(20) },
+      { key: "sc", label: "SC", url: "https://sc.example.com/", groupId: "ai", subgroupId: "sub_c", icon: "", updatedAt: at(2) }
+    ],
+    iconOverrides: {},
+    groupOrder: { ai: { items: ["sa", "sc"], updatedAt: at(2) } },
+    trash: []
+  };
+
+  const { document: merged, conflicts } = mergeSyncDocuments(local, cloud, { now: BASE });
+  assert.deepEqual(conflicts, []);
+  const subIds = merged.groups[0].subgroups.map(sg => sg.id);
+  assert.ok(subIds.includes("sub_a"), "原有小组 A 保留");
+  assert.ok(subIds.includes("sub_b"), "较早端新增小组 B 必须保留");
+  assert.ok(subIds.includes("sub_c"), "较晚端新增小组 C 必须保留");
+  assert.equal(merged.customSites.find(s => s.key === "sb").subgroupId, "sub_b", "SB 归属不得退化为直属站点");
+  assert.equal(merged.customSites.find(s => s.key === "sc").subgroupId, "sub_c");
+});

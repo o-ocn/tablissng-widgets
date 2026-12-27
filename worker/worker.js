@@ -126,6 +126,19 @@ export default {
 
           const outcome = await writeWithOptimisticLock(incoming, env);
 
+          if (outcome.status === 426) {
+            return json(
+              {
+                error: outcome.error || "Sync schema upgraded; please refresh page to save",
+                code: "SCHEMA_UPGRADE_REQUIRED",
+                currentRevision: outcome.currentRevision || "",
+              },
+              426,
+              corsHeaders,
+              { "Cache-Control": "no-store" },
+            );
+          }
+
           if (outcome.status === 409) {
             return json(
               {
@@ -152,6 +165,32 @@ export default {
         }
 
         const document = validateSyncDocument(incoming);
+
+        // 防止 v1/v2 旧客户端直接覆盖并清空云端 v4 层级数据
+        const legacyToken = await getInstallationToken(env);
+        const currentCloud = await readFileMetadata(env, legacyToken);
+        if (currentCloud?.content) {
+          let cloudDoc = null;
+          try {
+            const payload = JSON.parse(decoder.decode(fromBase64(currentCloud.content)));
+            cloudDoc = await decryptDocument(payload, env);
+          } catch {
+            /* 忽略旧文件解析失败 */
+          }
+          if (cloudDoc && hasV4Hierarchy(cloudDoc)) {
+            return json(
+              {
+                error: "Sync schema upgraded; please refresh page to save",
+                code: "SCHEMA_UPGRADE_REQUIRED",
+                currentRevision: currentCloud.sha || "",
+              },
+              426,
+              corsHeaders,
+              { "Cache-Control": "no-store" },
+            );
+          }
+        }
+
         const encrypted = await encryptDocument(document, env);
         const result = await writeEncryptedDocument(encrypted, env);
 
@@ -322,7 +361,7 @@ function validateSyncDocument(value) {
   }
 
   const modelVersion = Number(value.modelVersion || 1);
-  const version = modelVersion >= 3 ? 3 : modelVersion >= 2 ? 2 : 1;
+  const version = modelVersion >= 4 ? 4 : modelVersion >= 3 ? 3 : modelVersion >= 2 ? 2 : 1;
 
   const customSites = value.customSites.slice(0, 200).map((site) => {
     const entry = normaliseShortcutEntry(site);
@@ -374,6 +413,7 @@ function validateSyncDocument(value) {
     if (Array.isArray(value.groups)) {
       document.groups = validateGroups(value.groups);
       document.groupsUpdatedAt = normaliseTimestamp(value.groupsUpdatedAt) || document.updatedAt;
+      document.customSites = reconcileSiteSubgroups(document.customSites, document.groups);
     }
   }
 
@@ -393,6 +433,7 @@ function normaliseShortcutEntry(site) {
   const label = String(site.label || "").trim().slice(0, 50);
   const url = String(site.url || "").trim().slice(0, 2048);
   const groupId = String(site.groupId || "").slice(0, 50);
+  const subgroupId = String(site.subgroupId || "").trim().slice(0, 50);
   const rawIcon = String(site.icon || "").trim();
   const icon = /^https:\/\//i.test(rawIcon) ? rawIcon.slice(0, 2048) : "";
   const updatedAt = normaliseTimestamp(site.updatedAt);
@@ -401,7 +442,11 @@ function normaliseShortcutEntry(site) {
     return null;
   }
 
-  return { key, label, url, groupId, icon, updatedAt };
+  const entry = { key, label, url, groupId, icon, updatedAt };
+  if (subgroupId) {
+    entry.subgroupId = subgroupId;
+  }
+  return entry;
 }
 
 function normaliseTimestamp(value) {
@@ -430,7 +475,7 @@ function validateGroupOrder(value) {
 
     const items = [];
 
-    for (const item of entry.items.slice(0, 60)) {
+    for (const item of entry.items.slice(0, 200)) {
       const key = String(item || "").slice(0, 100);
 
       if (key && !items.includes(key)) {
@@ -447,15 +492,15 @@ function validateGroupOrder(value) {
   return order;
 }
 
-function validateGroups(value) {
+function validateSubgroups(value) {
   if (!Array.isArray(value)) {
     return [];
   }
 
   const seen = new Set();
-  const groups = [];
+  const subgroups = [];
 
-  for (const item of value.slice(0, 60)) {
+  for (const item of value.slice(0, 12)) {
     if (!item || typeof item !== "object") {
       continue;
     }
@@ -477,10 +522,86 @@ function validateGroups(value) {
     if (en) {
       next.en = en;
     }
+    subgroups.push(next);
+  }
+
+  return subgroups;
+}
+
+function validateGroups(value) {
+  if (!Array.isArray(value)) {
+    return [];
+  }
+
+  const seen = new Set();
+  const groups = [];
+
+  for (const item of value.slice(0, 60)) {
+    if (!item || typeof item !== "object") {
+      continue;
+    }
+
+    const id = String(item.id || "").trim().slice(0, 50);
+    const label = String(item.label || "").trim().slice(0, 40);
+    const en = String(item.en || "").trim().slice(0, 40);
+    const subgroups = validateSubgroups(item.subgroups);
+
+    if (!id || !label || seen.has(id)) {
+      continue;
+    }
+
+    seen.add(id);
+    const next = {
+      id,
+      label,
+      updatedAt: normaliseTimestamp(item.updatedAt),
+    };
+    if (en) {
+      next.en = en;
+    }
+    if (subgroups.length > 0) {
+      next.subgroups = subgroups;
+    }
     groups.push(next);
   }
 
   return groups;
+}
+
+function reconcileSiteSubgroups(sites, groups) {
+  if (!Array.isArray(sites) || !Array.isArray(groups) || groups.length === 0) {
+    return Array.isArray(sites) ? sites : [];
+  }
+
+  const groupSubMap = new Map();
+  for (const g of groups) {
+    if (!g || !g.id) continue;
+    const subSet = new Set(Array.isArray(g.subgroups) ? g.subgroups.map((sg) => sg.id) : []);
+    groupSubMap.set(g.id, subSet);
+  }
+
+  return sites.map((site) => {
+    if (!site || !site.subgroupId) return site;
+    const subSet = groupSubMap.get(site.groupId);
+    if (subSet && !subSet.has(site.subgroupId)) {
+      const cleaned = { ...site };
+      delete cleaned.subgroupId;
+      return cleaned;
+    }
+    return site;
+  });
+}
+
+function hasV4Hierarchy(doc) {
+  if (!doc || typeof doc !== "object") return false;
+  if (Number(doc.version || 0) >= 4) return true;
+  if (Array.isArray(doc.groups) && doc.groups.some((g) => Array.isArray(g?.subgroups) && g.subgroups.length > 0)) {
+    return true;
+  }
+  if (Array.isArray(doc.customSites) && doc.customSites.some((s) => Boolean(s?.subgroupId))) {
+    return true;
+  }
+  return false;
 }
 
 function validateTrash(value) {
@@ -725,19 +846,55 @@ async function writeWithOptimisticLock(incoming, env) {
     return { status: 409, currentRevision, document };
   }
 
-  /* 兼容未发送 groups 的旧版客户端：保留云端已保存的分组中文名与顺序 */
-  if (!Array.isArray(incoming.groups) && current?.content) {
+  /* 旧版客户端（modelVersion < 4）兼容与防降级保护：
+     1. 若云端已启用 v4 两级分组，且旧版带 groups 的客户端（如缓存中的旧 apps.html）尝试覆盖写入，
+        直接返回 426 拒绝静默降级，避免清空 subgroups / subgroupId；
+     2. 若旧版未发送 groups 的客户端（如 shortcuts.html）写入，则保留云端 groups/subgroups 以及未跨组站点的 subgroupId。 */
+  const incomingVersion = Number(incoming.modelVersion || 1);
+  if (incomingVersion < 4 && current?.content) {
+    let existing = null;
     try {
       const payload = JSON.parse(decoder.decode(fromBase64(current.content)));
-      const existing = await decryptDocument(payload, env);
-      if (Array.isArray(existing?.groups) && existing.groups.length > 0) {
-        document.groups = validateGroups(existing.groups);
-        if (existing.groupsUpdatedAt) {
-          document.groupsUpdatedAt = normaliseTimestamp(existing.groupsUpdatedAt);
-        }
-      }
+      existing = await decryptDocument(payload, env);
     } catch {
       /* 忽略旧文件解析失败，不影响主写入流程 */
+    }
+
+    if (existing) {
+      const cloudIsV4 = hasV4Hierarchy(existing);
+      if (cloudIsV4 && Array.isArray(incoming.groups)) {
+        return {
+          status: 426,
+          currentRevision,
+          error: "云端已升级至新版两级分组，请刷新页面后再保存（当前编辑已保留在本机）",
+        };
+      }
+
+      if (!Array.isArray(incoming.groups)) {
+        if (Array.isArray(existing.groups) && existing.groups.length > 0) {
+          document.groups = validateGroups(existing.groups);
+          if (existing.groupsUpdatedAt) {
+            document.groupsUpdatedAt = normaliseTimestamp(existing.groupsUpdatedAt);
+          }
+        }
+        if (cloudIsV4) {
+          const existingSiteMap = new Map(
+            (existing.customSites || []).map((s) => [s.key, s]),
+          );
+          document.customSites = document.customSites.map((site) => {
+            if (site.subgroupId) return site;
+            const prev = existingSiteMap.get(site.key);
+            if (prev && prev.groupId === site.groupId && prev.subgroupId) {
+              return { ...site, subgroupId: prev.subgroupId };
+            }
+            return site;
+          });
+          if (document.groups) {
+            document.customSites = reconcileSiteSubgroups(document.customSites, document.groups);
+          }
+          document.version = 4;
+        }
+      }
     }
   }
 

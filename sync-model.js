@@ -26,6 +26,7 @@
 (function () {
 
   const SITE_MODEL_VERSION = 3;
+  const SYNC_SCHEMA_V4 = 4;
 
   /* 回收站保留规则：最多 100 条，且只保留 30 天内的记录。 */
 
@@ -38,12 +39,15 @@
     url: 2048,
     icon: 2048,
     groupId: 50,
+    subgroupId: 50,
     updatedAt: 40
   };
 
   const GROUP_ORDER_LIMITS = {
     groups: 60,
-    itemsPerGroup: 60
+    maxGroups: 60,
+    itemsPerGroup: 200,
+    subgroupsPerGroup: 12
   };
 
   const TRASH_FIELD_LIMITS = {
@@ -83,6 +87,7 @@
     const label = clampString(entry.label, SITE_FIELD_LIMITS.label).trim();
     const url = clampString(entry.url, SITE_FIELD_LIMITS.url).trim();
     const groupId = clampString(entry.groupId, SITE_FIELD_LIMITS.groupId);
+    const subgroupId = clampString(entry.subgroupId, SITE_FIELD_LIMITS.subgroupId).trim();
     const icon = normaliseSiteIcon(entry.icon);
     const updatedAt = normaliseTimestamp(entry.updatedAt, fallbackTimestamp);
 
@@ -90,7 +95,11 @@
       return null;
     }
 
-    return { key, label, url, groupId, icon, updatedAt };
+    const next = { key, label, url, groupId, icon, updatedAt };
+    if (subgroupId) {
+      next.subgroupId = subgroupId;
+    }
+    return next;
   }
 
   /* 保持原有 v1/v2 的站点字段规则，再补上 updatedAt。 */
@@ -175,7 +184,7 @@
     return order;
   }
 
-  function normaliseGroups(value, fallbackTimestamp = "") {
+  function normaliseSubgroups(value, fallbackTimestamp = "") {
     if (!Array.isArray(value)) {
       return [];
     }
@@ -183,12 +192,12 @@
     const seen = new Set();
     const out = [];
 
-    for (const item of value.slice(0, GROUP_ORDER_LIMITS.maxGroups)) {
+    for (const item of value.slice(0, GROUP_ORDER_LIMITS.subgroupsPerGroup)) {
       if (!isPlainObject(item)) {
         continue;
       }
 
-      const id = clampString(item.id, SITE_FIELD_LIMITS.groupId).trim();
+      const id = clampString(item.id, SITE_FIELD_LIMITS.subgroupId).trim();
       const label = clampString(item.label, 40).trim();
       const en = clampString(item.en, 40).trim();
 
@@ -209,6 +218,70 @@
     }
 
     return out;
+  }
+
+  function normaliseGroups(value, fallbackTimestamp = "") {
+    if (!Array.isArray(value)) {
+      return [];
+    }
+
+    const seen = new Set();
+    const out = [];
+
+    for (const item of value.slice(0, GROUP_ORDER_LIMITS.maxGroups)) {
+      if (!isPlainObject(item)) {
+        continue;
+      }
+
+      const id = clampString(item.id, SITE_FIELD_LIMITS.groupId).trim();
+      const label = clampString(item.label, 40).trim();
+      const en = clampString(item.en, 40).trim();
+      const subgroups = normaliseSubgroups(item.subgroups, fallbackTimestamp);
+
+      if (!id || !label || seen.has(id)) {
+        continue;
+      }
+
+      seen.add(id);
+      const next = {
+        id,
+        label,
+        updatedAt: normaliseTimestamp(item.updatedAt, fallbackTimestamp)
+      };
+      if (en) {
+        next.en = en;
+      }
+      if (subgroups.length > 0) {
+        next.subgroups = subgroups;
+      }
+      out.push(next);
+    }
+
+    return out;
+  }
+
+  function reconcileSiteSubgroups(sites, groups) {
+    if (!Array.isArray(sites) || !Array.isArray(groups) || groups.length === 0) {
+      return Array.isArray(sites) ? sites : [];
+    }
+
+    const groupSubMap = new Map();
+    for (const g of groups) {
+      if (!g || !g.id) continue;
+      const subSet = new Set(Array.isArray(g.subgroups) ? g.subgroups.map(sg => sg.id) : []);
+      groupSubMap.set(g.id, subSet);
+    }
+
+    return sites.map(site => {
+      if (!site || !site.subgroupId) return site;
+      const subSet = groupSubMap.get(site.groupId);
+      if (subSet && !subSet.has(site.subgroupId)) {
+        const cleaned = { ...site };
+        delete cleaned.subgroupId;
+        return cleaned;
+      }
+      return site;
+    });
   }
 
   function normaliseTrashEntry(entry) {
@@ -420,17 +493,24 @@
     const version = Number(doc.version ?? doc.modelVersion ?? 1);
 
     if (version >= 3) {
+      const normalisedGroups = Array.isArray(doc.groups)
+        ? normaliseGroups(doc.groups, fallback)
+        : null;
+      const normalisedSites = normaliseSiteList(doc.customSites, fallback);
+      const reconciledSites = normalisedGroups
+        ? reconcileSiteSubgroups(normalisedSites, normalisedGroups)
+        : normalisedSites;
       const result = {
-        version: 3,
+        version: version >= 4 ? SYNC_SCHEMA_V4 : 3,
         updatedAt: fallback,
-        customSites: normaliseSiteList(doc.customSites, fallback),
+        customSites: reconciledSites,
         iconOverrides: normaliseIconOverrides(doc.iconOverrides),
         groupOrder: normaliseGroupOrder(doc.groupOrder, fallback),
         trash: normaliseTrashEntries(doc.trash, now)
       };
 
-      if (Array.isArray(doc.groups)) {
-        result.groups = normaliseGroups(doc.groups, fallback);
+      if (normalisedGroups) {
+        result.groups = normalisedGroups;
         result.groupsUpdatedAt = normaliseTimestamp(doc.groupsUpdatedAt, fallback);
       }
 
@@ -754,14 +834,80 @@
       const cloudTs = cloud.groupsUpdatedAt || "";
       const primary = localTs >= cloudTs && localList.length > 0 ? localList : (cloudList.length > 0 ? cloudList : localList);
       const secondary = primary === localList ? cloudList : localList;
-      const byId = new Map();
+      const localById = new Map(localList.map(g => [g.id, g]));
+      const cloudById = new Map(cloudList.map(g => [g.id, g]));
 
-      for (const g of [...localList, ...cloudList]) {
-        const prev = byId.get(g.id);
-        if (!prev || (g.updatedAt || "") > (prev.updatedAt || "")) {
-          byId.set(g.id, { ...g });
-        }
+      // 记录在各自来源侧合法归属且最终胜出的站点所使用的 (groupId, subgroupId)
+      const siteWinnerSource = new Map();
+      for (const s of mergedSites) {
+        if (!s.subgroupId) continue;
+        const lSite = localSites.get(s.key);
+        const cSite = cloudSites.get(s.key);
+        const fromLocal = Boolean(lSite && lSite.groupId === s.groupId && lSite.subgroupId === s.subgroupId && lSite.updatedAt === s.updatedAt);
+        const fromCloud = Boolean(cSite && cSite.groupId === s.groupId && cSite.subgroupId === s.subgroupId && cSite.updatedAt === s.updatedAt);
+        const pairKey = `${s.groupId}\0${s.subgroupId}`;
+        const prev = siteWinnerSource.get(pairKey) || { local: false, cloud: false };
+        if (fromLocal) prev.local = true;
+        if (fromCloud) prev.cloud = true;
+        siteWinnerSource.set(pairKey, prev);
       }
+
+      const mergeSubgroupLists = (groupId, localGroup, cloudGroup) => {
+        const lSubs = Array.isArray(localGroup?.subgroups) ? localGroup.subgroups : [];
+        const cSubs = Array.isArray(cloudGroup?.subgroups) ? cloudGroup.subgroups : [];
+        if (lSubs.length === 0 && cSubs.length === 0) return [];
+        const lGroupTs = localGroup?.updatedAt || "";
+        const cGroupTs = cloudGroup?.updatedAt || "";
+        const localIsPrimary = lGroupTs >= cGroupTs;
+        const pSubs = localIsPrimary ? lSubs : cSubs;
+        const sSubs = localIsPrimary ? cSubs : lSubs;
+        const pMap = new Map(pSubs.map(sg => [sg.id, sg]));
+        const sMap = new Map(sSubs.map(sg => [sg.id, sg]));
+        const primaryOnlyCount = pSubs.filter(sg => !sMap.has(sg.id)).length;
+        const result = [];
+        const seen = new Set();
+
+        for (const sg of pSubs) {
+          if (seen.has(sg.id)) continue;
+          seen.add(sg.id);
+          const other = sMap.get(sg.id);
+          if (other && (other.updatedAt || "") > (sg.updatedAt || "")) {
+            result.push({ ...other });
+          } else {
+            result.push({ ...sg });
+          }
+        }
+
+        for (const sg of sSubs) {
+          if (seen.has(sg.id)) continue;
+          const pairKey = `${groupId}\0${sg.id}`;
+          const src = siteWinnerSource.get(pairKey);
+          const rescuedBySecondarySite = Boolean(
+            src && (localIsPrimary ? src.cloud : src.local)
+          );
+          const concurrentDivergentAdd = primaryOnlyCount > 0;
+          const newerThanPrimaryGroup = (sg.updatedAt || "") > (localIsPrimary ? lGroupTs : cGroupTs);
+          if (rescuedBySecondarySite || concurrentDivergentAdd || newerThanPrimaryGroup) {
+            seen.add(sg.id);
+            result.push({ ...sg });
+          }
+        }
+
+        return result.slice(0, GROUP_ORDER_LIMITS.subgroupsPerGroup);
+      };
+
+      const mergeSingleGroup = (groupId) => {
+        const lg = localById.get(groupId);
+        const cg = cloudById.get(groupId);
+        if (!lg) return { ...cg };
+        if (!cg) return { ...lg };
+        const winner = (lg.updatedAt || "") >= (cg.updatedAt || "") ? lg : cg;
+        const mergedSubs = mergeSubgroupLists(groupId, lg, cg);
+        const next = { ...winner };
+        if (mergedSubs.length > 0) next.subgroups = mergedSubs;
+        else delete next.subgroups;
+        return next;
+      };
 
       const activeGroupIds = new Set(mergedSites.map(s => s.groupId));
       const seenGroupIds = new Set();
@@ -770,22 +916,31 @@
       for (const g of primary) {
         if (seenGroupIds.has(g.id)) continue;
         seenGroupIds.add(g.id);
-        mergedGroups.push(byId.get(g.id) || { ...g });
+        mergedGroups.push(mergeSingleGroup(g.id));
       }
 
       for (const g of secondary) {
         if (seenGroupIds.has(g.id) || !activeGroupIds.has(g.id)) continue;
         seenGroupIds.add(g.id);
-        mergedGroups.push(byId.get(g.id) || { ...g });
+        mergedGroups.push(mergeSingleGroup(g.id));
       }
 
       mergedGroupsUpdatedAt = localTs >= cloudTs ? localTs : cloudTs;
     }
 
+    const finalSites = hasGroups
+      ? reconcileSiteSubgroups(mergedSites, mergedGroups)
+      : mergedSites;
+    const hasSubgroupHierarchy =
+      local.version >= SYNC_SCHEMA_V4
+      || cloud.version >= SYNC_SCHEMA_V4
+      || (Array.isArray(mergedGroups) && mergedGroups.some(g => Array.isArray(g.subgroups) && g.subgroups.length > 0))
+      || finalSites.some(s => Boolean(s.subgroupId));
+
     const mergedDoc = {
-      version: SITE_MODEL_VERSION,
+      version: hasSubgroupHierarchy ? SYNC_SCHEMA_V4 : SITE_MODEL_VERSION,
       updatedAt: new Date(now).toISOString(),
-      customSites: mergedSites,
+      customSites: finalSites,
       iconOverrides: mergedIconOverrides,
       groupOrder: mergedOrder,
       trash
@@ -807,6 +962,7 @@
       left.label === right.label
       && left.url === right.url
       && left.groupId === right.groupId
+      && (left.subgroupId || "") === (right.subgroupId || "")
       && left.icon === right.icon
     );
   }
@@ -848,6 +1004,8 @@
 
   const TablissSyncModel = {
     SITE_MODEL_VERSION,
+    SYNC_SCHEMA_V4,
+    GROUP_ORDER_LIMITS,
     TRASH_MAX_ENTRIES,
     TRASH_RETENTION_DAYS,
     PURGED_MAX_ENTRIES,
@@ -855,7 +1013,9 @@
     normaliseSiteList,
     normaliseIconOverrides,
     normaliseGroupOrder,
+    normaliseSubgroups,
     normaliseGroups,
+    reconcileSiteSubgroups,
     normaliseTrashEntries,
     normaliseV3Document,
     upgradeSitesToV3,
