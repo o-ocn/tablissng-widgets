@@ -291,8 +291,8 @@ test("v7 batch move, batch delete, quick menu, and scroll/perf invariants hold",
   assert.deepEqual(Array.from(del.trash, t => t.key), ["s1", "s3"]);
   assert.deepEqual(Array.from(del.groupOrder.local.items), ["s2"]);
 
-  // v8 markup & perf contract checks
-  assert.ok(appsHtml.includes('content="20261225-apps-v8"'), "apps.html should declare v8 UI meta tag");
+  // v9 markup & perf contract checks
+  assert.ok(appsHtml.includes('content="20261227-apps-v9"'), "apps.html should declare v9 UI meta tag");
   assert.ok(appsHtml.includes('id="cardQuickMenu"'), "apps.html should include floating quick menu");
   assert.ok(appsHtml.includes('id="batchActionBar"'), "apps.html should include batch action bar");
   assert.ok(appsHtml.includes('id="batchSelectBtnLabel"'), "batchSelectBtn should update dedicated span instead of wiping SVG icon");
@@ -590,7 +590,13 @@ test("v4 subgroup CRUD, mergeGroupIntoMacro, extractSubgroupToMacro, and subgrou
     'site-icon-fallback',
     'img.src = DEFAULT_FALLBACK_ICON;',
     'parentGrid?.closest(".shelf")',
-    'mergedSubgroupsByGroupId'
+    'mergedSubgroupsByGroupId',
+    'COLLAPSED_SUBGROUPS_KEY',
+    'class="subshelf-name-btn"',
+    'data-add-sub-group=',
+    'dataset.sideAddSub',
+    'id="siteNewSubgroupInput"',
+    'value="__new__"'
   ]) {
     assert.ok(appsHtml.includes(anchor), `apps.html v4 should include ${anchor}`);
   }
