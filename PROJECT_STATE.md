@@ -24,6 +24,8 @@
 
 ## 二、当前状态（做到哪里 / 运行事实）
 
+- **2026-12-28 导航 v12（通用小组前缀视觉聚拢已上线，`fuyu-nav` Version `0acfb4a7-35d6-470c-8ba9-bdf6a419c22f`）**：`apps.html`（`20261228-apps-v12`）新增全站通用的小组前缀自动识别与视觉聚拢规则（`parseSubgroupPrefix` / `buildSubgroupVisualMeta`），任意大组下使用 `/`、`-`、`·`（含全角变体）命名的小组都会自动弱化前缀、突出用途词，相邻同前缀小组在主区自动收紧间距并配左侧描金引导细线、在左侧目录树与手机端胶囊同步视觉聚组；纯英文/数字无空格连字符词（如 `GPT-4`、`Wi-Fi`、`Self-Hosted`）默认保护不误拆，仅在相邻同前缀成对时聚组；双击行内改名完整保留原始名称，搜索同时支持省略分隔符直搜（如搜「公益站聊天」直接命中「公益站 / 聊天」）；未改动 v4 同步协议、门禁或密文。`npm test` **126/126** 全过，无头 Edge（1440×900 桌面端 + 390×844 移动端）**12/12** 项功能、视觉聚组与零溢出验收全过，线上健康与门禁复核通过。
+
 - **2026-12-27 导航 v11（已验证并发布上线，`fuyu-nav` Version `900fdf59-b3be-490d-ad97-b548c47134d6`）**：`apps.html`（`20261227-apps-v11`）采用更宽的自适应布局，搜索移到主操作区，管理项收进「管理 ▾」菜单；大组、小组、常用区和左侧目录树的收起/折叠按钮统一放在最右端；「管理分组」默认仅保留点击名称改名、拖动排序、项数与 `···` 更多抽屉（英文副标题与排序/并入/新建小组/删除等低频操作收入每行 `···`）。
   - 搜索支持中英文间空格、全半角、跨组多词、英文站名轻微拼写容错和匹配文字 `<mark>` 高亮；新增「最近访问」、常用区显示数量与固定次序布局、网站本地备注与多入口、跨组「场景组合」；新增偏好保存在本机 `fuyu-nav-local-tools-v1`，并已纳入 JSON 备份导出/合并导入与退登/401 隐私清理；未修改 v4 同步协议、门禁、生产书签或 `data/sync.enc.json`。
   - 手动书签检查支持限定多选范围，仅对安全公开 HTTPS 网址发送不带登录态的 `HEAD` 请求（`credentials: "omit"`、`referrerPolicy: "no-referrer"`、`redirect: "manual"`），跳过本地/内网/非 HTTPS/带参数或敏感路径链接，绝不自动删除书签。
@@ -37,7 +39,7 @@
   - **VPS 监控 (`index.html`) 与搜索框 (`search.html`)**：版本号分别由 [`tabliss/vps-widget.html`](tabliss/vps-widget.html)（`?v=11`，对齐 `US-VMISS-TRI` `68.68.250.223` 主备双端高可用拉取）与 [`tabliss/search-widget.html`](tabliss/search-widget.html)（`?v=17`，仅保留 Google / 百度 / Bing，紧凑宽度）单源维护；
   - **配套 Bonjourr v22.3.0 单排配置与透标资产**：主力 Edge 新标签页已于 2026-12-23 切换为 Bonjourr（原 2026-11-30 TablissNG 嵌入核实转入历史）；已生成单排 6 项风格 A 透明悬空导入配置 `E:\Document\AI-Workspace\tablissng-widgets\bonjourr-config\bonjourr-22.3.0-oocn-2026-12-23.json`（我的主页 / ChatGPT / Gemini / 哔哩哔哩 / VPS 监控 / 全部应用 → `apps.html`），并由配套图库 [`o-ocn/icons`](https://github.com/o-ocn/icons)（提交 `fa58a26`）新增 `icons/bonjourr/` 4 枚 512×512 透标（`fuyu-home.png`、`chatgpt.png`、`vps.png`、`apps.png`）；用户原始导出备份 `e:\Download\IDM\bonjourr-22.3.0 2026-12-23 15_55_19.json` 完整保留未改动；
   - **云端同步与图库底座**：新设备在标签页直接输入六位验证码配对一次后自动同步，全局连续错 5 次锁定新设备配对并由 Windows 工具解锁（旧私密恢复口令仅作恢复用途）；线上全部 68 款预设站点已 100% 完成 512×512 Apple 连续平滑圆角高清 PNG 自托管于 `o-ocn/icons`（零外链、零 `.ico`、零通用占位图）；
-  - **自动化守护**：全套 `npm test` **125 项**单元测试 100% 通过（覆盖门禁加固与 Passkey、`apps.html` 全量纯逻辑/v4 两级分组与拼音搜分组/v10 边界加固/v11 搜索容错与本机备注多入口及右侧收展断言、订阅待续角标接口边界、v4 同步逐小组合并与回收站 `originalSubgroupId` 互换补全、Worker v4 往返/200 条上限拒绝/v1–v4 旧端回收站小组保护与 426 降级防护、设备配对及 Service Worker 缓存）。
+  - **自动化守护**：全套 `npm test` **126 项**单元测试 100% 通过（覆盖门禁加固与 Passkey、`apps.html` 全量纯逻辑/v4 两级分组与拼音搜分组/v10 边界加固/v11 搜索容错与本机备注多入口及右侧收展/v12 通用小组前缀聚组断言、订阅待续角标接口边界、v4 同步逐小组合并与回收站 `originalSubgroupId` 互换补全、Worker v4 往返/200 条上限拒绝/v1–v4 旧端回收站小组保护与 426 降级防护、设备配对及 Service Worker 缓存）。
   - **2026-12-27 `v10` 双轮 Codex 独立复核加固、五项零拥挤体验升级与「管理分组」现代重构（`tablissng-sync` Version `c5ffed91-fd8f-4224-8b61-b144be4496b6`，`fuyu-nav` Version `43339faf-ad0c-429c-ada9-4f2d41f3c799`）**：
     - **协议与后端加固 (`sync-model.js?v=44` + `worker/worker.js`)**：回收站条目新增可选 `originalSubgroupId`（两端统一先 `trim()` 再截断 50 字符，空值不写入）；并发合并对同一次删除（`key + deletedAt + originalGroupId`）自动互换补齐 `originalSubgroupId`；Worker `writeWithOptimisticLock` 对旧版 v3 与未带新字段的旧 v4 回写同样自动保留云端 `originalSubgroupId`，并将 `customSites.length > 200` 改为显式 HTTP `400` 拒绝，彻底杜绝静默截断丢书签；
     - **前端 11 项缺陷修复与防数据丢失加固 (`apps.html`，`20261227-apps-v10`)**：修复增删/导入/删空组误刷新未改动分组排序时间、空云端覆盖本机未上传空分组/回收站及空数组误当首次访问回填预设、满 200 条上限恢复/导入/并发合并丢书签或先污染分组、去重/归类丢空自定义大组或丢回收站原小组/原顺序、批量撤销顺序错乱、拖到大组标题误入首个小组、跨组拖拽取消悬停展开计时器、多选全选跳过折叠卡片、删/拆小组清理折叠缓存与重名合并校验；

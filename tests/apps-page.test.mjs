@@ -29,7 +29,7 @@ function bootPureFuyuHelpers() {
     script.slice(start, end),
     script.slice(fnStart, fnEnd),
     script.slice(rankStart, rankEnd),
-    "module.exports = { scoreBookmark, normalExtra, safeEntry, readEntries, probeTarget, describeProbe, recentVisits, FUYU_DEFAULT_GROUPS, KNOWN_GROUP_META, PRESET_SITES, normaliseUrlForDedup, displayDomain, buildReorgPlan, reorderSiteByDrag, reorderGroupsList, removeEmptyGroupsList, moveSitesToGroup, batchDeleteSites, cleanTrackingParams, guessLabelFromUrl, insertKeyAtOriginalIndex, shouldClearDirtyAfterPush, parseBrowserBookmarksHtml, filterSitesByDormancy, computeRecentScore, rankSitesByClicks, matchSelfHostedIcon, isPrivateOrLocalHost, resolveParentIconOrigins, buildIconCandidates, resolveGroupLabel, guessGroupEn, resolveGroupEn, getPinyinInitials, matchSearchGroups, addSubgroupToMacro, deleteSubgroupFromMacro, mergeGroupIntoMacro, extractSubgroupToMacro };"
+    "module.exports = { parseSubgroupPrefix, buildSubgroupVisualMeta, scoreBookmark, normalExtra, safeEntry, readEntries, probeTarget, describeProbe, recentVisits, FUYU_DEFAULT_GROUPS, KNOWN_GROUP_META, PRESET_SITES, normaliseUrlForDedup, displayDomain, buildReorgPlan, reorderSiteByDrag, reorderGroupsList, removeEmptyGroupsList, moveSitesToGroup, batchDeleteSites, cleanTrackingParams, guessLabelFromUrl, insertKeyAtOriginalIndex, shouldClearDirtyAfterPush, parseBrowserBookmarksHtml, filterSitesByDormancy, computeRecentScore, rankSitesByClicks, matchSelfHostedIcon, isPrivateOrLocalHost, resolveParentIconOrigins, buildIconCandidates, resolveGroupLabel, guessGroupEn, resolveGroupEn, getPinyinInitials, matchSearchGroups, addSubgroupToMacro, deleteSubgroupFromMacro, mergeGroupIntoMacro, extractSubgroupToMacro };"
   ].join("\n");
 
   const sandbox = { module: { exports: {} }, URL };
@@ -292,7 +292,7 @@ test("v7 batch move, batch delete, quick menu, and scroll/perf invariants hold",
   assert.deepEqual(Array.from(del.groupOrder.local.items), ["s2"]);
 
   // v11 markup & perf contract checks
-  assert.ok(appsHtml.includes('content="20261227-apps-v11"'), "apps.html should declare v11 UI meta tag");
+  assert.ok(appsHtml.includes('content="20261228-apps-v12"'), "apps.html should declare v12 UI meta tag");
   assert.ok(appsHtml.includes('id="cardQuickMenu"'), "apps.html should include floating quick menu");
   assert.ok(appsHtml.includes('id="batchActionBar"'), "apps.html should include batch action bar");
   assert.ok(appsHtml.includes('id="batchSelectBtnLabel"'), "batchSelectBtn should update dedicated span instead of wiping SVG icon");
@@ -752,4 +752,58 @@ test("v11 recent visits sort by last visit, respect hidden sites and layout limi
 test("v11 exposes right-side folding and simple group controls",()=>{
   for(const marker of ['addFoldControl(head, collapseBtn, ".shelf-meta"', 'addFoldControl(subHead, subCollapseBtn, ".subshelf-meta"', "simplifyGroupRow(row, g.label)", "simplifyGroupRow(subRow, sg.label, true)", "gm-extra", "batchScene", "checkSites", "editLayout"]) assert.ok(appsHtml.includes(marker),marker);
   new vm.Script(extractInlineScript(appsHtml));
+});
+
+test("v12 universal subgroup prefix parsing (/ - ·) and visual clustering work safely", () => {
+  const { parseSubgroupPrefix, buildSubgroupVisualMeta, scoreBookmark, matchSearchGroups } = bootPureFuyuHelpers();
+
+  // Supports /, -, · (with or without spaces, plus fullwidth variants)
+  assert.deepEqual({ ...parseSubgroupPrefix("公益站 / 聊天") }, { prefix: "公益站", detail: "聊天", key: "公益站", raw: "公益站 / 聊天" });
+  assert.deepEqual({ ...parseSubgroupPrefix("公益站/画图") }, { prefix: "公益站", detail: "画图", key: "公益站", raw: "公益站/画图" });
+  assert.deepEqual({ ...parseSubgroupPrefix("中转站 - 比价") }, { prefix: "中转站", detail: "比价", key: "中转站", raw: "中转站 - 比价" });
+  assert.deepEqual({ ...parseSubgroupPrefix("中转站-服务商") }, { prefix: "中转站", detail: "服务商", key: "中转站", raw: "中转站-服务商" });
+  assert.deepEqual({ ...parseSubgroupPrefix("公益站 · API") }, { prefix: "公益站", detail: "API", key: "公益站", raw: "公益站 · API" });
+  assert.deepEqual({ ...parseSubgroupPrefix("AI - Chat") }, { prefix: "AI", detail: "Chat", key: "ai", raw: "AI - Chat" });
+
+  // Protects standalone ASCII hyphenated names from accidental splitting
+  for (const standalone of ["GPT-4", "Wi-Fi", "Self-Hosted", "CI-CD"]) {
+    const p = parseSubgroupPrefix(standalone);
+    assert.equal(p.prefix, "", `${standalone} should not be split standalone`);
+    assert.equal(p.detail, standalone);
+  }
+
+  // Visual clustering tags adjacent same-prefix siblings cleanly and promotes adjacent ASCII hyphen pairs
+  const meta = buildSubgroupVisualMeta([
+    { id: "s1", label: "对话" },
+    { id: "s2", label: "公益站 / 聊天" },
+    { id: "s3", label: "公益站 - 画图" },
+    { id: "s4", label: "中转站 · 服务商" },
+    { id: "s5", label: "中转站 / 比价" },
+    { id: "s6", label: "Wi-Fi" },
+    { id: "s7", label: "AI-Chat" },
+    { id: "s8", label: "AI-Draw" }
+  ]);
+  assert.equal(meta[0].inCluster, false);
+  assert.equal(meta[1].inCluster && meta[1].isHead && !meta[1].isFollow, true);
+  assert.equal(meta[2].inCluster && meta[2].isFollow && meta[2].isTail, true);
+  assert.equal(meta[3].inCluster && meta[3].isHead, true);
+  assert.equal(meta[4].inCluster && meta[4].isFollow && meta[4].isTail, true);
+  assert.equal(meta[5].hasPrefix, false);
+  assert.equal(meta[6].inCluster && meta[6].isHead && meta[6].prefix === "AI", true);
+  assert.equal(meta[7].inCluster && meta[7].isFollow && meta[7].detail === "Draw", true);
+
+  // Search works with or without separator
+  const group = {
+    id: "ai",
+    label: "AI",
+    subgroups: [
+      { id: "pub_chat", label: "公益站 / 聊天" },
+      { id: "relay_cmp", label: "中转站 - 比价" }
+    ]
+  };
+  const site = { key: "k1", label: "AnyRouter", url: "https://anyrouter.top/", groupId: "ai", subgroupId: "pub_chat" };
+  assert.ok(scoreBookmark("公益站聊天", site, group, group.subgroups[0]) > 0);
+  assert.ok(scoreBookmark("AI公益站聊天", site, group, group.subgroups[0]) > 0);
+  assert.equal(matchSearchGroups([group], [site], "公益站聊天")[0]?.subgroupId, "pub_chat");
+  assert.equal(matchSearchGroups([group], [site], "中转站比价")[0]?.subgroupId, "relay_cmp");
 });

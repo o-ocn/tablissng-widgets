@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="fuyu-ui" content="20261227-apps-v11">
+<meta name="fuyu-ui" content="20261228-apps-v12">
 <meta name="theme-color" content="#f8ecd9">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -2660,6 +2660,50 @@ footer a:hover { color: var(--gold); }
   opacity: 1;
 }
 
+.side-tree-subbtn.is-cluster-head:not(:first-child) {
+  margin-top: 5px;
+}
+
+.side-tree-subbtn.is-cluster-follow {
+  min-height: 28px;
+}
+
+.side-tree-subbtn.is-cluster-follow .side-tree-sublabel::before {
+  width: 3px;
+  height: 3px;
+  opacity: 0.3;
+}
+
+.side-sub-prefix {
+  opacity: 0.68;
+  font-size: 12px;
+  flex-shrink: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.side-sub-sep {
+  opacity: 0.42;
+  margin: 0 2px;
+  font-size: 11px;
+  flex: none;
+}
+
+.side-sub-detail {
+  color: var(--ink);
+  font-weight: 500;
+  flex-shrink: 0;
+}
+
+.side-tree-subbtn.is-active .side-sub-detail,
+.side-tree-subbtn.is-tab-drop-hover .side-sub-detail {
+  color: inherit;
+}
+
+.subtab-pill.is-cluster-head:not(:first-child) {
+  margin-left: 6px;
+}
+
 .side-tree-footer {
   margin-top: 14px;
   padding-top: 12px;
@@ -3025,6 +3069,71 @@ body.is-dragging-active .shelf.is-drop-target > .site-grid.is-empty-direct-grid 
   transform: rotate(45deg);
   background: var(--gilt);
   flex: none;
+}
+
+.subshelf-label {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 5px;
+  min-width: 0;
+}
+
+.subshelf-prefix {
+  font: 500 12.5px/1.2 var(--ui);
+  letter-spacing: 0.04em;
+  color: var(--soft);
+}
+
+.subshelf-sep {
+  font: 500 12px/1 var(--ui);
+  color: color-mix(in srgb, var(--gilt) 75%, var(--soft));
+  user-select: none;
+}
+
+.subshelf-detail {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.subshelf-name-btn:hover .subshelf-detail {
+  color: var(--gold);
+}
+
+.subshelf.is-prefix-cluster {
+  padding-left: 14px;
+  border-left: 2px solid color-mix(in srgb, var(--gilt) 46%, transparent);
+}
+
+.subshelf.is-cluster-head {
+  margin-top: 22px;
+}
+
+.subshelf.is-cluster-head:first-of-type {
+  margin-top: 6px;
+}
+
+.subshelf.is-cluster-follow {
+  margin-top: 10px;
+}
+
+.subshelf.is-cluster-follow .subshelf-head {
+  padding-top: 0;
+}
+
+.subshelf.is-cluster-follow .subshelf-title::before {
+  width: 4px;
+  height: 4px;
+  opacity: 0.58;
+}
+
+.subshelf.is-cluster-tail + .subshelf:not(.is-cluster-follow) {
+  margin-top: 26px;
+}
+
+@media (max-width: 640px) {
+  .subshelf.is-prefix-cluster {
+    padding-left: 10px;
+  }
 }
 
 .subshelf-en {
@@ -4961,6 +5070,61 @@ mark {color:var(--ink);background:color-mix(in srgb,var(--gilt) 36%,transparent)
     return "无法判定 · " + status;
   }
 
+  function parseSubgroupPrefix(rawLabel) {
+    const raw = String(rawLabel || "").trim();
+    if (!raw) return { prefix: "", detail: "", key: "", raw: "" };
+    const make = (p, d) => {
+      const prefix = String(p || "").trim();
+      const detail = String(d || "").trim();
+      if (!prefix || !detail) return { prefix: "", detail: raw, key: "", raw };
+      const key = prefix.normalize("NFKC").toLowerCase().replace(/\s+/gu, "");
+      return { prefix, detail, key, raw };
+    };
+    const strong = raw.match(/^(.+?)\s*[/／·・•]\s*(.+)$/);
+    if (strong) return make(strong[1], strong[2]);
+    const spacedDash = raw.match(/^(.+?)\s+[-—–]\s+(.+)$/);
+    if (spacedDash) return make(spacedDash[1], spacedDash[2]);
+    const tightDash = raw.match(/^(.+?)[-—–](.+)$/);
+    if (tightDash && /[^\x00-\x7F]/.test(raw)) {
+      return make(tightDash[1], tightDash[2]);
+    }
+    return { prefix: "", detail: raw, key: "", raw };
+  }
+
+  function buildSubgroupVisualMeta(subgroups) {
+    const list = Array.isArray(subgroups) ? subgroups : [];
+    const parsed = list.map(sg => parseSubgroupPrefix(sg?.label || ""));
+    /* 纯英文/数字无空格连字符（如 AI-Chat + AI-Draw）仅在相邻同前缀成组时拆分，避免误拆 GPT-4 / Wi-Fi */
+    const asciiCandidate = (raw) => {
+      const m = String(raw || "").trim().match(/^([a-z0-9]{2,20})-(.+)$/i);
+      if (!m || !m[2].trim()) return null;
+      return { prefix: m[1].trim(), detail: m[2].trim(), key: m[1].trim().toLowerCase(), raw };
+    };
+    for (let i = 0; i < parsed.length; i++) {
+      if (parsed[i].key) continue;
+      const cand = asciiCandidate(parsed[i].raw);
+      if (!cand) continue;
+      const prevKey = i > 0 ? (parsed[i - 1].key || asciiCandidate(parsed[i - 1].raw)?.key || "") : "";
+      const nextKey = i < parsed.length - 1 ? (parsed[i + 1].key || asciiCandidate(parsed[i + 1].raw)?.key || "") : "";
+      if (cand.key === prevKey || cand.key === nextKey) {
+        parsed[i] = cand;
+      }
+    }
+    return parsed.map((cur, i) => {
+      const samePrev = Boolean(cur.key && i > 0 && parsed[i - 1].key === cur.key);
+      const sameNext = Boolean(cur.key && i < parsed.length - 1 && parsed[i + 1].key === cur.key);
+      const inCluster = samePrev || sameNext;
+      return {
+        ...cur,
+        hasPrefix: Boolean(cur.key),
+        inCluster,
+        isHead: inCluster && !samePrev,
+        isFollow: inCluster && samePrev,
+        isTail: inCluster && !sameNext
+      };
+    });
+  }
+
   function normalSearch(v) {
     return String(v || "").normalize("NFKC").toLowerCase().replace(/\s+/gu, "");
   }
@@ -4977,11 +5141,14 @@ mark {color:var(--ink);background:color-mix(in srgb,var(--gilt) 36%,transparent)
     const full = normalSearch(q);
     if (!full) return 0;
     const name = normalSearch(site.label);
+    const subParsed = sub?.label ? parseSubgroupPrefix(sub.label) : null;
+    const subPlain = subParsed?.prefix ? (subParsed.prefix + subParsed.detail) : (sub?.label || "");
     const path = normalSearch(group.label + (sub?.label || ""));
+    const plainPath = normalSearch(group.label + subPlain);
     if (name === full) return 140;
-    if (path === full || normalSearch(sub?.label) === full || normalSearch(group.label) === full) return 128;
+    if (path === full || plainPath === full || normalSearch(sub?.label) === full || normalSearch(subPlain) === full || normalSearch(group.label) === full) return 128;
     if (name.includes(full) && (!/^[a-z]{1,2}$/.test(full) || name.startsWith(full) || name.split(/[^a-z0-9]+/).includes(full))) return name.startsWith(full) ? 122 : 116;
-    const fields = [site.label,alias,group.label,sub?.label,resolveGroupEn(group),sub?.en,
+    const fields = [site.label,alias,group.label,sub?.label,subPlain,resolveGroupEn(group),sub?.en,
       getPinyinInitials(group.label), getPinyinInitials(sub?.label || ""),site.url,extra?.note,
       ...(extra?.links || []).flatMap(x => [x.label,x.url])].map(normalSearch);
     function score(part) {
@@ -4990,7 +5157,7 @@ mark {color:var(--ink);background:color-mix(in srgb,var(--gilt) 36%,transparent)
         if (!field.includes(part)) continue;
         if (/^[a-z]{1,2}$/.test(part) && !field.startsWith(part) &&
             !field.split(/[^a-z0-9]+/).includes(part)) continue;
-        best = Math.max(best, (i < 2 ? 100 : i < 8 ? 80 : 60) + (field === part ? 10 : field.startsWith(part) ? 5 : 0));
+        best = Math.max(best, (i < 2 ? 100 : i < 9 ? 80 : 60) + (field === part ? 10 : field.startsWith(part) ? 5 : 0));
       }
       return best;
     }
@@ -5057,8 +5224,16 @@ mark {color:var(--ink);background:color-mix(in srgb,var(--gilt) 36%,transparent)
       for (const sg of subs) {
         if (!sg || !sg.id) continue;
         const sgEn = String(sg.en || "").trim();
+        const sgParsed = parseSubgroupPrefix(sg.label);
+        const sgPlain = sgParsed.prefix ? `${sgParsed.prefix}${sgParsed.detail}` : sg.label;
         const combined = `${g.label} ${sg.label}`;
-        const sgScore = Math.max(scoreText(sg.label, sgEn), scoreText(combined, `${gEn} ${sgEn}`) - 10);
+        const combinedPlain = `${g.label} ${sgPlain}`;
+        const sgScore = Math.max(
+          scoreText(sg.label, sgEn),
+          sgPlain !== sg.label ? scoreText(sgPlain, sgEn) : 0,
+          scoreText(combined, `${gEn} ${sgEn}`) - 10,
+          combinedPlain !== combined ? scoreText(combinedPlain, `${gEn} ${sgEn}`) - 10 : 0
+        );
         if (sgScore > 0) {
           hits.push({
             type: "subgroup",
@@ -6391,10 +6566,13 @@ mark {color:var(--ink);background:color-mix(in srgb,var(--gilt) 36%,transparent)
     };
 
     bar.appendChild(makePill("", "全部", groupSites.length));
-    for (const sg of subs) {
+    const subVisuals = buildSubgroupVisualMeta(subs);
+    subs.forEach((sg, idx) => {
       const cnt = groupSites.filter(s => s.subgroupId === sg.id).length;
-      bar.appendChild(makePill(sg.id, sg.label, cnt));
-    }
+      const pill = makePill(sg.id, sg.label, cnt);
+      if (subVisuals[idx]?.isHead) pill.classList.add("is-cluster-head");
+      bar.appendChild(pill);
+    });
 
     const activeEl = bar.querySelector('[aria-pressed="true"]');
     if (activeEl && typeof activeEl.scrollIntoView === "function") {
@@ -6493,15 +6671,23 @@ mark {color:var(--ink);background:color-mix(in srgb,var(--gilt) 36%,transparent)
       if (isExpanded) {
         const subWrap = document.createElement("div");
         subWrap.className = "side-tree-sublist";
-        for (const sg of subs) {
+        const subVisuals = buildSubgroupVisualMeta(subs);
+        subs.forEach((sg, idx) => {
+          const v = subVisuals[idx];
           const subCount = groupSites.filter(s => s.subgroupId === sg.id).length;
           const subBtn = document.createElement("button");
           subBtn.type = "button";
-          subBtn.className = "side-tree-subbtn" + (activeTab === g.id && activeSubgroupId === sg.id ? " is-active" : "");
+          subBtn.className = "side-tree-subbtn"
+            + (activeTab === g.id && activeSubgroupId === sg.id ? " is-active" : "")
+            + (v?.isHead ? " is-cluster-head" : "")
+            + (v?.isFollow ? " is-cluster-follow" : "");
           subBtn.dataset.dropGroup = g.id;
           subBtn.dataset.dropSubgroup = sg.id;
           subBtn.title = `${g.label} / ${sg.label}`;
-          subBtn.innerHTML = `<span class="side-tree-sublabel">${escapeHtml(sg.label)}</span><span class="side-tree-count">${subCount}</span>`;
+          const subLabelHtml = v?.hasPrefix
+            ? `<span class="side-sub-prefix">${escapeHtml(v.prefix)}</span><span class="side-sub-sep" aria-hidden="true">·</span><span class="side-sub-detail">${escapeHtml(v.detail)}</span>`
+            : escapeHtml(sg.label);
+          subBtn.innerHTML = `<span class="side-tree-sublabel">${subLabelHtml}</span><span class="side-tree-count">${subCount}</span>`;
           subBtn.addEventListener("click", () => {
             if (searchQuery.trim()) {
               jumpToGroup(g.id, sg.id);
@@ -6518,7 +6704,7 @@ mark {color:var(--ink);background:color-mix(in srgb,var(--gilt) 36%,transparent)
             renderAll();
           });
           subWrap.appendChild(subBtn);
-        }
+        });
         if (subs.length < MAX_SUBGROUPS_PER_GROUP) {
           if (sideAddingSubgroupFor === g.id) {
             const subForm = document.createElement("form");
@@ -7528,7 +7714,7 @@ mark {color:var(--ink);background:color-mix(in srgb,var(--gilt) 36%,transparent)
         const subAddBar = document.createElement("form");
         subAddBar.className = "shelf-subadd-bar";
         subAddBar.innerHTML = `
-          <input type="text" maxlength="30" placeholder="输入新小组名称（例如：公益站、生图、UI 参考）…" aria-label="新小组名称" required />
+          <input type="text" maxlength="30" placeholder="输入新小组名称（可用 / - · 自动聚组，如：公益站 / 聊天）…" aria-label="新小组名称" required />
           <button type="submit" class="btn btn-primary" style="min-height:30px;padding:0 12px;font-size:12.5px;">创建小组</button>
           <button type="button" class="btn btn-ghost" style="min-height:30px;padding:0 10px;font-size:12.5px;" data-cancel-subadd>取消</button>
         `;
@@ -7580,24 +7766,36 @@ mark {color:var(--ink);background:color-mix(in srgb,var(--gilt) 36%,transparent)
         }
         sec.appendChild(directGrid);
 
-        for (const sg of subs) {
+        const subVisuals = buildSubgroupVisualMeta(subs);
+        subs.forEach((sg, idx) => {
           const sgItems = items.filter(s => s.subgroupId === sg.id);
-          if (sgItems.length === 0 && q) continue;
+          if (sgItems.length === 0 && q) return;
 
+          const v = subVisuals[idx];
           const subKey = `${g.id}/${sg.id}`;
           const isSubCollapsed = !q && collapsedSubgroups.has(subKey);
           const subSec = document.createElement("div");
-          subSec.className = "subshelf" + (isSubCollapsed ? " is-collapsed" : "");
+          subSec.className = "subshelf"
+            + (isSubCollapsed ? " is-collapsed" : "")
+            + (v?.inCluster ? " is-prefix-cluster" : "")
+            + (v?.isHead ? " is-cluster-head" : "")
+            + (v?.isFollow ? " is-cluster-follow" : "")
+            + (v?.isTail ? " is-cluster-tail" : "");
           subSec.dataset.groupId = g.id;
           subSec.dataset.subgroupId = sg.id;
+          if (v?.inCluster) subSec.dataset.clusterKey = v.key;
+
+          const subTitleHtml = v?.hasPrefix
+            ? `<span class="subshelf-label"><span class="subshelf-prefix">${escapeHtml(v.prefix)}</span><span class="subshelf-sep" aria-hidden="true">·</span><span class="subshelf-detail">${escapeHtml(v.detail)}</span></span>`
+            : `<span>${escapeHtml(sg.label)}</span>`;
 
           const subHead = document.createElement("div");
           subHead.className = "subshelf-head";
           subHead.innerHTML = `
             <h3 class="subshelf-title">
               ${!q
-                ? `<button type="button" class="subshelf-name-btn" aria-expanded="${!isSubCollapsed}" title="${isSubCollapsed ? "点击展开此小组" : "点击折叠此小组"}"><span>${escapeHtml(sg.label)}</span><span class="subshelf-chevron" aria-hidden="true">▾</span></button>`
-                : `<span>${escapeHtml(sg.label)}</span>`}
+                ? `<button type="button" class="subshelf-name-btn" aria-expanded="${!isSubCollapsed}" title="${isSubCollapsed ? "点击展开此小组" : "点击折叠此小组"}">${subTitleHtml}<span class="subshelf-chevron" aria-hidden="true">▾</span></button>`
+                : subTitleHtml}
               ${sg.en ? `<span class="subshelf-en">${escapeHtml(sg.en)}</span>` : ""}
             </h3>
             <div class="subshelf-meta">
@@ -7685,7 +7883,7 @@ mark {color:var(--ink);background:color-mix(in srgb,var(--gilt) 36%,transparent)
           }
           subSec.appendChild(subGrid);
           sec.appendChild(subSec);
-        }
+        });
       } else {
         const grid = document.createElement("div");
         grid.className = "site-grid";
@@ -11217,7 +11415,9 @@ mark {color:var(--ink);background:color-mix(in srgb,var(--gilt) 36%,transparent)
     addSubgroupToMacro,
     deleteSubgroupFromMacro,
     mergeGroupIntoMacro,
-    extractSubgroupToMacro
+    extractSubgroupToMacro,
+    parseSubgroupPrefix,
+    buildSubgroupVisualMeta
   };
 
   loadLocalData();
