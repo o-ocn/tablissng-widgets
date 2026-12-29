@@ -24,6 +24,9 @@
 
 ## 二、当前状态（做到哪里 / 运行事实）
 
+- **2026-12-29 · [书签导航](https://nav.o-ous.com/) v13 云山版已上线**。源码 [ab98671](https://github.com/o-ocn/tablissng-widgets/commit/ab98671e159e854349c31b394e62869c73bee72c)，页面标记 `20261229-apps-v13`，`fuyu-nav` 生产版本 `cf6133a3-4817-47d7-9396-3d70777b644c`，流量 100%。按所有者选定的 A 版复用透明山景，取消椭圆与重复英文，突出搜索、当前目录和网站名称，减淡卡片边框与分组操作。常用区根据实际宽度将五张卡片排成一行或 3 + 2，手机双卡横滑，窄屏置顶标识移到图标下，多入口按钮单独排。保留极简模式和原操作入口。
+- 本次只改 `apps.html` 的静态标记、样式及 `tests/apps-page.test.mjs`。页面脚本、`sync-model.js?v=44`、登录验证、同步服务和书签数据未改。发布前已快进纳入远端的同步提交至 `b160556`。
+
 - **2026-12-28 导航 v12（通用小组前缀视觉聚拢已上线，`fuyu-nav` Version `0acfb4a7-35d6-470c-8ba9-bdf6a419c22f`）**：`apps.html`（`20261228-apps-v12`）新增全站通用的小组前缀自动识别与视觉聚拢规则（`parseSubgroupPrefix` / `buildSubgroupVisualMeta`），任意大组下使用 `/`、`-`、`·`（含全角变体）命名的小组都会自动弱化前缀、突出用途词，相邻同前缀小组在主区自动收紧间距并配左侧描金引导细线、在左侧目录树与手机端胶囊同步视觉聚组；纯英文/数字无空格连字符词（如 `GPT-4`、`Wi-Fi`、`Self-Hosted`）默认保护不误拆，仅在相邻同前缀成对时聚组；双击行内改名完整保留原始名称，搜索同时支持省略分隔符直搜（如搜「公益站聊天」直接命中「公益站 / 聊天」）；未改动 v4 同步协议、门禁或密文。`npm test` **126/126** 全过，无头 Edge（1440×900 桌面端 + 390×844 移动端）**12/12** 项功能、视觉聚组与零溢出验收全过，线上健康与门禁复核通过。
 
 - **2026-12-27 导航 v11（已验证并发布上线，`fuyu-nav` Version `900fdf59-b3be-490d-ad97-b548c47134d6`）**：`apps.html`（`20261227-apps-v11`）采用更宽的自适应布局，搜索移到主操作区，管理项收进「管理 ▾」菜单；大组、小组、常用区和左侧目录树的收起/折叠按钮统一放在最右端；「管理分组」默认仅保留点击名称改名、拖动排序、项数与 `···` 更多抽屉（英文副标题与排序/并入/新建小组/删除等低频操作收入每行 `···`）。
@@ -39,7 +42,7 @@
   - **VPS 监控 (`index.html`) 与搜索框 (`search.html`)**：版本号分别由 [`tabliss/vps-widget.html`](tabliss/vps-widget.html)（`?v=11`，对齐 `US-VMISS-TRI` `68.68.250.223` 主备双端高可用拉取）与 [`tabliss/search-widget.html`](tabliss/search-widget.html)（`?v=17`，仅保留 Google / 百度 / Bing，紧凑宽度）单源维护；
   - **配套 Bonjourr v22.3.0 单排配置与透标资产**：主力 Edge 新标签页已于 2026-12-23 切换为 Bonjourr（原 2026-11-30 TablissNG 嵌入核实转入历史）；已生成单排 6 项风格 A 透明悬空导入配置 `E:\Document\AI-Workspace\tablissng-widgets\bonjourr-config\bonjourr-22.3.0-oocn-2026-12-23.json`（我的主页 / ChatGPT / Gemini / 哔哩哔哩 / VPS 监控 / 全部应用 → `apps.html`），并由配套图库 [`o-ocn/icons`](https://github.com/o-ocn/icons)（提交 `fa58a26`）新增 `icons/bonjourr/` 4 枚 512×512 透标（`fuyu-home.png`、`chatgpt.png`、`vps.png`、`apps.png`）；用户原始导出备份 `e:\Download\IDM\bonjourr-22.3.0 2026-12-23 15_55_19.json` 完整保留未改动；
   - **云端同步与图库底座**：新设备在标签页直接输入六位验证码配对一次后自动同步，全局连续错 5 次锁定新设备配对并由 Windows 工具解锁（旧私密恢复口令仅作恢复用途）；线上全部 68 款预设站点已 100% 完成 512×512 Apple 连续平滑圆角高清 PNG 自托管于 `o-ocn/icons`（零外链、零 `.ico`、零通用占位图）；
-  - **自动化守护**：全套 `npm test` **126 项**单元测试 100% 通过（覆盖门禁加固与 Passkey、`apps.html` 全量纯逻辑/v4 两级分组与拼音搜分组/v10 边界加固/v11 搜索容错与本机备注多入口及右侧收展/v12 通用小组前缀聚组断言、订阅待续角标接口边界、v4 同步逐小组合并与回收站 `originalSubgroupId` 互换补全、Worker v4 往返/200 条上限拒绝/v1–v4 旧端回收站小组保护与 426 降级防护、设备配对及 Service Worker 缓存）。
+  - **自动化守护**：全套 `npm test` **127 项**单元测试 100% 通过（覆盖门禁加固与 Passkey、`apps.html` 全量纯逻辑/v4 两级分组与拼音搜分组/v10 边界加固/v11 搜索容错与本机备注多入口及右侧收展/v12 通用小组前缀聚组断言、订阅待续角标接口边界、v4 同步逐小组合并与回收站 `originalSubgroupId` 互换补全、Worker v4 往返/200 条上限拒绝/v1–v4 旧端回收站小组保护与 426 降级防护、设备配对及 Service Worker 缓存）。
   - **2026-12-27 `v10` 双轮 Codex 独立复核加固、五项零拥挤体验升级与「管理分组」现代重构（`tablissng-sync` Version `c5ffed91-fd8f-4224-8b61-b144be4496b6`，`fuyu-nav` Version `43339faf-ad0c-429c-ada9-4f2d41f3c799`）**：
     - **协议与后端加固 (`sync-model.js?v=44` + `worker/worker.js`)**：回收站条目新增可选 `originalSubgroupId`（两端统一先 `trim()` 再截断 50 字符，空值不写入）；并发合并对同一次删除（`key + deletedAt + originalGroupId`）自动互换补齐 `originalSubgroupId`；Worker `writeWithOptimisticLock` 对旧版 v3 与未带新字段的旧 v4 回写同样自动保留云端 `originalSubgroupId`，并将 `customSites.length > 200` 改为显式 HTTP `400` 拒绝，彻底杜绝静默截断丢书签；
     - **前端 11 项缺陷修复与防数据丢失加固 (`apps.html`，`20261227-apps-v10`)**：修复增删/导入/删空组误刷新未改动分组排序时间、空云端覆盖本机未上传空分组/回收站及空数组误当首次访问回填预设、满 200 条上限恢复/导入/并发合并丢书签或先污染分组、去重/归类丢空自定义大组或丢回收站原小组/原顺序、批量撤销顺序错乱、拖到大组标题误入首个小组、跨组拖拽取消悬停展开计时器、多选全选跳过折叠卡片、删/拆小组清理折叠缓存与重名合并校验；
@@ -150,7 +153,8 @@
   - **实测与流水线证据**：`npm test` **108/108** 全通过；线上 `https://nav.o-ous.com/` 端到端登录核验确认未登录门禁正常、已登录首页加载新版 `apps.html`（`ICON_PROBE_VERSION = 3`、`DEFAULT_FALLBACK_ICON` 小猫生效、移除 DuckDuckGo 候选）与 `sync-model.js?v=42`、`/api/sync` 回传 11/11 分组均含 `en` 及 94 条书签且 `site-airef-ui-nite07` 图标为 `https://nite07.com/apple-touch-icon.png`，测试会话已退登清理；GitHub Actions `pages build and deployment`（[Run `51801949812`](https://github.com/o-ocn/tablissng-widgets/actions/runs/51801949812)，对应 `af6268e`）跑绿，仓库无草稿或残缺 Releases（0 Tags / 0 Releases）。
 
 ### 实测验证记录
-- **单元测试（`npm test`）**：**117/117 全部通过（0 fail, 0 skipped）**：
+- **v13 验收（2026-12-29）**。发布包在隔离 Edge 使用示例书签验证了 320 至 2560 像素的 17 种宽度、两种主题，无整页横向溢出。搜索与键盘选中、极简、切换主题、三种排序、七档数量、完整排行、分组和小组、折叠、新增、右键与触屏菜单、置顶、多入口、多选、场景及回收站入口均通过相应检查。无登录访问首页与 `/apps.html` 均只显示验证页，健康检查成功，书签及订阅计数接口均返回 401。主力 Edge 已登录实页确认夜色山景、同步状态、订阅角标和五张常用卡片同行，未向生产写入测试数据，未重新登录或实测实体手机。
+- **单元测试（`npm test`）**：**127/127 全部通过（0 fail, 0 skipped）**：
   - `tests/nav-auth.test.mjs`：测试 PBKDF2 密码哈希、未登录全站拦截与严格 CSRF 403、`__Host-` Cookie 与旧 Cookie 平滑兼容、全端下线 `session_epoch`、IPv6 `/64` 限流与 DO 故障闭锁 503、未登录隐藏 `passkeyCount`、随机 `user.id`、`/manifest.webmanifest` 与 `Vary: Cookie`、WebAuthn ES256 全闭环与 `TablissSyncModel` 分组中文名/顺序合并（6 项子测试 pass）；
   - `tests/apps-page.test.mjs`：测试浮屿视觉令牌、云同步键互通、6 大类 68 项去重自托管预设、旧 12 分组一键安全整理、TOP 5 降序/近期衰减/置顶隐藏、子域名高清匹配、隐私图标开关、本地/局域网端口隔离、拖拽重排与空分组清理、批量移动/批量删除、v8 去追踪参数/HTML 书签解析/沉睡书签/原位恢复/并发脏标记保护、分组英文副标题自动匹配与自建站图标映射、父域名图标回溯与 `default-fallback.png` 兜底、**v4 搜分组（中/英/拼音首字母）与小组增删并拆/跨小组拖拽回归断言**（13 项子测试 pass）；
   - `tests/pairing.test.mjs`：验证器时间步、配对门禁、原子重放防护、限次、撤销和服务失败回报（8 项子测试 pass）；
@@ -231,7 +235,7 @@
 > 注：2026-11-30 记录的「主力 Edge TablissNG 三组件对齐」属于历史核验结果；主力 Edge 新标签页已于 2026-12-23 切换为 **Bonjourr v22.3.0**。以下环节留待日常使用顺手核验：
 
 - [x] **主力 Edge 首次访问 `https://nav.o-ous.com/` 用管理密码解锁并绑定通行密钥**：用户已在主力 Edge 完成解锁并成功绑定通行密钥（线上 `NavAuthStore` 保持完好无损）。
-- [ ] **[待核实] 主力 Edge 与手机真机目视验收最新版 `nav.o-ous.com`（94 项 / 11 分组）**：刷新 `https://nav.o-ous.com/` 登录后确认：① 顶栏全部 11 个分组（含置顶「我的网站 / My Sites」9 站、「AI 参考 / AI Reference」与自建分组）英文副标题展示与「管理分组」手改英文体验；② `UI 风格图鉴` 正常显示 `NITE` 图标，以及任意彻底无图标站点回落显示「略——!!」小猫默认图（`default-fallback.png`）；③ 顶栏 `#subBadgePill` 订阅近 7 天待续轻角标、跨子域 `fuyu_theme=system` 昼夜实时同步，以及 `v8` 键盘搜索直达、`Ctrl+V` 贴网址收藏、分组折叠/打开全部、沉睡书签体检、JSON/HTML 备份导入、极简视图与手机端防误触拖拽及添加到主屏幕（PWA）。
+- [ ] **[待核实] 主力 Edge 与手机真机补验其余功能（旧清单数量随个人收藏变化）**：刷新 `https://nav.o-ous.com/` 登录后确认：① 现有分组（含置顶「我的网站 / My Sites」9 站、「AI 参考 / AI Reference」与自建分组）英文副标题展示与「管理分组」手改英文体验；② `UI 风格图鉴` 正常显示 `NITE` 图标，以及任意彻底无图标站点回落显示「略——!!」小猫默认图（`default-fallback.png`）；③ 手机端订阅近 7 天待续轻角标（桌面已确认显示）、跨子域 `fuyu_theme=system` 昼夜实时同步，以及 `v8` 键盘搜索直达、`Ctrl+V` 贴网址收藏、分组折叠/打开全部、沉睡书签体检、JSON/HTML 备份导入、极简视图与手机端防误触拖拽及添加到主屏幕（PWA）。
 - [ ] **[待核实] 主力 Edge Bonjourr 链接更新**：在 Bonjourr 中将「全部应用」链接更新为 `https://nav.o-ous.com/`（或导入已同步的 `bonjourr-22.3.0-oocn-2026-12-23.json`）。
 
 ### 3. 边界约束与潜在风险
@@ -240,6 +244,7 @@
 - **Git 历史铁律**：严禁 `git reset --hard`、严禁强推（force push）。推送前务必先 `git fetch origin main` 并 `git rebase origin/main`（或快进拉取）以保留远端 Worker 的同步提交。
 
 ### 4. 恢复起点与具体回退办法
+- **只撤回 v13 云山版**。Cloudflare 的 `fuyu-nav` 可回退至 v12 `0acfb4a7-35d6-470c-8ba9-bdf6a419c22f`。源码只需在对齐远端后撤销 `ab98671`，测试通过再发布导航。不要回退同步服务、书签密文或认证存储。
 - **仅撤回 2026-12-25 晚间默认小猫兜底与移除 DuckDuckGo（退回 `97f6818`）**：
   - 执行 `git revert af6268e` 并推送 `main`，再运行 `npm run nav:deploy`；不影响云端书签与通行密钥。
 - **撤回 2026-12-25 晚间全部功能改动（分组英文副标题、自建站映射、父域名图标回溯与默认小猫兜底；恢复起点：`6b42b9c` / `fuyu-nav` Version `315aedf4-a605-405b-8745-b9f9d7b5014a` / `tablissng-sync` Version `ea0a0deb`）**：
@@ -279,9 +284,9 @@
    git status
    npm test
    ```
-   先对齐远端 Worker 可能新增的 `data/sync.enc.json` 提交，确认 117 项测试全部通过后再展开改动。
+   先对齐远端 Worker 可能新增的 `data/sync.enc.json` 提交，确认当前全套测试通过（v13 为 127 项）后再展开改动。
 2. **优先完成本阶段 2 项真机待核实闭环**：
-   在主力 Edge 与手机真机刷新 `https://nav.o-ous.com/` 目视验收 11 个分组英文副标题、「我的网站」9 站与「AI 参考」中 `UI 风格图鉴` 的 `NITE` 图标、无图标站点回落小猫默认图、`#subBadgePill` 订阅角标及 `v8` 核心交互/PWA 添加到主屏幕，并确认主力 Edge Bonjourr 中「全部应用」已指向 `https://nav.o-ous.com/`。
+   在主力 Edge 与手机真机刷新 `https://nav.o-ous.com/` 目视验收当前分组英文副标题、「我的网站」9 站与「AI 参考」中 `UI 风格图鉴` 的 `NITE` 图标、无图标站点回落小猫默认图、`#subBadgePill` 订阅角标及 `v8` 核心交互/PWA 添加到主屏幕，并确认主力 Edge Bonjourr 中「全部应用」已指向 `https://nav.o-ous.com/`。
 3. **日常维护与新图标收录规范**：
    若后续在 `apps.html` / `shortcuts.html` 新增预设快捷方式，优先通过 iTunes Search API 查询官方 512×512 原画（无官方 App 时矢量绘制 512×512 Apple 连续平滑圆角透明 PNG），入库至 [`o-ocn/icons`](https://github.com/o-ocn/icons)，再同步更新前端预设字典与单测（修改 `shortcuts.html` 时同步递增 `tabliss/shortcuts-widget.html` 版本号）；改动 `nav.o-ous.com` 前后端后务必执行 `npm test` 与 `npm run nav:deploy`。
 
