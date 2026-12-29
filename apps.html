@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="fuyu-ui" content="20261228-apps-v12">
+<meta name="fuyu-ui" content="20261229-apps-v13">
 <meta name="theme-color" content="#f8ecd9">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -411,11 +411,11 @@ body.is-modal-open {
 }
 
 .sky .bound {
-  min-height: clamp(148px, 12.2vw, 204px);
-  padding-block: clamp(22px, 2.1vw, 32px);
+  min-height: clamp(108px, 8vw, 126px);
+  padding-block: 15px;
   position: relative;
   display: flex;
-  align-items: flex-end;
+  align-items: center;
   justify-content: space-between;
   flex-wrap: wrap;
   gap: 18px 24px;
@@ -431,49 +431,57 @@ body.is-modal-open {
   padding-bottom: 4px;
 }
 
+/* 云山只占右侧，日月在雾后。图片不可用时仍保留标题和操作提示。 */
 .sky-bg {
+  --disk: clamp(22px, 1.9vw, 30px);
   position: absolute;
-  inset: 0;
+  inset: 0 max(2vw, calc((100vw - 1740px) / 2)) 0 auto;
+  width: min(57vw, 900px);
   pointer-events: none;
   z-index: -1;
-  background: url("https://icons.o-ous.com/fuyu/20261218/peaks-1920.webp") 72% 44% / cover no-repeat;
-  opacity: 0.52;
-  mask-image:
-    linear-gradient(transparent 0%, #000 22%, #000 70%, transparent 100%),
-    linear-gradient(90deg, transparent 8%, rgba(0, 0, 0, 0.24) 36%, #000 72%, rgba(0, 0, 0, 0.85) 100%);
+}
+
+.sky-bg::before {
+  content: "";
+  position: absolute;
+  left: 49%;
+  top: 34%;
+  width: var(--disk);
+  height: var(--disk);
+  border-radius: 50%;
+  background: linear-gradient(#dfae60, #f1cf8e 72%, #f7e1b6);
+  box-shadow: 0 0 25px #eab46455, 0 0 60px 28px #f7cf8c40;
+}
+
+.sky-bg::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: url("https://icons.o-ous.com/fuyu/20261218/summit-1160.webp") center 42% / 100% auto no-repeat;
+  opacity: .87;
+  mask-image: linear-gradient(transparent, #000 20%, #000 73%, transparent),
+              linear-gradient(90deg, transparent, #0007 18%, #000 36%, #000 80%, transparent);
   mask-composite: intersect;
-  -webkit-mask-image:
-    linear-gradient(90deg, transparent 10%, rgba(0, 0, 0, 0.25) 38%, rgba(0, 0, 0, 0.92) 76%, transparent 100%);
 }
 
 :root[data-theme="dark"] .sky-bg {
-  opacity: 0.42;
-  filter: grayscale(0.35) sepia(0.22) hue-rotate(102deg) brightness(0.74);
+  background: radial-gradient(ellipse 49% 80% at 53% 78%, #adcab41f, #83978912 45%, transparent);
 }
 
-.sky-orbit {
-  position: absolute;
-  right: 4%;
-  top: 12%;
-  width: min(46%, 560px);
-  height: 76%;
-  border-radius: 50%;
-  border: 1px solid color-mix(in srgb, var(--gilt) 48%, transparent);
-  transform: rotate(-9deg);
-  pointer-events: none;
-  z-index: -1;
+:root[data-theme="dark"] .sky-bg::before {
+  background: linear-gradient(#fce9ba, #efd79d);
+  box-shadow: 0 0 17px #f5cf8066, 0 0 60px 28px #f5cf801a;
 }
 
-.sky-orbit::before {
-  content: "";
-  position: absolute;
-  top: 22%;
-  right: -6px;
-  width: 12px;
-  height: 12px;
-  border-radius: 50%;
-  background: radial-gradient(circle at 35% 30%, #f5e0b0 4%, #c5a05f 48%, #8d7141 90%);
-  box-shadow: 0 0 12px rgba(239, 202, 112, 0.45);
+:root[data-theme="dark"] .sky-bg::after {
+  opacity: .45;
+  filter: grayscale(.55) sepia(.18) hue-rotate(112deg) brightness(.84);
+}
+
+@media (max-width: 760px) {
+  .sky-bg { --disk: 14px; width: 65vw; right: -4vw; }
+  .sky-bg::before { top: 29%; left: 44%; }
+  .sky-bg::after { background-size: auto max(117px, 26vw); background-position: 55% 42%; }
 }
 
 .mast {
@@ -481,47 +489,18 @@ body.is-modal-open {
   z-index: 1;
 }
 
-.overline {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  gap: 1.35em;
-  font: 500 clamp(11px, 0.82vw, 13px)/1.4 Georgia, serif;
-  letter-spacing: 0.26em;
-  text-transform: uppercase;
-  color: var(--gold);
-}
-
-.overline::before {
-  content: "";
-  display: block;
-  width: 3.1em;
-  height: 1px;
-  background: var(--gilt);
-}
-
-.overline::after {
-  content: "";
-  width: 5px;
-  height: 5px;
-  background: var(--gilt);
-  position: absolute;
-  left: 2.95em;
-  transform: rotate(45deg);
-}
-
-h1 {
-  margin: 0.18em 0 0;
-  font: 600 clamp(34px, 3.1vw, 52px)/1.25 var(--serif);
-  letter-spacing: 0.14em;
+.sky h1 {
+  margin: 0;
+  font: 600 clamp(30px, 2.5vw, 38px)/1.25 var(--serif);
+  letter-spacing: .11em;
   color: var(--ink);
 }
 
 .mast-sub {
-  margin: 8px 0 0;
-  font: 400 14px/1.6 var(--ui);
+  margin: 7px 0 0;
+  font: 400 13px/1.6 var(--ui);
   color: var(--soft);
-  letter-spacing: 0.03em;
+  letter-spacing: .035em;
 }
 
 /* ==================== 搜索与分类工具栏 ==================== */
@@ -573,9 +552,9 @@ main { flex: 1; }
 .lookup {
   flex: 0 1 268px;
   min-width: 210px;
-  min-height: 42px;
+  min-height: 44px;
   padding: 0 13px;
-  border: 1px solid var(--line);
+  border: 1px solid color-mix(in srgb, var(--gilt) 63%, transparent);
   border-radius: 7px;
   background: var(--clear);
   display: flex;
@@ -587,7 +566,7 @@ main { flex: 1; }
 
 .lookup:focus-within {
   border-color: var(--gold);
-  box-shadow: 0 0 0 2px color-mix(in srgb, var(--gilt) 26%, transparent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--gilt) 32%, transparent);
 }
 
 .lookup input {
@@ -842,6 +821,7 @@ main { flex: 1; }
 /* ==================== 顶部「最常去」轻条 ==================== */
 .frequent-section {
   margin-top: 22px;
+  container: frequent / inline-size;
   padding: 15px 18px 18px;
   border-radius: 12px;
   border: 1px solid color-mix(in srgb, var(--gilt) 48%, transparent);
@@ -1108,8 +1088,9 @@ main { flex: 1; }
   flex-shrink: 0;
 }
 
+.shelf-open-all-btn,
 .shelf-add-btn {
-  min-height: 28px;
+  min-height: 32px;
   padding: 0 9px;
   border-radius: 6px;
   border: 1px solid transparent;
@@ -1119,7 +1100,14 @@ main { flex: 1; }
   transition: all 0.16s ease;
 }
 
-.shelf-add-btn:hover {
+@media (hover: hover) and (pointer: fine) {
+  :is(.shelf-meta, .subshelf-meta) :is(.shelf-open-all-btn, .shelf-add-btn) {
+    font-size: 12px;
+    padding-inline: 6px;
+    color: color-mix(in srgb, var(--soft) 92%, var(--paper));
+  }
+}
+:is(.shelf-meta, .subshelf-meta) :is(.shelf-open-all-btn, .shelf-add-btn):is(:hover, :focus-visible) {
   border-color: var(--line);
   background: var(--clear);
   color: var(--gold);
@@ -1294,7 +1282,7 @@ main { flex: 1; }
   align-items: center;
   min-height: 66px;
   border-radius: 10px;
-  border: 1px solid var(--line);
+  border: 1px solid color-mix(in srgb, var(--line) 64%, transparent);
   background: var(--clear);
   box-shadow: var(--card-shadow);
   transition: border-color 0.18s ease, box-shadow 0.2s ease, transform 0.18s ease, background 0.18s ease;
@@ -2505,7 +2493,8 @@ footer a:hover { color: var(--gold); }
 }
 
 .side-tree-row.is-active {
-  background: color-mix(in srgb, var(--gilt) 14%, transparent);
+  background: color-mix(in srgb, var(--gilt) 20%, transparent);
+  box-shadow: inset 3px 0 var(--gold);
 }
 
 .side-tree-row.tab-drop-ready {
@@ -2561,7 +2550,7 @@ footer a:hover { color: var(--gold); }
   flex: 1;
   min-width: 0;
   min-height: 32px;
-  padding: 4px 8px 4px 2px;
+  padding: 4px 8px 4px 10px;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -2573,7 +2562,7 @@ footer a:hover { color: var(--gold); }
 }
 
 .side-tree-row.is-active .side-tree-btn {
-  color: var(--gold);
+  color: var(--ink);
   font-weight: 600;
 }
 
@@ -2587,7 +2576,8 @@ footer a:hover { color: var(--gold); }
 .side-tree-count {
   flex: none;
   font: 400 11.5px/1 var(--ui);
-  color: var(--soft);
+  color: color-mix(in srgb, var(--soft) 92%, var(--paper));
+  letter-spacing: 0;
   font-variant-numeric: tabular-nums;
 }
 
@@ -2621,7 +2611,8 @@ footer a:hover { color: var(--gold); }
 }
 
 .side-tree-subbtn.is-active {
-  background: color-mix(in srgb, var(--gilt) 16%, transparent);
+  background: color-mix(in srgb, var(--gilt) 20%, transparent);
+  box-shadow: inset 3px 0 var(--gold);
   color: var(--gold);
   font-weight: 600;
 }
@@ -3301,8 +3292,6 @@ body.is-dragging-active .shelf.is-drop-target > .site-grid.is-empty-direct-grid 
 
 @media (max-width: 600px) {
   .bound { width: min(94%, 1440px); }
-  .sky .bound { min-height: 0; padding-block: 14px 12px; gap: 12px; }
-  .mast-sub { display: none; }
   .hero-ops { width: 100%; gap: 6px; }
   .hero-ops .btn { min-height: 36px; padding: 0 11px; font-size: 13px; }
   .site-grid { grid-template-columns: 1fr; }
@@ -3315,10 +3304,14 @@ body.is-dragging-active .shelf.is-drop-target > .site-grid.is-empty-direct-grid 
     -webkit-overflow-scrolling: touch;
   }
   .frequent-grid .site-card {
-    flex: 0 0 76%;
-    min-width: 215px;
+    flex: 0 0 calc(50% - 5px);
+    min-width: 0;
     scroll-snap-align: start;
   }
+  .frequent-grid .site-card-link { padding-inline: 9px; gap: 8px; }
+  .frequent-grid .site-name { font-size: 14.5px; }
+  .frequent-grid .site-domain { font-size: 11px; }
+  .frequent-grid:has(> :only-child) .site-card { flex-basis: 100%; }
   .card-actions { opacity: 1; pointer-events: auto; }
   .card-actions [data-edit-btn] { display: none; }
   .lookup { max-width: none; }
@@ -3347,8 +3340,6 @@ body.is-dragging-active .shelf.is-drop-target > .site-grid.is-empty-direct-grid 
   *, *::before, *::after { transition: none !important; scroll-behavior: auto !important; }
 }
 .bound {width:min(93%,1680px)}
-.sky .bound {min-height:128px;padding-block:18px;align-items:center}
-.sky h1 {font-size:clamp(30px,3vw,42px)}
 .toolbar .lookup {flex:1 1 420px;max-width:670px}
 .site-card .click-chip,.site-card .rank-badge,.shelf-chevron,.subshelf-chevron {display:none}
 .side-tree-row>.side-tree-chev,.side-tree-row>.side-tree-spacer {order:2}
@@ -3395,8 +3386,9 @@ body.is-dragging-active .shelf.is-drop-target > .site-grid.is-empty-direct-grid 
 .nav-pop .btn:hover {background:var(--thin)}
 .hero-ops {gap:8px}
 @media(max-width:760px){
-  .sky .bound {min-height:auto;gap:8px;padding-block:12px}
-  .mast-sub,.overline,.shelf-en,.subshelf-en {display:none}
+  .sky .bound {min-height:72px;gap:8px;padding-block:10px}
+  .sky h1 {font-size:clamp(22px,6vw,28px)}
+  .mast-sub,.shelf-en,.subshelf-en {display:none}
   .toolbar .lookup {flex-basis:100%;max-width:100%}
   .shelf-meta,.subshelf-meta {gap:2px}
   .shelf-title,.subshelf-title {max-width:100%;overflow-wrap:anywhere}
@@ -3439,7 +3431,18 @@ body.is-dragging-active .shelf.is-drop-target > .site-grid.is-empty-direct-grid 
 mark {color:var(--ink);background:color-mix(in srgb,var(--gilt) 36%,transparent);border-radius:3px}
 .search-group-chip.is-kbd-active::after {content:" ↵";font-weight:bold}
 .batch-bar {flex-wrap:wrap;max-width:95vw}
-@media(min-width:601px){.frequent-grid {grid-template-columns:repeat(auto-fit,minmax(min(204px,100%),1fr))}}
+@media (min-width: 601px) {
+  .frequent-grid { grid-template-columns: repeat(auto-fit, minmax(min(204px, 100%), 1fr)); }
+  /* 以扣除目录与内边距后的可用宽度为准，五张卡片排成一行或 3 + 2。 */
+  .frequent-grid:has(> :nth-child(5):last-child) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  @container frequent (min-width: 890px) {
+    .frequent-grid:has(> :nth-child(5):last-child) { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  }
+}
+@media (min-width: 761px) {
+  .frequent-head .btn:not(:hover, :focus-visible) { background: transparent; border-color: transparent; color: var(--soft); }
+  .freq-mode-pill button[aria-pressed="true"] { color: var(--ink); }
+}
 @media(max-width:600px){.frequent-head>div:last-child {width:100%;gap:6px!important}.freq-mode-pill{margin-right:auto}.frequent-title small {display:none}.tool-line span{min-width:80px}.toolbar .tool-ops {flex-wrap:wrap}.batch-bar{max-height:42vh;overflow:auto}}
 @media(max-width:1120px){
   .header-actions a:not(.sub-badge-pill),.header-divider {display:none}
@@ -3459,6 +3462,31 @@ mark {color:var(--ink);background:color-mix(in srgb,var(--gilt) 36%,transparent)
   #siteForm .modal-foot {position:sticky;bottom:0;background:var(--paper);padding-block:10px;z-index:1}
   .modal-backdrop {padding:10px}
   .modal-card {padding:16px}
+}
+/* 多入口卡片把按钮放在内容下方，不遮住名称或缩短主链接。 */
+.frequent-grid .site-card:has(.other-entries) { flex-direction: column; justify-content: center; }
+.frequent-grid .site-card:has(.other-entries) .site-card-link { width: 100%; padding-right: 9px; }
+.frequent-grid .other-entries { position: static; align-self: stretch; justify-content: center; margin: 0 7px 6px; }
+@media (max-width: 460px) {
+  /* 置顶标记放在图标下面，名称独占一行。 */
+  .frequent-grid .site-card-link:has(.pin-badge) { position: relative; }
+  .frequent-grid .site-card-link:has(.pin-badge) .site-icon-wrap {
+    width: 30px; height: 30px; margin-bottom: 15px;
+  }
+  .frequent-grid .pin-badge {
+    position: absolute; left: 9px; top: calc(50% + 10px);
+    width: 30px; padding: 2px 0; text-align: center;
+  }
+}
+@media (max-width: 380px) {
+  .frequent-section { padding-inline: 11px; }
+  .frequent-head .btn { padding-inline: 4px !important; }
+  .freq-mode-pill button { padding-inline: 3px; }
+}
+@media (max-width: 359px) {
+  .frequent-grid .pin-badge { left: 6px; }
+  .frequent-grid .site-icon-wrap { width: 28px; height: 28px; }
+  .frequent-grid .site-card-link { padding-inline: 6px; gap: 5px; }
 }
 @media(max-width:360px){header .bound {flex-wrap:wrap}.header-actions {margin:0}}
 </style>
@@ -3505,10 +3533,8 @@ mark {color:var(--ink);background:color-mix(in srgb,var(--gilt) 36%,transparent)
 <main id="main">
   <section class="sky">
     <div class="sky-bg" aria-hidden="true"></div>
-    <div class="sky-orbit" aria-hidden="true"></div>
     <div class="bound">
       <div class="mast">
-        <div class="overline" lang="en">Personal Navigation</div>
         <h1>浮屿导航</h1>
         <p class="mast-sub">按 / 搜索 · 粘贴网址收藏 · 右键快速归类</p>
       </div>

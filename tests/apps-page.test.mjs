@@ -292,13 +292,25 @@ test("v7 batch move, batch delete, quick menu, and scroll/perf invariants hold",
   assert.deepEqual(Array.from(del.groupOrder.local.items), ["s2"]);
 
   // v11 markup & perf contract checks
-  assert.ok(appsHtml.includes('content="20261228-apps-v12"'), "apps.html should declare v12 UI meta tag");
+  assert.ok(appsHtml.includes('content="20261229-apps-v13"'), "apps.html should declare v13 UI meta tag");
   assert.ok(appsHtml.includes('id="cardQuickMenu"'), "apps.html should include floating quick menu");
   assert.ok(appsHtml.includes('id="batchActionBar"'), "apps.html should include batch action bar");
   assert.ok(appsHtml.includes('id="batchSelectBtnLabel"'), "batchSelectBtn should update dedicated span instead of wiping SVG icon");
   assert.ok(appsHtml.includes("tabliss-shortcuts-failed-icons-v1"), "apps.html should include icon failure cache key");
   assert.ok(!appsHtml.includes("backdrop-filter"), "apps.html should avoid sticky backdrop-filter GPU blur");
   assert.ok(appsHtml.includes("translate3d("), "drag ghost should use GPU translate3d positioning");
+});
+
+test("v13 cloud header keeps search, group controls, focus mode and the frequent strip", () => {
+  assert.match(appsHtml, /summit-1160\.webp/);
+  assert.doesNotMatch(appsHtml, /sky-orbit/);
+  assert.match(appsHtml, /body\.is-focus-mode \.sky\s*\{\s*display: none/);
+  for (const id of ["searchInput", "focusModeBtn", "frequentGrid", "editLayout", "sideTree", "manageMenu"]) {
+    assert.equal(appsHtml.split('id="' + id + '"').length, 2, id);
+  }
+  for (const action of ["open-all", "add-group", "add-sub-group", "add-sub"]) {
+    assert.ok(appsHtml.includes("data-" + action + "="), action);
+  }
 });
 
 test("v8 pure helpers: tracking param cleanup, HTML bookmark import, dormancy, recent decay, restore index, dirty guard & privacy icons", () => {
