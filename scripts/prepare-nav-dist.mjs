@@ -1,4 +1,4 @@
-import { cpSync, copyFileSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { copyFileSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -11,8 +11,6 @@ mkdirSync(outDir, { recursive: true });
 copyFileSync(path.join(rootDir, "apps.html"), path.join(outDir, "index.html"));
 copyFileSync(path.join(rootDir, "apps.html"), path.join(outDir, "apps.html"));
 copyFileSync(path.join(rootDir, "sync-model.js"), path.join(outDir, "sync-model.js"));
-
-cpSync(path.join(rootDir, "folio-r1"), path.join(outDir, "folio-r1"), { recursive: true });
 
 const manifest = JSON.stringify({
   name: "浮屿 · 书签导航",
