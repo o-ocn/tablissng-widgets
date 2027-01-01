@@ -405,7 +405,7 @@ test("shortcuts.html 支持独立网页深色卡片模式，且不破坏 iframe 
   const widgetHtml = fs.readFileSync("tabliss/shortcuts-widget.html", "utf8");
   assert.ok(shortcutsHtml.includes('classList.add("is-standalone")'), "包含顶层窗口独立模式检测");
   assert.ok(shortcutsHtml.includes(":root.is-standalone"), "包含独立打开深色背景与居中容器样式");
-  assert.ok(widgetHtml.includes("shortcuts.html?v=40"), "嵌入版本号已同步递增至 v40");
+  assert.ok(widgetHtml.includes("shortcuts.html?v=41"), "嵌入版本号已同步递增至 v41");
 });
 
 

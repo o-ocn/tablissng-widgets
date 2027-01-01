@@ -292,7 +292,7 @@ test("v7 batch move, batch delete, quick menu, and scroll/perf invariants hold",
   assert.deepEqual(Array.from(del.groupOrder.local.items), ["s2"]);
 
   // v11 markup & perf contract checks
-  assert.ok(appsHtml.includes('content="20261229-apps-v13"'), "apps.html should declare v13 UI meta tag");
+  assert.ok(appsHtml.includes('content="20270102-apps-v14"'), "apps.html should declare v14 UI meta tag");
   assert.ok(appsHtml.includes('id="cardQuickMenu"'), "apps.html should include floating quick menu");
   assert.ok(appsHtml.includes('id="batchActionBar"'), "apps.html should include batch action bar");
   assert.ok(appsHtml.includes('id="batchSelectBtnLabel"'), "batchSelectBtn should update dedicated span instead of wiping SVG icon");
@@ -406,7 +406,7 @@ test("v8 pure helpers: tracking param cleanup, HTML bookmark import, dormancy, r
 });
 
 test("group English subtitles auto-match custom groups, respect overrides, and map o-ous subdomain icons", () => {
-  const { guessGroupEn, resolveGroupEn, matchSelfHostedIcon } = bootPureFuyuHelpers();
+  const { guessGroupEn, resolveGroupEn, matchSelfHostedIcon, buildIconCandidates } = bootPureFuyuHelpers();
 
   // Exact & keyword Chinese label auto-matching
   assert.equal(guessGroupEn("主页"), "Home");
@@ -424,14 +424,40 @@ test("group English subtitles auto-match custom groups, respect overrides, and m
   assert.equal(resolveGroupEn({ id: "ai", label: "AI 智能" }), "Intelligence");
   assert.equal(resolveGroupEn({ id: "grp_new", label: "随便建的组" }), "Collection");
 
-  // Self-hosted o-ous.com subdomain icons resolve specifically instead of falling back to root o-ous.com
-  assert.equal(matchSelfHostedIcon({ key: "s-sub", url: "https://sub.o-ous.com/" }), "https://sub.o-ous.com/icon.svg");
-  assert.equal(matchSelfHostedIcon({ key: "s-cook", url: "https://cook.o-ous.com/" }), "https://cook.o-ous.com/icon.svg");
-  assert.equal(matchSelfHostedIcon({ key: "s-music", url: "https://music.o-ous.com:45333/" }), "https://icons.o-ous.com/icons/apple-music.png");
-  assert.equal(matchSelfHostedIcon({ key: "s-vps", url: "https://vps.monitor.o-ous.com/" }), "https://icons.o-ous.com/icons/bonjourr/vps.png");
-  assert.equal(matchSelfHostedIcon({ key: "s-ai", url: "https://ai.monitor.o-ous.com/" }), "https://icons.o-ous.com/icons/gemini.png");
-  assert.equal(matchSelfHostedIcon({ key: "s-mon", url: "https://monitor.o-ous.com/" }), "https://icons.o-ous.com/fuyu/20261218/observe-384.webp");
-  assert.equal(matchSelfHostedIcon({ key: "s-rules", url: "https://rules.o-ous.com/" }), "https://icons.o-ous.com/fuyu/20261218/connect-384.webp");
+  // A saved site can still contain the old automatic icon.
+  const sites = {
+    "ai.monitor.o-ous.com": "ai",
+    "vps.monitor.o-ous.com": "vps",
+    "o-ous.com": "home",
+    "cook.o-ous.com": "cook",
+    "music.o-ous.com:45333": "music",
+    "sub.o-ous.com": "sub",
+    "monitor.o-ous.com": "monitor",
+    "rules.o-ous.com": "rules",
+    "icons.o-ous.com": "icons"
+};
+  const legacy = {
+    "home": "https://o-ous.com/apple-touch-icon.png",
+    "icons": "https://icons.o-ous.com/icons/icons.svg",
+    "cook": "https://cook.o-ous.com/icon.svg",
+    "music": "https://icons.o-ous.com/icons/apple-music.png",
+    "sub": "https://sub.o-ous.com/icon.svg",
+    "monitor": "https://icons.o-ous.com/fuyu/20261218/observe-384.webp",
+    "vps": "https://icons.o-ous.com/icons/bonjourr/vps.png",
+    "ai": "https://icons.o-ous.com/icons/gemini.png",
+    "rules": "https://icons.o-ous.com/fuyu/20261218/connect-384.webp"
+};
+  for (const [host, id] of Object.entries(sites)) {
+    const site = { key: "s-" + id, url: "https://" + host + "/", icon: legacy[id] + "?v=20261030" };
+    const expected = "https://icons.o-ous.com/icons/feibai-v1/" + id + ".png";
+    assert.equal(matchSelfHostedIcon(site), expected);
+    assert.equal(buildIconCandidates(site)[0], expected);
+    assert.equal(buildIconCandidates(site, {[site.key]:site.icon})[0], expected);
+    assert.equal(buildIconCandidates({...site, icon:"https://example.org/manual.png"})[0], "https://example.org/manual.png");
+    assert.equal(buildIconCandidates({...site, customIcon:"https://example.org/custom.png"})[0], "https://example.org/custom.png");
+  }
+  assert.ok(!matchSelfHostedIcon({url:"https://example.o-ous.com/"}).includes("feibai-v1"));
+  assert.ok(!matchSelfHostedIcon({url:"https://gemini.google.com/"}).includes("feibai-v1"));
 });
 
 test("subdomain icon probing falls back to parent domain before DuckDuckGo and skips public/hosting suffixes", () => {

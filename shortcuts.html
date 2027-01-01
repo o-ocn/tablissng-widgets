@@ -2250,6 +2250,46 @@ catch {
 }
 
 
+const OLD_FUYU_ICONS = {
+  "o-ous.com": "https://o-ous.com/apple-touch-icon.png",
+  "icons.o-ous.com": "https://icons.o-ous.com/icons/icons.svg",
+  "cook.o-ous.com": "https://cook.o-ous.com/icon.svg",
+  "music.o-ous.com": "https://icons.o-ous.com/icons/apple-music.png",
+  "sub.o-ous.com": "https://sub.o-ous.com/icon.svg",
+  "monitor.o-ous.com": "https://icons.o-ous.com/fuyu/20261218/observe-384.webp",
+  "vps.monitor.o-ous.com": "https://icons.o-ous.com/icons/bonjourr/vps.png",
+  "ai.monitor.o-ous.com": "https://icons.o-ous.com/icons/gemini.png",
+  "rules.o-ous.com": "https://icons.o-ous.com/fuyu/20261218/connect-384.webp"
+};
+function retainedIcon(site, value) {
+  if (!value) return "";
+  try {
+    const host = new URL(site.url).hostname.replace(/^www\./i, "").toLowerCase();
+    if (!Object.hasOwn(OLD_FUYU_ICONS, host)) return value;
+    const ref = String(value).replace(/^https:\/\/o-ocn\.github\.io\/icons\/icons\//i, "https://icons.o-ous.com/icons/").split(/[?#]/)[0];
+    if (ref === OLD_FUYU_ICONS[host] || ref === OLD_FUYU_ICONS["o-ous.com"]) return "";
+  } catch {}
+  return value;
+}
+
+function feibaiShortcut(site) {
+  const brandHosts = {
+    "ai.monitor.o-ous.com": "ai",
+    "vps.monitor.o-ous.com": "vps",
+    "o-ous.com": "home",
+    "cook.o-ous.com": "cook",
+    "music.o-ous.com": "music",
+    "sub.o-ous.com": "sub",
+    "monitor.o-ous.com": "monitor",
+    "rules.o-ous.com": "rules",
+    "icons.o-ous.com": "icons"
+};
+  try {
+    const host = new URL(site.url).hostname.replace(/^www\./i, "").toLowerCase();
+    return Object.hasOwn(brandHosts,host) ? "https://icons.o-ous.com/icons/feibai-v1/" + brandHosts[host] + ".png" : "";
+  } catch { return ""; }
+}
+
 function iconCacheSignature(
   key,
   site
@@ -2267,7 +2307,8 @@ function iconCacheSignature(
       || "",
 
     site.url
-      || ""
+      || "",
+    ...[feibaiShortcut(site)].filter(Boolean)
 
   ]);
 
@@ -2733,16 +2774,15 @@ function resolveIcon(
       const candidates =
         [...new Set([
 
-        iconOverrides[key]
-          || "",
+        retainedIcon(site, iconOverrides[key]),
 
-        normaliseIcon(
-          site.customIcon
-        ),
+        normaliseIcon(retainedIcon(site, site.customIcon)),
 
         site.icon && !site.icon.toLowerCase().endsWith(".ico")
-          ? normaliseIcon(site.icon)
+          ? normaliseIcon(retainedIcon(site, site.icon))
           : "",
+
+        feibaiShortcut(site),
 
         ((site.label && site.label.toLowerCase().includes("gemini"))
           || (site.url && site.url.toLowerCase().includes("gemini")))

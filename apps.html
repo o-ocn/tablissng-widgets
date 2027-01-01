@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="fuyu-ui" content="20261229-apps-v13">
+<meta name="fuyu-ui" content="20270102-apps-v14">
 <meta name="theme-color" content="#f8ecd9">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -12,7 +12,7 @@
 <link rel="preconnect" href="https://icons.o-ous.com" crossorigin>
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="apple-touch-icon" href="https://icons.o-ous.com/icons/bonjourr/fuyu-home.png">
-<link rel="icon" href="https://icons.o-ous.com/fuyu/20261218/favicon-32x32.png">
+<link rel="icon" href="https://icons.o-ous.com/icons/bonjourr/fuyu-home.png">
 <script>
 (() => {
   const qsTheme = new URLSearchParams(location.search).get("theme");
@@ -1395,6 +1395,9 @@ body.is-dragging-active .site-card {
   background: var(--lift);
   border: 1px solid color-mix(in srgb, var(--line) 65%, transparent);
 }
+
+.site-icon-wrap.feibai { background: #173433; border: 0; }
+[data-theme="dark"] .site-icon-wrap.feibai { background: transparent; }
 
 .site-icon-wrap img {
   width: 100%;
@@ -3657,7 +3660,7 @@ mark {color:var(--ink);background:color-mix(in srgb,var(--gilt) 36%,transparent)
 <footer class="bound">
   <a href="https://o-ous.com/" target="_blank" rel="noopener noreferrer">← 返回浮屿首页</a>
   <div class="footer-links">
-    <a href="https://o-ocn.github.io/tablissng-widgets/shortcuts.html?v=40" title="切换回旧版小窗界面">旧版视图</a>
+    <a href="https://o-ocn.github.io/tablissng-widgets/shortcuts.html?v=41" title="切换回旧版小窗界面">旧版视图</a>
     <a href="https://o-ous.com/console" target="_blank" rel="noopener noreferrer">全景控制台 →</a>
   </div>
 </footer>
@@ -4219,15 +4222,15 @@ mark {color:var(--ink);background:color-mix(in srgb,var(--gilt) 36%,transparent)
     "vmiss.com": ICON_BASE + "vmiss.png",
     "vps.taipei": ICON_BASE + "taipei101.png",
     "nsloon.com": ICON_BASE + "loon.png",
-    "o-ous.com": "https://o-ous.com/apple-touch-icon.png?v=20261030",
-    "icons.o-ous.com": ICON_BASE + "icons.svg",
-    "cook.o-ous.com": "https://cook.o-ous.com/icon.svg",
-    "music.o-ous.com": ICON_BASE + "apple-music.png",
-    "sub.o-ous.com": "https://sub.o-ous.com/icon.svg",
-    "monitor.o-ous.com": "https://icons.o-ous.com/fuyu/20261218/observe-384.webp",
-    "vps.monitor.o-ous.com": ICON_BASE + "bonjourr/vps.png",
-    "ai.monitor.o-ous.com": ICON_BASE + "gemini.png",
-    "rules.o-ous.com": "https://icons.o-ous.com/fuyu/20261218/connect-384.webp",
+    "ai.monitor.o-ous.com": ICON_BASE + "feibai-v1/ai.png",
+    "vps.monitor.o-ous.com": ICON_BASE + "feibai-v1/vps.png",
+    "o-ous.com": ICON_BASE + "feibai-v1/home.png",
+    "cook.o-ous.com": ICON_BASE + "feibai-v1/cook.png",
+    "music.o-ous.com": ICON_BASE + "feibai-v1/music.png",
+    "sub.o-ous.com": ICON_BASE + "feibai-v1/sub.png",
+    "monitor.o-ous.com": ICON_BASE + "feibai-v1/monitor.png",
+    "rules.o-ous.com": ICON_BASE + "feibai-v1/rules.png",
+    "icons.o-ous.com": ICON_BASE + "feibai-v1/icons.png",
     "loon.rules.o-ous.com": ICON_BASE + "loon.png",
     "clash.rules.o-ous.com": ICON_BASE + "clash.png",
     "alipan.com": ICON_BASE + "aliyun.png",
@@ -4298,7 +4301,40 @@ mark {color:var(--ink);background:color-mix(in srgb,var(--gilt) 36%,transparent)
     return "";
   }
 
+  const OLD_FUYU_ICONS = {
+    "o-ous.com": "https://o-ous.com/apple-touch-icon.png",
+    "icons.o-ous.com": "https://icons.o-ous.com/icons/icons.svg",
+    "cook.o-ous.com": "https://cook.o-ous.com/icon.svg",
+    "music.o-ous.com": "https://icons.o-ous.com/icons/apple-music.png",
+    "sub.o-ous.com": "https://sub.o-ous.com/icon.svg",
+    "monitor.o-ous.com": "https://icons.o-ous.com/fuyu/20261218/observe-384.webp",
+    "vps.monitor.o-ous.com": "https://icons.o-ous.com/icons/bonjourr/vps.png",
+    "ai.monitor.o-ous.com": "https://icons.o-ous.com/icons/gemini.png",
+    "rules.o-ous.com": "https://icons.o-ous.com/fuyu/20261218/connect-384.webp"
+  };
+  function retainedIcon(site, value) {
+    if (!value) return "";
+    try {
+      const host = new URL(site.url).hostname.replace(/^www\./i, "").toLowerCase();
+      if (!Object.hasOwn(OLD_FUYU_ICONS, host)) return value;
+      const ref = String(value).replace(/^https:\/\/o-ocn\.github\.io\/icons\/icons\//i, "https://icons.o-ous.com/icons/").split(/[?#]/)[0];
+      if (ref === OLD_FUYU_ICONS[host] || ref === OLD_FUYU_ICONS["o-ous.com"]) return "";
+    } catch {}
+    return value;
+  }
+
+  // Migrate only these exact first-party hosts. Explicit user overrides still win.
+  function feibaiIcon(site) {
+    try {
+      const host = new URL(site.url).hostname.replace(/^www\./i, "").toLowerCase();
+      const src = SELF_HOSTED_HOST_MAP[host];
+      return typeof src === "string" && src.startsWith(ICON_BASE + "feibai-v1/") ? src : "";
+    } catch { return ""; }
+  }
+
   function matchSelfHostedIcon(site) {
+    const exactIcon = feibaiIcon(site);
+    if (exactIcon) return exactIcon;
     if (!site) return "";
     const baseKey = String(site.key || "").replace(/^preset-[^-]+-/, "");
     if (PRESET_BY_KEY[baseKey]?.icon) return PRESET_BY_KEY[baseKey].icon;
@@ -4310,7 +4346,7 @@ mark {color:var(--ink);background:color-mix(in srgb,var(--gilt) 36%,transparent)
       const parts = host.split(".");
       for (let i = 1; i < parts.length - 1; i++) {
         const suffix = parts.slice(i).join(".");
-        if (SELF_HOSTED_HOST_MAP[suffix]) return SELF_HOSTED_HOST_MAP[suffix];
+        if (SELF_HOSTED_HOST_MAP[suffix]) return OLD_FUYU_ICONS[suffix] || SELF_HOSTED_HOST_MAP[suffix];
       }
     } catch {}
 
@@ -4370,10 +4406,10 @@ mark {color:var(--ink);background:color-mix(in srgb,var(--gilt) 36%,transparent)
       if (u && !list.includes(u)) list.push(u);
     };
 
-    push(normaliseIconUrl(overrides[site.key]));
-    push(normaliseIconUrl(site.customIcon));
+    push(normaliseIconUrl(retainedIcon(site, overrides[site.key])));
+    push(normaliseIconUrl(retainedIcon(site, site.customIcon)));
 
-    const explicitIcon = normaliseIconUrl(site.icon);
+    const explicitIcon = normaliseIconUrl(retainedIcon(site, site.icon));
     const isExplicitIco = explicitIcon && /\.ico(\?|$)/i.test(explicitIcon);
     if (explicitIcon && !isExplicitIco) push(explicitIcon);
 
@@ -5807,7 +5843,7 @@ mark {color:var(--ink);background:color-mix(in srgb,var(--gilt) 36%,transparent)
 
   function iconCacheSignature(site) {
     return JSON.stringify([
-      ICON_PROBE_VERSION,
+      feibaiIcon(site) || ICON_PROBE_VERSION,
       iconOverrides[site.key] || "",
       site.customIcon || "",
       site.icon || "",
@@ -5863,11 +5899,11 @@ mark {color:var(--ink);background:color-mix(in srgb,var(--gilt) 36%,transparent)
   }
 
   function resolveImmediateIconSrc(site) {
-    const override = normaliseIconUrl(iconOverrides[site.key]);
+    const override = normaliseIconUrl(retainedIcon(site, iconOverrides[site.key]));
     if (override) return override;
-    const custom = normaliseIconUrl(site.customIcon);
+    const custom = normaliseIconUrl(retainedIcon(site, site.customIcon));
     if (custom) return custom;
-    const explicit = normaliseIconUrl(site.icon);
+    const explicit = normaliseIconUrl(retainedIcon(site, site.icon));
     if (explicit && !/\.ico(\?|$)/i.test(explicit)) return explicit;
     const selfHosted = matchSelfHostedIcon(site);
     if (selfHosted) return selfHosted;
@@ -5936,6 +5972,7 @@ mark {color:var(--ink);background:color-mix(in srgb,var(--gilt) 36%,transparent)
   }
 
   function mountSiteIcon(iconWrap, site) {
+    iconWrap.classList.toggle("feibai", Boolean(feibaiIcon(site) && resolveImmediateIconSrc(site) === feibaiIcon(site)));
     const renderLetter = () => {
       iconWrap.innerHTML = `<span class="site-icon-fallback">${escapeHtml((site.label || "?").slice(0, 1))}</span>`;
     };
@@ -9274,7 +9311,7 @@ mark {color:var(--ink);background:color-mix(in srgb,var(--gilt) 36%,transparent)
       groupSelect.value = site.groupId;
       syncSiteSubgroupOptions(site.groupId, site.subgroupId || "");
       if (aliasInput) aliasInput.value = siteAliases[site.key] || "";
-      iconInput.value = iconOverrides[site.key] || site.icon || "";
+      iconInput.value = retainedIcon(site, iconOverrides[site.key] || site.icon);
       delBtn.hidden = false;
     } else {
       title.textContent = "新增网站";
