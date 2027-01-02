@@ -292,7 +292,13 @@ test("v7 batch move, batch delete, quick menu, and scroll/perf invariants hold",
   assert.deepEqual(Array.from(del.groupOrder.local.items), ["s2"]);
 
   // v11 markup & perf contract checks
-  assert.ok(appsHtml.includes('content="20270102-apps-v14"'), "apps.html should declare v14 UI meta tag");
+  assert.ok(appsHtml.includes('content="20270102-apps-v15"'), "apps.html should declare v15 UI meta tag");
+  assert.ok(
+    appsHtml.includes(".site-icon-wrap.feibai {\n  background: radial-gradient(circle at 50% 45%, #fff9eb 0%, #eee1c5 100%);")
+    || appsHtml.includes(".site-icon-wrap.feibai {\r\n  background: radial-gradient(circle at 50% 45%, #fff9eb 0%, #eee1c5 100%);"),
+    "apps.html should use light warm parchment radial tile background for Feibai icons in daytime mode"
+  );
+  assert.ok(!appsHtml.includes(".site-icon-wrap.feibai { background: #173433;"), "apps.html should not use dark ink background for Feibai icons in daytime mode");
   assert.ok(appsHtml.includes('id="cardQuickMenu"'), "apps.html should include floating quick menu");
   assert.ok(appsHtml.includes('id="batchActionBar"'), "apps.html should include batch action bar");
   assert.ok(appsHtml.includes('id="batchSelectBtnLabel"'), "batchSelectBtn should update dedicated span instead of wiping SVG icon");

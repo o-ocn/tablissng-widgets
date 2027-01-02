@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="fuyu-ui" content="20270102-apps-v14">
+<meta name="fuyu-ui" content="20270102-apps-v15">
 <meta name="theme-color" content="#f8ecd9">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -1396,8 +1396,19 @@ body.is-dragging-active .site-card {
   border: 1px solid color-mix(in srgb, var(--line) 65%, transparent);
 }
 
-.site-icon-wrap.feibai { background: #173433; border: 0; }
-[data-theme="dark"] .site-icon-wrap.feibai { background: transparent; }
+.site-icon-wrap.feibai {
+  background: radial-gradient(circle at 50% 45%, #fff9eb 0%, #eee1c5 100%);
+  border: 1px solid rgba(182, 151, 92, 0.34);
+  box-shadow: inset 0 1px 0 rgba(255, 253, 246, 0.85);
+  padding: 2px;
+}
+.site-icon-wrap.feibai img { object-fit: contain; }
+[data-theme="dark"] .site-icon-wrap.feibai {
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  padding: 0;
+}
 
 .site-icon-wrap img {
   width: 100%;
